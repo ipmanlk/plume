@@ -65,6 +65,19 @@ func (s *InviteService) Create(ctx context.Context, params domain.CreateInvitePa
 		return nil, "", apperr.ErrForbidden
 	}
 
+	// Validate every assignment before creating the invite so one invalid
+	// project cannot leave behind a live invite or a partial assignment set.
+	for _, a := range params.ProjectAssignments {
+		if a.Role != domain.RoleAdmin && a.Role != domain.RoleMember && a.Role != domain.RoleViewer && a.Role != domain.RoleGuest {
+			return nil, "", fmt.Errorf("invalid project role: %s", a.Role)
+		}
+		if s.projRepo != nil {
+			if _, err := s.projRepo.GetByID(ctx, params.OrgID, a.ProjectID); err != nil {
+				return nil, "", apperr.InvalidInput("project " + a.ProjectID + " is not in this organization")
+			}
+		}
+	}
+
 	token, tokenHash, err := s.token.GenerateRandomToken()
 	if err != nil {
 		return nil, "", fmt.Errorf("generate token: %w", err)
@@ -91,17 +104,6 @@ func (s *InviteService) Create(ctx context.Context, params domain.CreateInvitePa
 
 	// Store project assignments if provided
 	for _, a := range params.ProjectAssignments {
-		if a.Role != domain.RoleAdmin && a.Role != domain.RoleMember && a.Role != domain.RoleViewer && a.Role != domain.RoleGuest {
-			return nil, "", fmt.Errorf("invalid project role: %s", a.Role)
-		}
-		// Validate the project belongs to the invite's org. Without this, a
-		// malicious inviter could grant membership in a foreign-org project;
-		// the project_members row would reference a project outside this org.
-		if s.projRepo != nil {
-			if _, err := s.projRepo.GetByID(ctx, params.OrgID, a.ProjectID); err != nil {
-				return nil, "", apperr.InvalidInput("project " + a.ProjectID + " is not in this organization")
-			}
-		}
 		if err := s.inviteRepo.AddInviteProject(ctx, invite.ID, a.ProjectID, a.Role); err != nil {
 			return nil, "", fmt.Errorf("add invite project: %w", err)
 		}
