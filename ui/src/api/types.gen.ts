@@ -5124,6 +5124,14 @@ export type PostProjectsByIdTasksByTaskIdMoveErrors = {
      * Bad Request
      */
     400: TransportErrorResponse;
+    /**
+     * Forbidden
+     */
+    403: TransportErrorResponse;
+    /**
+     * Not Found
+     */
+    404: TransportErrorResponse;
 };
 
 export type PostProjectsByIdTasksByTaskIdMoveError = PostProjectsByIdTasksByTaskIdMoveErrors[keyof PostProjectsByIdTasksByTaskIdMoveErrors];

@@ -1235,6 +1235,7 @@ export const putProjectsByIdTasksByTaskIdLabels = <ThrowOnError extends boolean 
  * Move a task to another project
  *
  * Re-homes a task into a different project + status (clears cycle + parent)
+ * The caller needs task:edit in the source project and task:create in the target project.
  */
 export const postProjectsByIdTasksByTaskIdMove = <ThrowOnError extends boolean = false>(options: Options<PostProjectsByIdTasksByTaskIdMoveData, ThrowOnError>): RequestResult<PostProjectsByIdTasksByTaskIdMoveResponses, PostProjectsByIdTasksByTaskIdMoveErrors, ThrowOnError> => (options.client ?? client).post<PostProjectsByIdTasksByTaskIdMoveResponses, PostProjectsByIdTasksByTaskIdMoveErrors, ThrowOnError>({
     url: '/projects/{id}/tasks/{taskId}/move',

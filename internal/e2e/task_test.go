@@ -127,6 +127,133 @@ func TestTaskMove(t *testing.T) {
 	}
 }
 
+func TestTaskMoveRequiresCreatePermissionInTargetProject(t *testing.T) {
+	app := newE2EApp(t)
+	setupOrg(t, app)
+	adminCookie := loginCookie(t, app)
+
+	createProjectWithSlug := func(name, slug string) projectResponse {
+		t.Helper()
+		resp := doJSON(t, http.MethodPost, app.URL("/api/projects"), map[string]string{
+			"name": name,
+			"slug": slug,
+		}, adminCookie)
+		requireStatus(t, resp, http.StatusCreated, "create "+name)
+		var project projectResponse
+		readBodyJSON(t, resp, &project)
+		resp.Body.Close()
+		return project
+	}
+
+	source := createProjectWithSlug("Source", "move-source")
+	target := createProjectWithSlug("Target", "move-target")
+
+	getDefaultStatus := func(projectID string) string {
+		t.Helper()
+		resp := doJSON(t, http.MethodGet, app.URL("/api/projects/"+projectID+"/statuses"), nil, adminCookie)
+		requireStatus(t, resp, http.StatusOK, "list project statuses")
+		var statuses []taskStatusResponse
+		readBodyJSON(t, resp, &statuses)
+		resp.Body.Close()
+		if len(statuses) == 0 {
+			t.Fatal("expected project to have a default status")
+		}
+		return statuses[0].ID
+	}
+	sourceStatusID := getDefaultStatus(source.ID)
+	targetStatusID := getDefaultStatus(target.ID)
+
+	resp := doJSON(t, http.MethodPost, app.URL("/api/projects/"+source.ID+"/tasks"), map[string]string{
+		"title":     "Restricted move",
+		"status_id": sourceStatusID,
+	}, adminCookie)
+	requireStatus(t, resp, http.StatusCreated, "create source task")
+	var task taskResponse
+	readBodyJSON(t, resp, &task)
+	resp.Body.Close()
+
+	inviteResp := doJSON(t, http.MethodPost, app.URL("/api/invites"), map[string]string{"role": "viewer"}, adminCookie)
+	requireStatus(t, inviteResp, http.StatusCreated, "invite viewer")
+	var invite struct {
+		Token string `json:"token"`
+	}
+	readBodyJSON(t, inviteResp, &invite)
+	inviteResp.Body.Close()
+
+	acceptResp := doJSON(t, http.MethodPost, app.URL("/api/invites/"+invite.Token+"/accept"), map[string]any{
+		"name": "Vera Viewer", "email": "move-viewer@test.com", "password": "password123",
+	}, "")
+	requireStatus(t, acceptResp, http.StatusCreated, "accept viewer invite")
+	acceptResp.Body.Close()
+	viewerCookie := loginAs(t, app, "move-viewer@test.com", "password123")
+
+	usersResp := doJSON(t, http.MethodGet, app.URL("/api/users"), nil, adminCookie)
+	requireStatus(t, usersResp, http.StatusOK, "list users")
+	var usersPage struct {
+		Items []userResponse `json:"items"`
+	}
+	readBodyJSON(t, usersResp, &usersPage)
+	usersResp.Body.Close()
+	var viewerID string
+	for _, user := range usersPage.Items {
+		if user.Email == "move-viewer@test.com" {
+			viewerID = user.ID
+			break
+		}
+	}
+	if viewerID == "" {
+		t.Fatal("could not resolve viewer user id")
+	}
+
+	for _, membership := range []struct {
+		projectID string
+		role      string
+	}{
+		{projectID: source.ID, role: "admin"},
+		{projectID: target.ID, role: "viewer"},
+	} {
+		memberResp := doJSON(t, http.MethodPost, app.URL("/api/projects/"+membership.projectID+"/members"), map[string]string{
+			"user_id": viewerID,
+			"role":    membership.role,
+		}, adminCookie)
+		requireStatus(t, memberResp, http.StatusCreated, "add viewer to project")
+		memberResp.Body.Close()
+	}
+
+	// The viewer can edit the source project, but target-project viewer access
+	// does not grant task:create. Moving a task into that project must be denied.
+	moveResp := doJSON(t, http.MethodPost, app.URL("/api/projects/"+source.ID+"/tasks/"+task.ID+"/move"), map[string]string{
+		"to_project_id": target.ID,
+		"to_status_id":  targetStatusID,
+	}, viewerCookie)
+	defer moveResp.Body.Close()
+	requireStatus(t, moveResp, http.StatusForbidden, "move task into project without task:create")
+
+	// The denied operation must leave the task in its source project.
+	sourceTaskResp := doJSON(t, http.MethodGet, app.URL("/api/projects/"+source.ID+"/tasks/"+task.ID), nil, adminCookie)
+	defer sourceTaskResp.Body.Close()
+	requireStatus(t, sourceTaskResp, http.StatusOK, "verify source task remains")
+
+	promoteResp := doJSON(t, http.MethodPut, app.URL("/api/projects/"+target.ID+"/members/"+viewerID), map[string]string{
+		"role": "admin",
+	}, adminCookie)
+	requireStatus(t, promoteResp, http.StatusOK, "grant target task:create permission")
+	promoteResp.Body.Close()
+
+	moveResp = doJSON(t, http.MethodPost, app.URL("/api/projects/"+source.ID+"/tasks/"+task.ID+"/move"), map[string]string{
+		"to_project_id": target.ID,
+		"to_status_id":  targetStatusID,
+	}, viewerCookie)
+	requireStatus(t, moveResp, http.StatusOK, "move task with target task:create permission")
+	var movedTask struct {
+		ProjectID string `json:"project_id"`
+	}
+	readBodyJSON(t, moveResp, &movedTask)
+	if movedTask.ProjectID != target.ID {
+		t.Errorf("moved task project_id = %q, want %q", movedTask.ProjectID, target.ID)
+	}
+}
+
 // TestTaskBatchUpdate_StatusChange exercises the BatchUpdate endpoint with a
 // status change across multiple tasks. This path runs the mutation loop
 // inside RunInTransaction, which calls repo.Update / GeneratePositionKey /

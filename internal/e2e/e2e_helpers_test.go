@@ -231,6 +231,12 @@ func newE2EApp(t *testing.T) *e2eApp {
 		})
 
 		r.Group(func(r chi.Router) {
+			r.Use(middleware.RequireProjectPermission(pmRepo, projectRepo, domain.PermTaskEdit))
+			r.Use(middleware.RejectArchivedProject(projectRepo))
+			r.Post("/api/projects/{id}/tasks/{taskId}/move", taskHandler.MoveToProject)
+		})
+
+		r.Group(func(r chi.Router) {
 			r.Use(middleware.RequireProjectPermission(pmRepo, projectRepo, domain.PermTaskDelete))
 			r.Delete("/api/projects/{id}/tasks/{taskId}", taskHandler.Delete)
 		})

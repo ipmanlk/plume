@@ -582,6 +582,7 @@ func (h *TaskHandler) Duplicate(w http.ResponseWriter, r *http.Request) {
 
 // @Summary		Move a task to another project
 // @Description	Re-homes a task into a different project + status (clears cycle + parent)
+// @Description	The caller needs task:edit in the source project and task:create in the target project.
 // @Tags			tasks
 // @Accept			json
 // @Produce			json
@@ -590,6 +591,8 @@ func (h *TaskHandler) Duplicate(w http.ResponseWriter, r *http.Request) {
 // @Param			body	body	dto.MoveToProjectRequest	true	"Move target"
 // @Success		200		{object}	dto.TaskResponse
 // @Failure		400		{object}	transport.ErrorResponse
+// @Failure		403		{object}	transport.ErrorResponse
+// @Failure		404		{object}	transport.ErrorResponse
 // @Router			/projects/{id}/tasks/{taskId}/move [post]
 func (h *TaskHandler) MoveToProject(w http.ResponseWriter, r *http.Request) {
 	orgID, _ := transport.OrgIDFromContext(r.Context())
@@ -609,9 +612,16 @@ func (h *TaskHandler) MoveToProject(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Caller also needs create access in the target project (it's gaining a task).
-	if err := EnsureProjectAccess(r.Context(), h.accessSvc, req.ToProjectID); err != nil {
+	// Membership provides access but may only grant view permissions. A task
+	// move creates a task in the target project, so enforce that project's
+	// effective task:create permission as well.
+	targetRole, err := ResolveProjectEffectiveRole(r.Context(), h.accessSvc, req.ToProjectID)
+	if err != nil {
 		transport.RespondWithError(w, r, h.log, err)
+		return
+	}
+	if !domain.HasPermission(targetRole, domain.PermTaskCreate) {
+		transport.LocalizedErrorJSON(w, r, http.StatusForbidden, "forbidden", "ErrForbidden")
 		return
 	}
 

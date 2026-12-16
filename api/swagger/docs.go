@@ -5241,7 +5241,7 @@ const docTemplate = `{
         },
         "/projects/{id}/tasks/{taskId}/move": {
             "post": {
-                "description": "Re-homes a task into a different project + status (clears cycle + parent)",
+                "description": "Re-homes a task into a different project + status (clears cycle + parent)\nThe caller needs task:edit in the source project and task:create in the target project.",
                 "consumes": [
                     "application/json"
                 ],
@@ -5286,6 +5286,18 @@ const docTemplate = `{
                     },
                     "400": {
                         "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/transport.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/transport.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
                         "schema": {
                             "$ref": "#/definitions/transport.ErrorResponse"
                         }

@@ -5364,8 +5364,9 @@ paths:
     post:
       consumes:
       - application/json
-      description: Re-homes a task into a different project + status (clears cycle
-        + parent)
+      description: |-
+        Re-homes a task into a different project + status (clears cycle + parent)
+        The caller needs task:edit in the source project and task:create in the target project.
       parameters:
       - description: Source project ID
         in: path
@@ -5392,6 +5393,14 @@ paths:
             $ref: '#/definitions/dto.TaskResponse'
         "400":
           description: Bad Request
+          schema:
+            $ref: '#/definitions/transport.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/transport.ErrorResponse'
+        "404":
+          description: Not Found
           schema:
             $ref: '#/definitions/transport.ErrorResponse'
       summary: Move a task to another project
