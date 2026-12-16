@@ -909,6 +909,11 @@ func (s *TaskService) BatchUpdate(ctx context.Context, orgID string, p domain.Ba
 	if mode == "" {
 		mode = domain.AssigneeModeReplace
 	}
+	if mode != domain.AssigneeModeReplace &&
+		mode != domain.AssigneeModeAdd &&
+		mode != domain.AssigneeModeRemove {
+		return nil, apperr.InvalidInput("invalid assignee mode")
+	}
 
 	// Fetch all project statuses once so we can resolve each task's current
 	// status category without N+1 queries, then sync completed_at.
