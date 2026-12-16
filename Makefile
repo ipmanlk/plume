@@ -96,6 +96,7 @@ test-tear:
 	@go build -o tests/tear/.bin/go-user-owners-host ./tests/tear/go-user-owners
 	@go build -o tests/tear/.bin/go-invite-create-host ./tests/tear/go-invite-create
 	@go build -o tests/tear/.bin/go-task-batch-host ./tests/tear/go-task-batch
+	@go build -o tests/tear/.bin/go-task-dependency-access-host ./tests/tear/go-task-dependency-access
 	@echo "Running Tear models against Go services..."
 	@PLUME_TEAR_GO_HOST="$(CURDIR)/tests/tear/.bin/go-lexorank-host" \
 		PLUME_TEAR_DEP_HOST="$(CURDIR)/tests/tear/.bin/go-task-dependencies-host" \
@@ -107,6 +108,7 @@ test-tear:
 		PLUME_TEAR_OWNER_HOST="$(CURDIR)/tests/tear/.bin/go-user-owners-host" \
 		PLUME_TEAR_INVITE_HOST="$(CURDIR)/tests/tear/.bin/go-invite-create-host" \
 		PLUME_TEAR_BATCH_TASK_HOST="$(CURDIR)/tests/tear/.bin/go-task-batch-host" \
+		PLUME_TEAR_DEPENDENCY_ACCESS_HOST="$(CURDIR)/tests/tear/.bin/go-task-dependency-access-host" \
 		pnpm --dir tests/tear test
 
 # Database seeding

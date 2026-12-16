@@ -54,6 +54,11 @@ func (s *TaskDependencyService) Add(ctx context.Context, userID, orgID, taskID, 
 	if err != nil {
 		return apperr.NotFound("blocking task", err)
 	}
+	if s.access != nil {
+		if err := s.access.RequireTaskAccess(ctx, userID, orgID, blockingTask.ID, domain.PermTaskView); err != nil {
+			return err
+		}
+	}
 	// Reject a direct cycle: if blocksTaskID is already blocked by taskID,
 	// adding the reverse would create an A↔B deadlock.
 	blocking, err := s.depRepo.ListBlocking(ctx, blocksTaskID)
@@ -158,7 +163,11 @@ func (s *TaskDependencyService) ListBlocking(ctx context.Context, userID, orgID,
 			return nil, err
 		}
 	}
-	return s.depRepo.ListBlocking(ctx, taskID)
+	tasks, err := s.depRepo.ListBlocking(ctx, taskID)
+	if err != nil {
+		return nil, err
+	}
+	return s.filterAccessibleTasks(ctx, userID, orgID, tasks), nil
 }
 
 // ListBlocked returns the tasks that the given task is blocking. Viewers and
@@ -172,5 +181,24 @@ func (s *TaskDependencyService) ListBlocked(ctx context.Context, userID, orgID, 
 			return nil, err
 		}
 	}
-	return s.depRepo.ListBlocked(ctx, taskID)
+	tasks, err := s.depRepo.ListBlocked(ctx, taskID)
+	if err != nil {
+		return nil, err
+	}
+	return s.filterAccessibleTasks(ctx, userID, orgID, tasks), nil
+}
+
+// filterAccessibleTasks prevents dependency edges from exposing task data
+// across project boundaries when the caller cannot view the other project.
+func (s *TaskDependencyService) filterAccessibleTasks(ctx context.Context, userID, orgID string, tasks []*domain.Task) []*domain.Task {
+	if s.access == nil {
+		return tasks
+	}
+	visible := make([]*domain.Task, 0, len(tasks))
+	for _, task := range tasks {
+		if err := s.access.RequireTaskAccess(ctx, userID, orgID, task.ID, domain.PermTaskView); err == nil {
+			visible = append(visible, task)
+		}
+	}
+	return visible
 }
