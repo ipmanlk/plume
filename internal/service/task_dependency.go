@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"fmt"
+	"sync"
 	"time"
 
 	"ipmanlk/plume/internal/apperr"
@@ -16,16 +17,14 @@ import (
 //
 // Semantics: Add(taskID, blocksTaskID) records that taskID is blocked by
 // blocksTaskID (blocksTaskID must complete first). The service prevents
-// self-dependencies and direct cycles (adding B→A when A→B already exists).
-// Deep cycle detection is intentionally bounded to one hop; longer cycles
-// are rare in practice and full graph traversal is out of scope for the
-// single-edge add operation.
+// self-dependencies and cycles of any length.
 type TaskDependencyService struct {
 	depRepo      port.TaskDependencyRepository
 	taskRepo     port.TaskRepository
 	access       port.AccessChecker
 	activityRepo port.TaskActivityRepository
 	broadcaster  port.Broadcaster
+	addMu        sync.Mutex
 }
 
 func NewTaskDependencyService(depRepo port.TaskDependencyRepository, taskRepo port.TaskRepository, access port.AccessChecker, activityRepo port.TaskActivityRepository, broadcaster port.Broadcaster) *TaskDependencyService {
@@ -35,9 +34,14 @@ func NewTaskDependencyService(depRepo port.TaskDependencyRepository, taskRepo po
 var _ port.TaskDependencyService = (*TaskDependencyService)(nil)
 
 // Add records that taskID is blocked by blocksTaskID. Both tasks must exist
-// in the caller's org; a direct reverse edge (blocksTaskID already blocked
-// by taskID) is rejected to prevent trivial cycles.
+// in the caller's org; adding an edge that would create a cycle is rejected.
 func (s *TaskDependencyService) Add(ctx context.Context, userID, orgID, taskID, blocksTaskID string) error {
+	// Keep the cycle check and edge insertion together with respect to other
+	// additions in this process, so simultaneous requests cannot each pass a
+	// stale graph check and create a cycle.
+	s.addMu.Lock()
+	defer s.addMu.Unlock()
+
 	if s.access != nil {
 		if err := s.access.RequireTaskAccess(ctx, userID, orgID, taskID, domain.PermTaskEdit); err != nil {
 			return err
@@ -59,16 +63,14 @@ func (s *TaskDependencyService) Add(ctx context.Context, userID, orgID, taskID, 
 			return err
 		}
 	}
-	// Reject a direct cycle: if blocksTaskID is already blocked by taskID,
-	// adding the reverse would create an A↔B deadlock.
-	blocking, err := s.depRepo.ListBlocking(ctx, blocksTaskID)
+	// Adding taskID → blocksTaskID closes a cycle if blocksTaskID already
+	// reaches taskID through its blockers.
+	createsCycle, err := s.createsCycle(ctx, taskID, blocksTaskID)
 	if err != nil {
 		return fmt.Errorf("check cycle: %w", err)
 	}
-	for _, b := range blocking {
-		if b.ID == taskID {
-			return apperr.InvalidInput("this would create a circular dependency")
-		}
+	if createsCycle {
+		return apperr.InvalidInput("this would create a circular dependency")
 	}
 	if err := s.depRepo.Add(ctx, taskID, blocksTaskID); err != nil {
 		return err
@@ -95,6 +97,37 @@ func (s *TaskDependencyService) Add(ctx context.Context, userID, orgID, taskID, 
 	}
 
 	return nil
+}
+
+// createsCycle reports whether adding taskID → blocksTaskID would create a
+// cycle. Dependencies point from a blocked task to the task it waits on, so
+// the new edge closes a cycle exactly when taskID is reachable from
+// blocksTaskID by following existing blocker edges.
+func (s *TaskDependencyService) createsCycle(ctx context.Context, taskID, blocksTaskID string) (bool, error) {
+	pending := []string{blocksTaskID}
+	visited := make(map[string]struct{})
+	for len(pending) > 0 {
+		current := pending[len(pending)-1]
+		pending = pending[:len(pending)-1]
+		if current == taskID {
+			return true, nil
+		}
+		if _, ok := visited[current]; ok {
+			continue
+		}
+		visited[current] = struct{}{}
+
+		blockers, err := s.depRepo.ListBlocking(ctx, current)
+		if err != nil {
+			return false, err
+		}
+		for _, blocker := range blockers {
+			if blocker != nil {
+				pending = append(pending, blocker.ID)
+			}
+		}
+	}
+	return false, nil
 }
 
 // Remove drops a blocking edge.

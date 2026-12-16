@@ -9,13 +9,14 @@ import (
 	"ipmanlk/plume/internal/domain"
 )
 
-func TestTaskDependencyService_Add_RejectsSelfAndCycle(t *testing.T) {
+func TestTaskDependencyService_Add_RejectsSelfAndLongCycle(t *testing.T) {
 	taskRepo := newMockTaskRepo()
 	depRepo := newMockTaskDepRepo()
 	svc := NewTaskDependencyService(depRepo, taskRepo, nil, nil, nil)
 
 	taskRepo.tasksByID["t-a"] = &domain.Task{ID: "t-a", OrgID: "org-1", ProjectID: "proj-1"}
 	taskRepo.tasksByID["t-b"] = &domain.Task{ID: "t-b", OrgID: "org-1", ProjectID: "proj-1"}
+	taskRepo.tasksByID["t-c"] = &domain.Task{ID: "t-c", OrgID: "org-1", ProjectID: "proj-1"}
 
 	// Self-dependency.
 	if err := svc.Add(context.Background(), "", "org-1", "t-a", "t-a"); !errors.Is(err, apperr.ErrInvalidInput) {
@@ -29,6 +30,15 @@ func TestTaskDependencyService_Add_RejectsSelfAndCycle(t *testing.T) {
 	// Now try the reverse (t-b blocked by t-a): must be rejected as a cycle.
 	if err := svc.Add(context.Background(), "", "org-1", "t-b", "t-a"); !errors.Is(err, apperr.ErrInvalidInput) {
 		t.Errorf("cycle add err = %v, want ErrInvalidInput", err)
+	}
+
+	// Extend the graph to a three-task cycle. Each edge is individually
+	// non-reversing, but the final edge would deadlock all three tasks.
+	if err := svc.Add(context.Background(), "", "org-1", "t-b", "t-c"); err != nil {
+		t.Fatalf("Add t-b<-t-c: %v", err)
+	}
+	if err := svc.Add(context.Background(), "", "org-1", "t-c", "t-a"); !errors.Is(err, apperr.ErrInvalidInput) {
+		t.Errorf("long cycle add err = %v, want ErrInvalidInput", err)
 	}
 }
 
