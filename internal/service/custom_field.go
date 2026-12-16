@@ -14,13 +14,14 @@ import (
 type CustomFieldService struct {
 	fieldRepo port.CustomFieldRepository
 	projRepo  port.ProjectRepository
+	taskRepo  port.TaskRepository
 	access    port.AccessChecker
 }
 
 var _ port.CustomFieldService = (*CustomFieldService)(nil)
 
-func NewCustomFieldService(fieldRepo port.CustomFieldRepository, projRepo port.ProjectRepository, access port.AccessChecker) *CustomFieldService {
-	return &CustomFieldService{fieldRepo: fieldRepo, projRepo: projRepo, access: access}
+func NewCustomFieldService(fieldRepo port.CustomFieldRepository, projRepo port.ProjectRepository, taskRepo port.TaskRepository, access port.AccessChecker) *CustomFieldService {
+	return &CustomFieldService{fieldRepo: fieldRepo, projRepo: projRepo, taskRepo: taskRepo, access: access}
 }
 
 var validFieldTypes = map[string]bool{
@@ -142,7 +143,29 @@ func (s *CustomFieldService) GetTaskValues(ctx context.Context, userID, orgID, t
 			return nil, err
 		}
 	}
-	return s.fieldRepo.GetValuesByTask(ctx, taskID)
+	task, err := s.taskRepo.GetByIDAndOrg(ctx, orgID, taskID)
+	if err != nil {
+		return nil, apperr.NotFound("task", err)
+	}
+	fields, err := s.fieldRepo.ListByProject(ctx, orgID, task.ProjectID)
+	if err != nil {
+		return nil, err
+	}
+	values, err := s.fieldRepo.GetValuesByTask(ctx, taskID)
+	if err != nil {
+		return nil, err
+	}
+	allowed := make(map[string]bool, len(fields))
+	for _, field := range fields {
+		allowed[field.ID] = true
+	}
+	filtered := make(map[string]string, len(values))
+	for fieldID, value := range values {
+		if allowed[fieldID] {
+			filtered[fieldID] = value
+		}
+	}
+	return filtered, nil
 }
 
 func (s *CustomFieldService) SetTaskValue(ctx context.Context, userID, orgID, taskID, fieldID, value string) error {
@@ -155,6 +178,13 @@ func (s *CustomFieldService) SetTaskValue(ctx context.Context, userID, orgID, ta
 	field, err := s.fieldRepo.GetByID(ctx, orgID, fieldID)
 	if err != nil {
 		return apperr.NotFound("custom field", err)
+	}
+	task, err := s.taskRepo.GetByIDAndOrg(ctx, orgID, taskID)
+	if err != nil {
+		return apperr.NotFound("task", err)
+	}
+	if field.ProjectID != task.ProjectID {
+		return apperr.ErrForbidden
 	}
 
 	// Validate value against field type

@@ -311,7 +311,7 @@ func New(cfg config.Config) (*App, error) {
 	commentService := service.NewCommentService(store.NewCommentStore(queries), taskRepo, projectRepo, convRepo, userRepo, notifService, wsHub, logger, accessChecker, activityStore)
 	taskTemplateService := service.NewTaskTemplateService(store.NewTaskTemplateStore(queries, conn), taskRepo, statusRepo, projectRepo, userRepo, logger)
 	taskTemplateService.SetTaskService(taskService)
-	customFieldService := service.NewCustomFieldService(store.NewCustomFieldStore(queries), projectRepo, accessChecker)
+	customFieldService := service.NewCustomFieldService(store.NewCustomFieldStore(queries), projectRepo, taskRepo, accessChecker)
 	dashboardRepo := store.NewDashboardStore(queries)
 	dashboardService := service.NewDashboardService(dashboardRepo)
 

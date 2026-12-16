@@ -39,6 +39,7 @@ func (s *stubAccessChecker) RequireOrgAccess(ctx context.Context, userID, orgID 
 
 type stubFieldRepo struct {
 	values map[string]string
+	fields []*domain.CustomField
 }
 
 func (s *stubFieldRepo) Create(ctx context.Context, f *domain.CustomField) error {
@@ -54,10 +55,11 @@ func (s *stubFieldRepo) GetByID(ctx context.Context, orgID, id string) (*domain.
 	return nil, errors.New("unused")
 }
 func (s *stubFieldRepo) ListByProject(ctx context.Context, orgID, projectID string) ([]*domain.CustomField, error) {
-	return nil, errors.New("unused")
+	return s.fields, nil
 }
 func (s *stubFieldRepo) SetValue(ctx context.Context, taskID, fieldID, value string) error {
-	return errors.New("unused")
+	s.values[fieldID] = value
+	return nil
 }
 func (s *stubFieldRepo) GetValuesByTask(ctx context.Context, taskID string) (map[string]string, error) {
 	return s.values, nil
@@ -77,17 +79,24 @@ var _ port.CustomFieldRepository = (*stubFieldRepo)(nil)
 // member of any project could read another project's (or org's) field values
 // by supplying a raw task ID.
 func TestCustomFieldService_GetTaskValues_EnforcesTaskAccess(t *testing.T) {
-	repo := &stubFieldRepo{values: map[string]string{"field-1": "high"}}
+	repo := &stubFieldRepo{
+		values: map[string]string{"field-1": "high"},
+		fields: []*domain.CustomField{{ID: "field-1"}},
+	}
+	taskRepo := newMockTaskRepo()
+	taskRepo.tasksByID["task-1"] = &domain.Task{
+		ID: "task-1", OrgID: "org-1", ProjectID: "project-1",
+	}
 
 	t.Run("denied when the access checker rejects the caller", func(t *testing.T) {
-		svc := NewCustomFieldService(repo, nil, &stubAccessChecker{deny: true})
+		svc := NewCustomFieldService(repo, nil, taskRepo, &stubAccessChecker{deny: true})
 		if _, err := svc.GetTaskValues(context.Background(), "user-1", "org-1", "task-1"); !errors.Is(err, apperr.ErrForbidden) {
 			t.Fatalf("expected ErrForbidden, got %v", err)
 		}
 	})
 
 	t.Run("allowed when the caller has task:view", func(t *testing.T) {
-		svc := NewCustomFieldService(repo, nil, &stubAccessChecker{deny: false})
+		svc := NewCustomFieldService(repo, nil, taskRepo, &stubAccessChecker{deny: false})
 		values, err := svc.GetTaskValues(context.Background(), "user-1", "org-1", "task-1")
 		if err != nil {
 			t.Fatalf("unexpected error: %v", err)
