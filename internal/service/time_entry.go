@@ -98,14 +98,14 @@ func (s *TimeEntryService) Create(ctx context.Context, p domain.CreateTimeEntryP
 	}
 
 	now := time.Now()
-	end := now.Add(time.Duration(p.DurationMinutes) * time.Minute)
+	start := now.Add(-time.Duration(p.DurationMinutes) * time.Minute)
 	entry := &domain.TimeEntry{
 		ID:              uuid.New().String(),
 		TaskID:          p.TaskID,
 		UserID:          p.UserID,
 		Description:     p.Description,
-		StartedAt:       now,
-		EndedAt:         &end,
+		StartedAt:       start,
+		EndedAt:         &now,
 		DurationMinutes: &p.DurationMinutes,
 	}
 
