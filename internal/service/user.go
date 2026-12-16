@@ -114,19 +114,27 @@ func (s *UserService) UpdateActive(ctx context.Context, orgID, id string, active
 		return apperr.ErrForbidden
 	}
 
-	target, err := s.userRepo.GetByID(ctx, orgID, id)
-	if err != nil {
-		return err
-	}
-
-	err = s.userRepo.RunInTransaction(ctx, func(repo port.UserRepository) error {
-		if !active && target.Role == domain.RoleOwner {
+	err := s.userRepo.RunInTransaction(ctx, func(repo port.UserRepository) error {
+		target, err := repo.GetByID(ctx, orgID, id)
+		if err != nil {
+			return err
+		}
+		if !active && target.Role == domain.RoleOwner && target.IsActive {
 			ownerCount, err := repo.CountOwners(ctx, orgID)
 			if err != nil {
 				return err
 			}
 			if ownerCount <= 1 {
 				return fmt.Errorf("cannot deactivate the last owner")
+			}
+		}
+		if active && target.Role == domain.RoleOwner && !target.IsActive {
+			ownerCount, err := repo.CountOwners(ctx, orgID)
+			if err != nil {
+				return err
+			}
+			if ownerCount >= maxOwners {
+				return fmt.Errorf("maximum number of owners reached")
 			}
 		}
 		return repo.UpdateActive(ctx, orgID, id, active)
