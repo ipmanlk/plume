@@ -184,4 +184,4 @@ Feel free to open an issue to report a bug, request a feature, or ask a question
 For larger changes, please open an issue first to discuss what you would like to change. Ensure your pull request passes `make build` and `make test`.
 
 > [!IMPORTANT]
-> This project uses AI agents to assist with development. The primary tooling includes [Pi Agent](https://pi.dev) and [OpenCode 2](https://opencode.ai/), which use open-weight models such as DeepSeek V4 Pro 0813, GLM 5.2, and Kimi K3.
+> AI agents are used to assist with development. The tools and models used may vary over time.
