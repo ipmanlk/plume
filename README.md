@@ -75,6 +75,7 @@ A live demo is available at **https://plume-demo.minihq.app/**
 
 - Go 1.27.5 and Node.js 26.15.0 (see `mise.toml`)
 - pnpm 12.29.0 for frontend dependencies
+- Bun 1.4.5 for `make test-tear` (Tear model tests)
 - Run `mise install` to install the pinned tool versions
 - For development only: the global tools `air`, `sqlc`, and `swag`
   (installed by `make setup`)
@@ -155,6 +156,7 @@ Use the `make` targets for common tasks; the full list is in
 make dev            # Hot-reload dev server (requires air, Node.js, and pnpm)
 make test           # Run Go tests
 make test-ui        # Run UI tests
+make test-tear      # Run Tear models against Go service logic
 make build          # Build UI and Go binary
 make regen-all      # Regenerate sqlc, swagger, and API types
 make seed           # Seed the database with sample data

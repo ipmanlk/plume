@@ -9,7 +9,7 @@ import (
 
 func TestProjectMemberService_ListByUser(t *testing.T) {
 	pmRepo := newMockProjectMemberRepo()
-	svc := NewProjectMemberService(pmRepo, newMockUserRepo())
+	svc := NewProjectMemberService(pmRepo, newMockUserRepo(), newMockProjectRepo())
 
 	// Seed memberships
 	pmRepo.memberships["user-1"] = []*domain.UserProjectMembership{
@@ -46,8 +46,11 @@ func TestProjectMemberService_ListByUser(t *testing.T) {
 func TestProjectMemberService_SetMemberships(t *testing.T) {
 	pmRepo := newMockProjectMemberRepo()
 	userRepo := newMockUserRepo()
+	projectRepo := newMockProjectRepo()
 	seedUser(userRepo, "user-1", "org-1")
-	svc := NewProjectMemberService(pmRepo, userRepo)
+	projectRepo.projectsByID["keep-me"] = &domain.Project{ID: "keep-me", OrgID: "org-1"}
+	projectRepo.projectsByID["add-me"] = &domain.Project{ID: "add-me", OrgID: "org-1"}
+	svc := NewProjectMemberService(pmRepo, userRepo, projectRepo)
 
 	// Seed existing memberships
 	pmRepo.memberships["user-1"] = []*domain.UserProjectMembership{
@@ -101,7 +104,7 @@ func TestProjectMemberService_SetMemberships_InvalidRole(t *testing.T) {
 	pmRepo := newMockProjectMemberRepo()
 	userRepo := newMockUserRepo()
 	seedUser(userRepo, "user-1", "org-1")
-	svc := NewProjectMemberService(pmRepo, userRepo)
+	svc := NewProjectMemberService(pmRepo, userRepo, newMockProjectRepo())
 
 	err := svc.SetMemberships(context.Background(), "org-1", "user-1", []domain.ProjectAssignment{
 		{ProjectID: "proj-1", Role: domain.Role("invalid")},
@@ -116,7 +119,7 @@ func TestProjectMemberService_SetMemberships_InvalidUser_ReturnsError(t *testing
 	userRepo := newMockUserRepo()
 	// user-99 is NOT seeded, so GetByID will return not-found
 	seedUser(userRepo, "user-1", "org-1")
-	svc := NewProjectMemberService(pmRepo, userRepo)
+	svc := NewProjectMemberService(pmRepo, userRepo, newMockProjectRepo())
 
 	err := svc.SetMemberships(context.Background(), "org-1", "user-99", []domain.ProjectAssignment{
 		{ProjectID: "proj-1", Role: domain.RoleMember},

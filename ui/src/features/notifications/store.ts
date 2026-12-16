@@ -26,6 +26,7 @@ const initial: NotificationState = {
 
 export const notifications = signal<NotificationState>({ ...initial });
 export const unreadCount = signal<number>(0);
+const seenNotificationEvents = new Set<string>();
 
 // Actions
 /** Fetch the first page of notifications. */
@@ -61,15 +62,29 @@ export async function fetchMoreNotifications(
     if (unreadOnly) params.unread_only = "true";
     const { data } = await getNotifications({ query: params });
     const result = data ?? { items: [], has_more: false };
+    const current = notifications.value;
+    const existingIDs = new Set(
+      current.items.map((item) => item.id).filter((id): id is string => !!id),
+    );
+    const newItems = (result.items ?? []).filter((item) => {
+      if (!item.id) return true;
+      if (existingIDs.has(item.id)) return false;
+      existingIDs.add(item.id);
+      return true;
+    });
     notifications.value = {
-      items: [...s.items, ...(result.items ?? [])],
+      ...current,
+      items: [...current.items, ...newItems],
       isLoading: false,
       hasMore: result.has_more ?? false,
       nextCursor: result.next_cursor,
       isFetchingMore: false,
     };
   } catch {
-    notifications.value = { ...s, isFetchingMore: false };
+    notifications.value = {
+      ...notifications.value,
+      isFetchingMore: false,
+    };
   }
 }
 
@@ -81,11 +96,14 @@ export async function markNotificationRead(id: string): Promise<void> {
     /* optimistically proceed */
   }
   const s = notifications.value;
+  const wasUnread = s.items.some((n) => n.id === id && !n.is_read);
   notifications.value = {
     ...s,
     items: s.items.map((n) => (n.id === id ? { ...n, is_read: true } : n)),
   };
-  unreadCount.value = Math.max(0, unreadCount.value - 1);
+  if (wasUnread) {
+    unreadCount.value = Math.max(0, unreadCount.value - 1);
+  }
 }
 
 /** Mark all notifications as read. */
@@ -122,19 +140,29 @@ export async function fetchUnreadCount(): Promise<void> {
  * live to mentions, assignments, and comments.
  */
 export function handleNotificationEvent(notif: DtoNotificationResponse): void {
+  const s = notifications.value;
+  const alreadyInInbox =
+    notif.id !== undefined && s.items.some((item) => item.id === notif.id);
+  if (
+    alreadyInInbox ||
+    (notif.id !== undefined && seenNotificationEvents.has(notif.id))
+  ) {
+    return;
+  }
+  if (notif.id !== undefined) {
+    seenNotificationEvents.add(notif.id);
+  }
+
   // Bump the unread badge.
   if (!notif.is_read) {
     unreadCount.value = unreadCount.value + 1;
   }
   // Prepend to the inbox if it has been loaded (non-empty items or an
   // explicit empty state). Avoids inserting into a never-loaded list.
-  const s = notifications.value;
   if (s.items.length > 0 || !s.isLoading) {
-    if (!s.items.some((n) => n.id === notif.id)) {
-      notifications.value = {
-        ...s,
-        items: [notif, ...s.items],
-      };
-    }
+    notifications.value = {
+      ...s,
+      items: [notif, ...s.items],
+    };
   }
 }

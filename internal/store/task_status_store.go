@@ -2,6 +2,7 @@ package store
 
 import (
 	"context"
+	"database/sql"
 
 	"ipmanlk/plume/internal/domain"
 	"ipmanlk/plume/internal/port"
@@ -9,11 +10,12 @@ import (
 )
 
 type TaskStatusStore struct {
-	q *sqlc.Queries
+	q  *sqlc.Queries
+	db *sql.DB
 }
 
-func NewTaskStatusStore(q *sqlc.Queries) *TaskStatusStore {
-	return &TaskStatusStore{q: q}
+func NewTaskStatusStore(q *sqlc.Queries, db *sql.DB) *TaskStatusStore {
+	return &TaskStatusStore{q: q, db: db}
 }
 
 var _ port.TaskStatusRepository = (*TaskStatusStore)(nil)
@@ -65,14 +67,40 @@ func (s *TaskStatusStore) Create(ctx context.Context, st *domain.TaskStatus) err
 }
 
 func (s *TaskStatusStore) Update(ctx context.Context, st *domain.TaskStatus) error {
-	return s.q.UpdateStatus(ctx, sqlc.UpdateStatusParams{
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+
+	qtx := s.q.WithTx(tx)
+	old, err := qtx.GetStatusByID(ctx, st.ID)
+	if err != nil {
+		return mapScanErr(err)
+	}
+	if old.ProjectID != st.ProjectID {
+		return sql.ErrNoRows
+	}
+	if err := qtx.UpdateStatus(ctx, sqlc.UpdateStatusParams{
 		Name:      st.Name,
 		Color:     st.Color,
 		Position:  int64(st.Position),
 		Category:  st.Category,
 		ID:        st.ID,
 		ProjectID: st.ProjectID,
-	})
+	}); err != nil {
+		return err
+	}
+	wasCompleted := old.Category == domain.StatusCategoryDone || old.Category == domain.StatusCategoryCanceled
+	willBeCompleted := st.Category == domain.StatusCategoryDone || st.Category == domain.StatusCategoryCanceled
+	if err := qtx.SyncTaskCompletionForStatusCategory(ctx, sqlc.SyncTaskCompletionForStatusCategoryParams{
+		WasCompleted:    wasCompleted,
+		WillBeCompleted: willBeCompleted,
+		StatusID:        st.ID,
+	}); err != nil {
+		return err
+	}
+	return tx.Commit()
 }
 
 func (s *TaskStatusStore) Delete(ctx context.Context, id, projectID string) error {

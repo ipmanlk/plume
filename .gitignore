@@ -40,6 +40,8 @@ Thumbs.db
 # Node.js artifacts
 /node_modules/
 /ui/node_modules/
+/tests/tear/node_modules/
+/tests/tear/.bin/
 
 # shadcn MCP / agent skill artifacts (auto-installed, not project source)
 /.agents/skills/

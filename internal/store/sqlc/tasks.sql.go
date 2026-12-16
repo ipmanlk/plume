@@ -920,7 +920,7 @@ func (q *Queries) MoveTasksToCycle(ctx context.Context, arg MoveTasksToCyclePara
 
 const promoteSubtasksByParent = `-- name: PromoteSubtasksByParent :exec
 UPDATE tasks
-SET parent_task_id = NULL, updated_at = datetime('now')
+SET parent_task_id = NULL, subtask_position = '', updated_at = datetime('now')
 WHERE parent_task_id = ? AND org_id = ?
 `
 

@@ -6,6 +6,7 @@ All code-generation targets require the corresponding tool to be already availab
 - `make sqlc-gen` requires `sqlc`
 - `make swagger-gen` requires `swag`
 - `make api-types` requires Node.js/pnpm + the generated OpenAPI spec
+- `make test-tear` requires Go, Node.js/pnpm, and Bun (all pinned in `mise.toml`)
 
 If a tool is missing, stop and inform the user. Do not fetch or install tools automatically.
 
@@ -35,10 +36,15 @@ If a tool is missing, stop and inform the user. Do not fetch or install tools au
 | `make test-go`    | Go tests only                                       |
 | `make test-race`  | Go tests with the race detector (`-race`)           |
 | `make test-ui`    | UI tests only                                       |
+| `make test-tear`  | Tear models against Go service logic                |
 | `make sqlc-gen`   | Generate Go code from SQL queries                   |
 | `make swagger-gen`| Generate OpenAPI spec from Go annotations           |
 | `make api-types`  | Generate TypeScript types from OpenAPI spec          |
 | `make regen-all`  | All generators (sqlc → swagger → api-types)        |
+
+Tear currently has no native Go helper. `make test-tear` builds small
+JSON-lines hosts that call real Go code, then runs Tear models through them.
+Install the pinned toolchains with `mise install` first.
 
 ## Linting & Internationalization
 

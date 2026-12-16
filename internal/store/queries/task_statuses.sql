@@ -18,6 +18,19 @@ UPDATE task_statuses
 SET name = ?, color = ?, position = ?, category = ?
 WHERE id = ? AND project_id = ?;
 
+-- name: SyncTaskCompletionForStatusCategory :exec
+UPDATE tasks
+SET completed_at = CASE
+        WHEN @was_completed = 0 AND @will_be_completed = 1 THEN datetime('now')
+        WHEN @was_completed = 1 AND @will_be_completed = 0 THEN NULL
+        ELSE completed_at
+    END,
+    updated_at = CASE
+        WHEN @was_completed != @will_be_completed THEN datetime('now')
+        ELSE updated_at
+    END
+WHERE status_id = @status_id;
+
 -- name: DeleteStatus :exec
 DELETE FROM task_statuses
 WHERE id = ? AND project_id = ?;

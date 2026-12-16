@@ -149,6 +149,9 @@ func (s *TimeEntryService) broadcastTaskActivity(ctx context.Context, orgID, pro
 }
 
 func (s *TimeEntryService) Update(ctx context.Context, callerUserID string, callerRole domain.Role, p domain.UpdateTimeEntryParams) ([]*domain.TimeEntry, error) {
+	if p.DurationMinutes != nil && *p.DurationMinutes <= 0 {
+		return nil, apperr.InvalidInput("duration must be positive")
+	}
 	if s.access != nil {
 		if err := s.access.RequireProjectAccess(ctx, callerUserID, p.OrgID, p.ProjectID, domain.PermTimeCreate); err != nil {
 			return nil, err

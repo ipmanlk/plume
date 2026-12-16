@@ -43,6 +43,29 @@ func TestTimeEntryService_Update_RequiresOwnershipOrAdmin(t *testing.T) {
 	}
 }
 
+func TestTimeEntryService_Update_RejectsNonpositiveDuration(t *testing.T) {
+	taskRepo := newMockTaskRepo()
+	timeRepo := newMockTimeEntryRepo()
+	taskRepo.tasksByID["task-1"] = &domain.Task{ID: "task-1", OrgID: "org-1", ProjectID: "proj-1"}
+	timeRepo.entriesByTask["task-1"] = []*domain.TimeEntry{
+		{ID: "entry-1", TaskID: "task-1", UserID: "owner-1", DurationMinutes: intPtr(60)},
+	}
+	svc := NewTimeEntryService(timeRepo, taskRepo, nil, nil, nil)
+
+	for _, duration := range []int{0, -1} {
+		_, err := svc.Update(context.Background(), "owner-1", domain.RoleMember, domain.UpdateTimeEntryParams{
+			ID: "entry-1", OrgID: "org-1", TaskID: "task-1", ProjectID: "proj-1",
+			DurationMinutes: &duration,
+		})
+		if !errors.Is(err, apperr.ErrInvalidInput) {
+			t.Errorf("Update duration %d error = %v, want ErrInvalidInput", duration, err)
+		}
+		if got := *timeRepo.entriesByTask["task-1"][0].DurationMinutes; got != 60 {
+			t.Errorf("duration after rejected update = %d, want 60", got)
+		}
+	}
+}
+
 func TestTimeEntryService_Delete_RequiresOwnershipOrAdmin(t *testing.T) {
 	taskRepo := newMockTaskRepo()
 	timeRepo := newMockTimeEntryRepo()

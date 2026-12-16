@@ -67,7 +67,7 @@ func newE2EApp(t *testing.T) *e2eApp {
 	userRepo := store.NewUserStore(q, conn)
 	sessionRepo := store.NewSessionStore(q)
 	projectRepo := store.NewProjectStore(q, conn)
-	statusRepo := store.NewTaskStatusStore(q)
+	statusRepo := store.NewTaskStatusStore(q, conn)
 	taskRepo := store.NewTaskStore(q, conn)
 	cycleRepo := store.NewCycleStore(q, conn)
 	notifRepo := store.NewNotificationStore(q)
@@ -88,7 +88,7 @@ func newE2EApp(t *testing.T) *e2eApp {
 	userSvc := service.NewUserService(userRepo, sessionRepo, store.NewAccountStore(q), storage.NewLocal(filepath.Join(tmpDir, "uploads")))
 
 	pmRepo := store.NewProjectMemberStore(q, conn)
-	pmSvc := service.NewProjectMemberService(pmRepo, userRepo)
+	pmSvc := service.NewProjectMemberService(pmRepo, userRepo, projectRepo)
 	auditSvc := service.NewAuditService(store.NewAuditStore(q), logger)
 
 	permSvc := service.NewChannelPermissionService(permStore, convStore, linkStore, userRepo)

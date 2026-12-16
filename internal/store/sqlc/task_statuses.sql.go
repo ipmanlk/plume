@@ -155,6 +155,31 @@ func (q *Queries) ReassignTasksOnStatusDelete(ctx context.Context, arg ReassignT
 	return err
 }
 
+const syncTaskCompletionForStatusCategory = `-- name: SyncTaskCompletionForStatusCategory :exec
+UPDATE tasks
+SET completed_at = CASE
+        WHEN ?1 = 0 AND ?2 = 1 THEN datetime('now')
+        WHEN ?1 = 1 AND ?2 = 0 THEN NULL
+        ELSE completed_at
+    END,
+    updated_at = CASE
+        WHEN ?1 != ?2 THEN datetime('now')
+        ELSE updated_at
+    END
+WHERE status_id = ?3
+`
+
+type SyncTaskCompletionForStatusCategoryParams struct {
+	WasCompleted    interface{}
+	WillBeCompleted interface{}
+	StatusID        string
+}
+
+func (q *Queries) SyncTaskCompletionForStatusCategory(ctx context.Context, arg SyncTaskCompletionForStatusCategoryParams) error {
+	_, err := q.db.ExecContext(ctx, syncTaskCompletionForStatusCategory, arg.WasCompleted, arg.WillBeCompleted, arg.StatusID)
+	return err
+}
+
 const updateStatus = `-- name: UpdateStatus :exec
 UPDATE task_statuses
 SET name = ?, color = ?, position = ?, category = ?

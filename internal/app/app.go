@@ -192,7 +192,7 @@ func New(cfg config.Config) (*App, error) {
 	accountRepo := store.NewAccountStore(queries)
 	sessionRepo := store.NewSessionStore(queries)
 	projectRepo := store.NewProjectStore(queries, conn)
-	statusRepo := store.NewTaskStatusStore(queries)
+	statusRepo := store.NewTaskStatusStore(queries, conn)
 	taskRepo := store.NewTaskStore(queries, conn)
 	cycleRepo := store.NewCycleStore(queries, conn)
 	attachmentRepo := store.NewAttachmentStore(queries)
@@ -252,7 +252,7 @@ func New(cfg config.Config) (*App, error) {
 	activityStore := store.NewTaskActivityStore(queries)
 	attachmentService := service.NewAttachmentService(attachmentRepo, taskRepo, storeBackend, accessChecker, activityStore, wsHub)
 	timeEntryService := service.NewTimeEntryService(timeEntryRepo, taskRepo, accessChecker, activityStore, wsHub)
-	pmService := service.NewProjectMemberService(pmRepo, userRepo)
+	pmService := service.NewProjectMemberService(pmRepo, userRepo, projectRepo)
 	userPrefsService := service.NewUserPreferencesService(userPrefsRepo)
 
 	msgRepo := store.NewMessageStore(queries)

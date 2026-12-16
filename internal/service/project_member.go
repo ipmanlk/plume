@@ -10,14 +10,15 @@ import (
 )
 
 type ProjectMemberService struct {
-	pmRepo   port.ProjectMemberRepository
-	userRepo port.UserRepository
+	pmRepo      port.ProjectMemberRepository
+	userRepo    port.UserRepository
+	projectRepo port.ProjectRepository
 }
 
 var _ port.ProjectMemberService = (*ProjectMemberService)(nil)
 
-func NewProjectMemberService(pmRepo port.ProjectMemberRepository, userRepo port.UserRepository) *ProjectMemberService {
-	return &ProjectMemberService{pmRepo: pmRepo, userRepo: userRepo}
+func NewProjectMemberService(pmRepo port.ProjectMemberRepository, userRepo port.UserRepository, projectRepo port.ProjectRepository) *ProjectMemberService {
+	return &ProjectMemberService{pmRepo: pmRepo, userRepo: userRepo, projectRepo: projectRepo}
 }
 
 func (s *ProjectMemberService) List(ctx context.Context, orgID, projectID string, filter domain.UserFilter) (*domain.ProjectMemberListResult, error) {
@@ -34,6 +35,13 @@ func (s *ProjectMemberService) validateTargetUser(ctx context.Context, orgID, us
 	return nil
 }
 
+func (s *ProjectMemberService) validateTargetProject(ctx context.Context, orgID, projectID string) error {
+	if _, err := s.projectRepo.GetByID(ctx, orgID, projectID); err != nil {
+		return apperr.NotFound("project", err)
+	}
+	return nil
+}
+
 func validProjectRole(role domain.Role) bool {
 	return role == domain.RoleAdmin || role == domain.RoleMember ||
 		role == domain.RoleViewer || role == domain.RoleGuest
@@ -46,11 +54,17 @@ func (s *ProjectMemberService) Add(ctx context.Context, orgID, projectID, userID
 	if err := s.validateTargetUser(ctx, orgID, userID); err != nil {
 		return err
 	}
+	if err := s.validateTargetProject(ctx, orgID, projectID); err != nil {
+		return err
+	}
 	return s.pmRepo.Add(ctx, projectID, userID, role)
 }
 
 func (s *ProjectMemberService) Remove(ctx context.Context, orgID, projectID, userID string) error {
 	if err := s.validateTargetUser(ctx, orgID, userID); err != nil {
+		return err
+	}
+	if err := s.validateTargetProject(ctx, orgID, projectID); err != nil {
 		return err
 	}
 	return s.pmRepo.Remove(ctx, projectID, userID)
@@ -61,6 +75,9 @@ func (s *ProjectMemberService) UpdateRole(ctx context.Context, orgID, projectID,
 		return apperr.InvalidInput(fmt.Sprintf("invalid project role: %s", role))
 	}
 	if err := s.validateTargetUser(ctx, orgID, userID); err != nil {
+		return err
+	}
+	if err := s.validateTargetProject(ctx, orgID, projectID); err != nil {
 		return err
 	}
 	return s.pmRepo.UpdateRole(ctx, projectID, userID, role)
@@ -77,6 +94,11 @@ func (s *ProjectMemberService) SetMemberships(ctx context.Context, orgID, userID
 	for _, a := range assignments {
 		if !validProjectRole(a.Role) {
 			return apperr.InvalidInput(fmt.Sprintf("invalid project role: %s", a.Role))
+		}
+	}
+	for _, a := range assignments {
+		if err := s.validateTargetProject(ctx, orgID, a.ProjectID); err != nil {
+			return err
 		}
 	}
 	return s.pmRepo.SetMemberships(ctx, orgID, userID, assignments)

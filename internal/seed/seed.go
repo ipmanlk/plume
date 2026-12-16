@@ -56,7 +56,7 @@ func NewSeeder(db *sql.DB) *Seeder {
 			Account:            store.NewAccountStore(q),
 			User:               store.NewUserStore(q, db),
 			Project:            store.NewProjectStore(q, db),
-			TaskStatus:         store.NewTaskStatusStore(q),
+			TaskStatus:         store.NewTaskStatusStore(q, db),
 			Task:               store.NewTaskStore(q, db),
 			Cycle:              store.NewCycleStore(q, db),
 			TimeEntry:          store.NewTimeEntryStore(q, db),

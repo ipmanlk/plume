@@ -1,7 +1,6 @@
 import { css, html, LitElement, nothing } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
 import type {
-  DtoCreateTaskRequest,
   DtoCycleResponse,
   DtoProjectMemberResponse,
   DtoProjectResponse,
@@ -9,6 +8,9 @@ import type {
 } from "@/api";
 import { getProjectsByIdCycles, getProjectsByIdMembers } from "@/api";
 import { createTask } from "@/store/project-detail";
+import { TaskDialogDataCache } from "./task-dialog-data";
+import { buildTaskCreateRequest } from "./task-create-request";
+import { TaskSubmitGate } from "./task-submit-gate";
 import "../../components/ui/dialog.ts";
 import "../../components/ui/select.ts";
 import "../../components/ui/combobox.ts";
@@ -180,7 +182,9 @@ export class PlumeTaskDialog extends LitElement {
   private _cycles: DtoCycleResponse[] = [];
 
   private _prevOpen = false;
-  private _loadedProjectId = "";
+  private _dataCache = new TaskDialogDataCache();
+  private _submitGate = new TaskSubmitGate();
+  private _membersProjectId = "";
 
   protected updated(changedProps: Map<string, unknown>) {
     if (changedProps.has("open")) {
@@ -189,6 +193,10 @@ export class PlumeTaskDialog extends LitElement {
         this._loadData();
       }
       this._prevOpen = this.open;
+    } else if (changedProps.has("project") && this.open) {
+      this._members = [];
+      this._cycles = [];
+      this._loadData();
     }
   }
 
@@ -209,24 +217,33 @@ export class PlumeTaskDialog extends LitElement {
 
   private async _loadData() {
     const pid = this.project?.id;
-    if (!pid || pid === this._loadedProjectId) return;
-    this._loadedProjectId = pid;
+    if (!pid) return;
+    if (this._membersProjectId !== pid) {
+      this._members = [];
+      this._cycles = [];
+    }
 
     const hasCycles = (this.project?.cycle_duration ?? 0) > 0;
-    const [membersRes, cyclesRes] = await Promise.all([
-      getProjectsByIdMembers({ path: { id: pid }, throwOnError: true }).catch(
-        () => null,
-      ),
-      hasCycles
-        ? getProjectsByIdCycles({
-            path: { id: pid },
-            throwOnError: true,
-          }).catch(() => null)
-        : Promise.resolve(null),
-    ]);
+    const data = await this._dataCache.load(pid, async () => {
+      const [membersRes, cyclesRes] = await Promise.all([
+        getProjectsByIdMembers({ path: { id: pid }, throwOnError: true }),
+        hasCycles
+          ? getProjectsByIdCycles({
+              path: { id: pid },
+              throwOnError: true,
+            }).catch(() => null)
+          : Promise.resolve(null),
+      ]);
+      return {
+        members: membersRes.data?.items ?? [],
+        cycles: cyclesRes?.data ?? [],
+      };
+    });
 
-    this._members = membersRes?.data?.items ?? [];
-    this._cycles = cyclesRes?.data ?? [];
+    if (!data || !this.open || this.project?.id !== pid) return;
+    this._members = data.members;
+    this._cycles = data.cycles;
+    this._membersProjectId = pid;
   }
 
   private get _isValid() {
@@ -234,24 +251,24 @@ export class PlumeTaskDialog extends LitElement {
   }
 
   private async _submit() {
-    if (!this._isValid || !this.project?.id) return;
+    if (!this._isValid || !this.project?.id || !this._submitGate.tryEnter()) {
+      return;
+    }
     this._submitting = true;
     this._error = "";
 
-    const body: DtoCreateTaskRequest = {
+    const body = buildTaskCreateRequest({
       title: this._title.trim(),
       description: this._description,
-      status_id: this._statusId,
+      statusId: this._statusId,
       priority: this._priority,
-      assignee_ids: this._assigneeIds,
-    };
-    if (this.parentId) body.parent_task_id = this.parentId;
-    if (this._cycleId) body.cycle_id = this._cycleId;
-    if (this._estimate != null) body.estimate = this._estimate;
-    if (this._startedAt) {
-      body.started_at = new Date(this._startedAt).toISOString();
-    }
-    if (this._dueAt) body.due_at = new Date(this._dueAt).toISOString();
+      assigneeIds: this._assigneeIds,
+      parentId: this.parentId,
+      cycleId: this._cycleId,
+      estimate: this._estimate,
+      startedAt: this._startedAt,
+      dueAt: this._dueAt,
+    });
 
     try {
       const task = await createTask(this.project.id, body);
@@ -268,6 +285,7 @@ export class PlumeTaskDialog extends LitElement {
     } catch {
       this._error = msg("Failed to create task");
     } finally {
+      this._submitGate.leave();
       this._submitting = false;
     }
   }

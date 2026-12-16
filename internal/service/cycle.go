@@ -175,6 +175,9 @@ func (s *CycleService) Complete(ctx context.Context, userID, orgID, id, projectI
 		// query only filters by the source cycle's org, so an unvalidated ID
 		// from another project (or another org) would silently re-home tasks
 		// onto a foreign cycle.
+		if moveToCycleID == id {
+			return nil, apperr.InvalidInput("move-to cycle must be different from the completed cycle")
+		}
 		if _, err := s.cycleRepo.GetByID(ctx, moveToCycleID, projectID); err != nil {
 			return nil, apperr.InvalidInput("move-to cycle does not belong to this project")
 		}

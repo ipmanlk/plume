@@ -79,7 +79,7 @@ WHERE parent_task_id = ? AND org_id = ?;
 -- Clears parent_task_id on all direct children so they become top-level
 -- tasks. Used by the promote delete mode.
 UPDATE tasks
-SET parent_task_id = NULL, updated_at = datetime('now')
+SET parent_task_id = NULL, subtask_position = '', updated_at = datetime('now')
 WHERE parent_task_id = ? AND org_id = ?;
 
 -- name: CountSubtasksByParent :one

@@ -1,5 +1,5 @@
 .PHONY: dev dev-ui dev-api build build-ui build-api clean setup sqlc-gen swagger-gen api-types \
-        test test-go test-race test-ui seed fmt-go fmt-ui full-build regen-all i18n-extract i18n-build lint-ui
+        test test-go test-race test-ui test-tear seed fmt-go fmt-ui full-build regen-all i18n-extract i18n-build lint-ui
 
 VITE_PORT ?= 5173
 
@@ -83,6 +83,26 @@ test-ui:
 	@echo "Running UI tests..."
 	@cd ui && pnpm test
 
+test-tear:
+	@echo "Building Go Tear host..."
+	@mkdir -p tests/tear/.bin
+	@go build -o tests/tear/.bin/go-lexorank-host ./tests/tear/go-lexorank
+	@go build -o tests/tear/.bin/go-task-dependencies-host ./tests/tear/go-task-dependencies
+	@go build -o tests/tear/.bin/go-time-entry-host ./tests/tear/go-time-entry
+	@go build -o tests/tear/.bin/go-project-memberships-host ./tests/tear/go-project-memberships
+	@go build -o tests/tear/.bin/go-task-status-host ./tests/tear/go-task-status
+	@go build -o tests/tear/.bin/go-task-delete-host ./tests/tear/go-task-delete
+	@go build -o tests/tear/.bin/go-cycle-completion-host ./tests/tear/go-cycle-completion
+	@echo "Running Tear models against Go services..."
+	@PLUME_TEAR_GO_HOST="$(CURDIR)/tests/tear/.bin/go-lexorank-host" \
+		PLUME_TEAR_DEP_HOST="$(CURDIR)/tests/tear/.bin/go-task-dependencies-host" \
+		PLUME_TEAR_TIME_HOST="$(CURDIR)/tests/tear/.bin/go-time-entry-host" \
+		PLUME_TEAR_MEMBER_HOST="$(CURDIR)/tests/tear/.bin/go-project-memberships-host" \
+		PLUME_TEAR_STATUS_HOST="$(CURDIR)/tests/tear/.bin/go-task-status-host" \
+		PLUME_TEAR_DELETE_HOST="$(CURDIR)/tests/tear/.bin/go-task-delete-host" \
+		PLUME_TEAR_CYCLE_HOST="$(CURDIR)/tests/tear/.bin/go-cycle-completion-host" \
+		pnpm --dir tests/tear test
+
 # Database seeding
 seed:
 	@echo "Seeding database with sample data (destroys existing data)..."
@@ -101,6 +121,7 @@ setup:
 
 clean:
 	rm -rf bin/ tmp/
+	rm -rf tests/tear/.bin/
 	rm -rf ui/dist/*
 	@# Remove stray binaries from earlier ad-hoc `go build`/`go test -c` runs
 	rm -f server seed e2e.test handler.test plume
