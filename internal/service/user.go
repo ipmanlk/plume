@@ -217,8 +217,8 @@ func (s *UserService) UploadAvatar(ctx context.Context, orgID, userID string, fi
 }
 
 // ChangePassword verifies the current credential, updates the account's
-// password hash, then revokes the caller's sessions so they must re-authenticate.
-// The frontend receives a 401 on the next call and redirects to login.
+// password hash, then revokes sessions across every workspace membership so
+// the account must re-authenticate everywhere.
 func (s *UserService) ChangePassword(ctx context.Context, orgID, userID, currentPassword, newPassword string) error {
 	if len(newPassword) < minPasswordLength {
 		return apperr.InvalidInput(fmt.Sprintf("new password must be at least %d characters", minPasswordLength))
@@ -247,10 +247,18 @@ func (s *UserService) ChangePassword(ctx context.Context, orgID, userID, current
 		return err
 	}
 
-	// Revoke the caller's sessions so the password change takes effect for
-	// all active clients. The frontend logs out + redirects to /login.
-	if err := s.sessionRepo.DeleteByUser(ctx, userID); err != nil {
-		slog.Warn("revoke sessions after password change failed", "user_id", userID, "error", err)
+	// Passwords belong to the global account, while sessions belong to an
+	// individual workspace membership. Revoke each membership's sessions so
+	// changing the credential takes effect in every workspace.
+	memberships, err := s.userRepo.ListByAccount(ctx, user.AccountID)
+	if err != nil {
+		slog.Warn("list memberships after password change failed", "account_id", user.AccountID, "error", err)
+		return nil
+	}
+	for _, membership := range memberships {
+		if err := s.sessionRepo.DeleteByUser(ctx, membership.ID); err != nil {
+			slog.Warn("revoke sessions after password change failed", "user_id", membership.ID, "error", err)
+		}
 	}
 	return nil
 }

@@ -88,6 +88,57 @@ func TestUserService_ChangePassword_Success(t *testing.T) {
 	}
 }
 
+func TestUserService_ChangePassword_RevokesSessionsAcrossWorkspaces(t *testing.T) {
+	svc, userRepo, accountRepo, sessionRepo := newTestUserService(t)
+	user, acct := addTestUserWithAccount(
+		userRepo, accountRepo, "acct-shared", "user-org-1", "org-1",
+		"Alice", "a@x.com", "old-password",
+	)
+	userRepo.usersByID["user-org-2"] = &domain.User{
+		ID:        "user-org-2",
+		AccountID: acct.ID,
+		OrgID:     "org-2",
+		Email:     user.Email,
+		Name:      user.Name,
+		Role:      domain.RoleMember,
+		IsActive:  true,
+	}
+	userRepo.usersByID["user-other-account"] = &domain.User{
+		ID:        "user-other-account",
+		AccountID: "acct-other",
+		OrgID:     "org-2",
+		Email:     "other@x.com",
+		Name:      "Bob",
+		Role:      domain.RoleMember,
+		IsActive:  true,
+	}
+
+	for _, session := range []*domain.Session{
+		{ID: "session-org-1", UserID: "user-org-1", OrgID: "org-1"},
+		{ID: "session-org-2", UserID: "user-org-2", OrgID: "org-2"},
+		{ID: "session-other-account", UserID: "user-other-account", OrgID: "org-2"},
+	} {
+		if err := sessionRepo.Create(context.Background(), session); err != nil {
+			t.Fatalf("Create(%s): %v", session.ID, err)
+		}
+	}
+
+	if err := svc.ChangePassword(
+		context.Background(), user.OrgID, user.ID, "old-password", "newpass123",
+	); err != nil {
+		t.Fatalf("ChangePassword() error = %v", err)
+	}
+
+	for _, sessionID := range []string{"session-org-1", "session-org-2"} {
+		if _, ok := sessionRepo.sessionsByID[sessionID]; ok {
+			t.Errorf("session %s for the changed account was not revoked", sessionID)
+		}
+	}
+	if _, ok := sessionRepo.sessionsByID["session-other-account"]; !ok {
+		t.Error("session belonging to another account was revoked")
+	}
+}
+
 func TestUserService_ChangePassword_WrongCurrent(t *testing.T) {
 	svc, userRepo, accountRepo, _ := newTestUserService(t)
 	user, _ := addTestUserWithAccount(userRepo, accountRepo, acctID("a"), "user-1", "org-1", "Alice", "a@x.com", "correct")
