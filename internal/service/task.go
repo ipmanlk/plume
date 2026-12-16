@@ -1202,6 +1202,9 @@ func (s *TaskService) MoveToProject(ctx context.Context, orgID, taskID, fromProj
 	if toProject.OrgID != orgID {
 		return nil, apperr.InvalidInput("target project does not belong to your organization")
 	}
+	if toProject.IsArchived {
+		return nil, apperr.ErrProjectArchived
+	}
 	// Resolve the target status: if none provided, pick the target project's
 	// default (or first) status so the caller doesn't need to pre-load the
 	// target project's statuses.

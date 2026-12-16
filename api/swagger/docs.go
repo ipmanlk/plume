@@ -5301,6 +5301,12 @@ const docTemplate = `{
                         "schema": {
                             "$ref": "#/definitions/transport.ErrorResponse"
                         }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "schema": {
+                            "$ref": "#/definitions/transport.ErrorResponse"
+                        }
                     }
                 }
             }

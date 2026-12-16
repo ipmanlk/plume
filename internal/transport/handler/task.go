@@ -593,6 +593,7 @@ func (h *TaskHandler) Duplicate(w http.ResponseWriter, r *http.Request) {
 // @Failure		400		{object}	transport.ErrorResponse
 // @Failure		403		{object}	transport.ErrorResponse
 // @Failure		404		{object}	transport.ErrorResponse
+// @Failure		409		{object}	transport.ErrorResponse
 // @Router			/projects/{id}/tasks/{taskId}/move [post]
 func (h *TaskHandler) MoveToProject(w http.ResponseWriter, r *http.Request) {
 	orgID, _ := transport.OrgIDFromContext(r.Context())

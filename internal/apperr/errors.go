@@ -16,6 +16,7 @@ var (
 	ErrUserDeactivated = errors.New("user account is deactivated")
 	ErrForbidden       = errors.New("forbidden")
 	ErrForbiddenViewer = errors.New("viewers cannot perform this action")
+	ErrProjectArchived = errors.New("project is archived")
 	ErrSessionExpired  = errors.New("session expired")
 	ErrSessionNotFound = errors.New("session not found")
 	ErrConflict        = errors.New("conflict")

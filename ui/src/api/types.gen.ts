@@ -5132,6 +5132,10 @@ export type PostProjectsByIdTasksByTaskIdMoveErrors = {
      * Not Found
      */
     404: TransportErrorResponse;
+    /**
+     * Conflict
+     */
+    409: TransportErrorResponse;
 };
 
 export type PostProjectsByIdTasksByTaskIdMoveError = PostProjectsByIdTasksByTaskIdMoveErrors[keyof PostProjectsByIdTasksByTaskIdMoveErrors];

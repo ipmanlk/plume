@@ -5403,6 +5403,10 @@ paths:
           description: Not Found
           schema:
             $ref: '#/definitions/transport.ErrorResponse'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/transport.ErrorResponse'
       summary: Move a task to another project
       tags:
       - tasks

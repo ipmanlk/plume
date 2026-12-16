@@ -254,6 +254,70 @@ func TestTaskMoveRequiresCreatePermissionInTargetProject(t *testing.T) {
 	}
 }
 
+func TestTaskMoveRejectsArchivedTargetProject(t *testing.T) {
+	app := newE2EApp(t)
+	setupOrg(t, app)
+	cookie := loginCookie(t, app)
+
+	sourceID := createProject(t, app, cookie)
+	targetResp := doJSON(t, http.MethodPost, app.URL("/api/projects"), map[string]string{
+		"name": "Archived target",
+		"slug": "archived-target",
+	}, cookie)
+	requireStatus(t, targetResp, http.StatusCreated, "create target project")
+	var target projectResponse
+	readBodyJSON(t, targetResp, &target)
+	targetResp.Body.Close()
+
+	getDefaultStatus := func(projectID string) string {
+		t.Helper()
+		resp := doJSON(t, http.MethodGet, app.URL("/api/projects/"+projectID+"/statuses"), nil, cookie)
+		requireStatus(t, resp, http.StatusOK, "list project statuses")
+		var statuses []taskStatusResponse
+		readBodyJSON(t, resp, &statuses)
+		resp.Body.Close()
+		if len(statuses) == 0 {
+			t.Fatal("expected project to have a default status")
+		}
+		return statuses[0].ID
+	}
+	sourceStatusID := getDefaultStatus(sourceID)
+	targetStatusID := getDefaultStatus(target.ID)
+
+	taskResp := doJSON(t, http.MethodPost, app.URL("/api/projects/"+sourceID+"/tasks"), map[string]string{
+		"title":     "Keep out of archived project",
+		"status_id": sourceStatusID,
+	}, cookie)
+	requireStatus(t, taskResp, http.StatusCreated, "create source task")
+	var task taskResponse
+	readBodyJSON(t, taskResp, &task)
+	taskResp.Body.Close()
+
+	archiveResp := doJSON(t, http.MethodPost, app.URL("/api/projects/"+target.ID+"/archive"), nil, cookie)
+	requireStatus(t, archiveResp, http.StatusNoContent, "archive target project")
+	archiveResp.Body.Close()
+
+	moveResp := doJSON(t, http.MethodPost, app.URL("/api/projects/"+sourceID+"/tasks/"+task.ID+"/move"), map[string]string{
+		"to_project_id": target.ID,
+		"to_status_id":  targetStatusID,
+	}, cookie)
+	defer moveResp.Body.Close()
+	requireStatus(t, moveResp, http.StatusConflict, "move task into archived project")
+	var moveError struct {
+		Error struct {
+			Code string `json:"code"`
+		} `json:"error"`
+	}
+	readBodyJSON(t, moveResp, &moveError)
+	if moveError.Error.Code != "project_archived" {
+		t.Errorf("move error code = %q, want project_archived", moveError.Error.Code)
+	}
+
+	sourceTaskResp := doJSON(t, http.MethodGet, app.URL("/api/projects/"+sourceID+"/tasks/"+task.ID), nil, cookie)
+	defer sourceTaskResp.Body.Close()
+	requireStatus(t, sourceTaskResp, http.StatusOK, "verify task remains in source project")
+}
+
 // TestTaskBatchUpdate_StatusChange exercises the BatchUpdate endpoint with a
 // status change across multiple tasks. This path runs the mutation loop
 // inside RunInTransaction, which calls repo.Update / GeneratePositionKey /

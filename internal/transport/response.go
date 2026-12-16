@@ -151,6 +151,8 @@ func RespondWithError(w http.ResponseWriter, r *http.Request, log *slog.Logger, 
 		ErrorJSON(w, r, http.StatusForbidden, "forbidden", localize("ErrForbiddenViewer"))
 	case errors.Is(err, apperr.ErrForbidden):
 		ErrorJSON(w, r, http.StatusForbidden, "forbidden", localize("ErrForbidden"))
+	case errors.Is(err, apperr.ErrProjectArchived):
+		ErrorJSON(w, r, http.StatusConflict, "project_archived", localize("ErrProjectArchived"))
 	case errors.Is(err, apperr.ErrInvalidInput):
 		// Surface the contextual message; callers pass field/arg names, never
 		// internal structure. Strip the wrapped sentinel suffix for cleanliness.
