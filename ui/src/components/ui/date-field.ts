@@ -388,25 +388,27 @@ export class PlumeDateField extends LitElement {
             ${hasValue ? fmtDateTime(this.value) : this.placeholder}
           </span>
         </span>
-        ${hasValue
-          ? html`
-            <span
-              class="clear"
-              role="button"
-              tabindex="0"
-              aria-label="${msg("Clear date")}"
-              @click="${this._clear}"
-              @keydown="${(e: KeyboardEvent) => {
-                if (e.key === "Enter" || e.key === " ") {
-                  e.preventDefault();
-                  this._clear(e);
-                }
-              }}"
-            >
-              <plume-icon name="x" size="14"></plume-icon>
-            </span>
-          `
-          : nothing}
+        ${
+          hasValue
+            ? html`
+                <span
+                  class="clear"
+                  role="button"
+                  tabindex="0"
+                  aria-label="${msg("Clear date")}"
+                  @click="${this._clear}"
+                  @keydown="${(e: KeyboardEvent) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      this._clear(e);
+                    }
+                  }}"
+                >
+                  <plume-icon name="x" size="14"></plume-icon>
+                </span>
+              `
+            : nothing
+        }
       </button>
       <div class="panel ${this._open ? "open" : ""}">
         <span class="panel-label">${msg("Date & time")}</span>
@@ -424,21 +426,26 @@ export class PlumeDateField extends LitElement {
           }}"
         />
         <div class="panel-actions">
-          ${this._draft
-            ? html`
-              <button
-                class="panel-btn danger"
-                type="button"
-                @click="${() => {
-                  this._draft = "";
-                }}"
-              >
-                ${msg("Clear")}
-              </button>
-            `
-            : nothing}
-          <button class="panel-btn primary" type="button" @click="${this
-            ._commit}">
+          ${
+            this._draft
+              ? html`
+                  <button
+                    class="panel-btn danger"
+                    type="button"
+                    @click="${() => {
+                      this._draft = "";
+                    }}"
+                  >
+                    ${msg("Clear")}
+                  </button>
+                `
+              : nothing
+          }
+          <button
+            class="panel-btn primary"
+            type="button"
+            @click="${this._commit}"
+          >
             ${msg("Done")}
           </button>
         </div>

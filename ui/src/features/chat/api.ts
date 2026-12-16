@@ -73,11 +73,15 @@ export const chatApi = {
     }
   },
 
-  async listConversations(
-    params?: { scope?: string; cursor?: string; limit?: number },
-  ): Promise<
-    { items: Conversation[]; next_cursor: string; has_more: boolean }
-  > {
+  async listConversations(params?: {
+    scope?: string;
+    cursor?: string;
+    limit?: number;
+  }): Promise<{
+    items: Conversation[];
+    next_cursor: string;
+    has_more: boolean;
+  }> {
     try {
       const { data } = await getConversations({
         query: {
@@ -87,9 +91,11 @@ export const chatApi = {
         },
         throwOnError: true,
       });
-      return identify<
-        { items: Conversation[]; next_cursor: string; has_more: boolean }
-      >(data);
+      return identify<{
+        items: Conversation[];
+        next_cursor: string;
+        has_more: boolean;
+      }>(data);
     } catch (err) {
       throw toError(err);
     }
@@ -266,9 +272,11 @@ export const chatApi = {
         query: { before: params?.before, limit: params?.limit },
         throwOnError: true,
       });
-      return identify<
-        { items: Message[]; next_cursor: string; has_more: boolean }
-      >(data);
+      return identify<{
+        items: Message[];
+        next_cursor: string;
+        has_more: boolean;
+      }>(data);
     } catch (err) {
       throw toError(err);
     }
@@ -339,9 +347,11 @@ export const chatApi = {
         query: { before: params?.before, limit: params?.limit },
         throwOnError: true,
       });
-      return identify<
-        { items: Message[]; next_cursor: string; has_more: boolean }
-      >(data);
+      return identify<{
+        items: Message[];
+        next_cursor: string;
+        has_more: boolean;
+      }>(data);
     } catch (err) {
       throw toError(err);
     }
@@ -396,7 +406,10 @@ export const chatApi = {
     }
   },
 
-  async uploadAttachment(id: string, file: File): Promise<{
+  async uploadAttachment(
+    id: string,
+    file: File,
+  ): Promise<{
     id: string;
     file_name: string;
     file_size: number;
@@ -451,9 +464,11 @@ export const chatApi = {
         },
         throwOnError: true,
       });
-      return identify<
-        { items: Message[]; next_cursor: string; has_more: boolean }
-      >(data);
+      return identify<{
+        items: Message[];
+        next_cursor: string;
+        has_more: boolean;
+      }>(data);
     } catch (err) {
       throw toError(err);
     }
@@ -497,12 +512,14 @@ export const chatApi = {
     }
   },
 
-  async getPermissions(id: string): Promise<{
-    role: string;
-    permission: string;
-    allow: boolean;
-    explicit: boolean;
-  }[]> {
+  async getPermissions(id: string): Promise<
+    {
+      role: string;
+      permission: string;
+      allow: boolean;
+      explicit: boolean;
+    }[]
+  > {
     try {
       const { data } = await getConversationsByIdPermissions({
         path: { id },
@@ -534,11 +551,13 @@ export const chatApi = {
     }
   },
 
-  async getUserOverrides(id: string): Promise<{
-    user_id: string;
-    permission: string;
-    allow: boolean;
-  }[]> {
+  async getUserOverrides(id: string): Promise<
+    {
+      user_id: string;
+      permission: string;
+      allow: boolean;
+    }[]
+  > {
     try {
       const { data } = await getConversationsByIdUserOverrides({
         path: { id },
@@ -589,10 +608,12 @@ export const chatApi = {
     }
   },
 
-  async listAccess(id: string): Promise<{
-    user: { id: string; name: string; email: string };
-    source: string;
-  }[]> {
+  async listAccess(id: string): Promise<
+    {
+      user: { id: string; name: string; email: string };
+      source: string;
+    }[]
+  > {
     try {
       const { data } = await getConversationsByIdAccess({
         path: { id },

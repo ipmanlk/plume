@@ -127,25 +127,25 @@ export class PlumeToastHost extends LitElement {
       ${repeat(
         toasts.value,
         (t) => t.id,
-        (t) =>
-          html`
-            <div class="toast" data-variant="${t.variant}" role="status">
-              <span class="icon">
-                <plume-icon name="${this.#iconFor(
-                  t.variant,
-                )}" size="16"></plume-icon>
-              </span>
-              <span class="message">${t.message}</span>
-              <button
-                class="close"
-                type="button"
-                aria-label="${msg("Dismiss")}"
-                @click="${() => dismissToast(t.id)}"
-              >
-                <plume-icon name="x" size="14"></plume-icon>
-              </button>
-            </div>
-          `,
+        (t) => html`
+          <div class="toast" data-variant="${t.variant}" role="status">
+            <span class="icon">
+              <plume-icon
+                name="${this.#iconFor(t.variant)}"
+                size="16"
+              ></plume-icon>
+            </span>
+            <span class="message">${t.message}</span>
+            <button
+              class="close"
+              type="button"
+              aria-label="${msg("Dismiss")}"
+              @click="${() => dismissToast(t.id)}"
+            >
+              <plume-icon name="x" size="14"></plume-icon>
+            </button>
+          </div>
+        `,
       )}
     `;
   }

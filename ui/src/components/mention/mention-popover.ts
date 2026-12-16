@@ -163,8 +163,8 @@ export class PlumeMentionPopover extends LitElement {
     } else if (e.key === "ArrowUp") {
       e.preventDefault();
       e.stopPropagation();
-      this._active = (this._active - 1 + this._results.length) %
-        this._results.length;
+      this._active =
+        (this._active - 1 + this._results.length) % this._results.length;
       this.#scrollActiveIntoView();
     } else if (e.key === "Enter") {
       e.preventDefault();
@@ -227,44 +227,46 @@ export class PlumeMentionPopover extends LitElement {
   protected render() {
     return html`
       <div style="left: ${this.left}px">
-        ${this._loading
-          ? html`
-            <div class="loading">${msg("Searching…")}</div>
-          `
-          : this._results.length === 0
-          ? html`
-            <div class="empty">${msg("No matches")}</div>
-          `
-          : html`
-            <div class="list">
-              ${this._results.map(
-                (r, i) =>
-                  html`
-                    <button
-                      class="item"
-                      ?data-active="${i === this._active}"
-                      @click="${() => this.#pick(i)}"
-                      @mouseenter="${() => (this._active = i)}"
-                    >
-                      <span
-                        class="item-icon"
-                        ?data-everyone="${r.type === "everyone"}"
-                      >
-                        <plume-icon name="${this.#iconName(
-                          r.type || "",
-                        )}" size="14"></plume-icon>
-                      </span>
-                      <span class="item-label">${r.label}</span>
-                      ${r.type === "task" && r.project_name
-                        ? html`
-                          <span class="item-meta">${r.project_name}</span>
-                        `
-                        : nothing}
-                    </button>
-                  `,
-              )}
-            </div>
-          `}
+        ${
+          this._loading
+            ? html` <div class="loading">${msg("Searching…")}</div> `
+            : this._results.length === 0
+              ? html` <div class="empty">${msg("No matches")}</div> `
+              : html`
+                  <div class="list">
+                    ${this._results.map(
+                      (r, i) => html`
+                        <button
+                          class="item"
+                          ?data-active="${i === this._active}"
+                          @click="${() => this.#pick(i)}"
+                          @mouseenter="${() => (this._active = i)}"
+                        >
+                          <span
+                            class="item-icon"
+                            ?data-everyone="${r.type === "everyone"}"
+                          >
+                            <plume-icon
+                              name="${this.#iconName(r.type || "")}"
+                              size="14"
+                            ></plume-icon>
+                          </span>
+                          <span class="item-label">${r.label}</span>
+                          ${
+                            r.type === "task" && r.project_name
+                              ? html`
+                                  <span class="item-meta"
+                                    >${r.project_name}</span
+                                  >
+                                `
+                              : nothing
+                          }
+                        </button>
+                      `,
+                    )}
+                  </div>
+                `
+        }
       </div>
     `;
   }

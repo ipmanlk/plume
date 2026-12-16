@@ -88,10 +88,11 @@ export class PlumeLoginPage extends LitElement {
       <plume-guest-layout>
         <div class="page-enter">
           <plume-card>
-            <form @submit="${this
-              .#onSubmit}" novalidate class="${this.errors.form
-              ? "shake"
-              : ""}">
+            <form
+              @submit="${this.#onSubmit}"
+              novalidate
+              class="${this.errors.form ? "shake" : ""}"
+            >
               <div class="title">
                 <h1>Plume</h1>
                 <p>${msg("Sign in to your workspace")}</p>
@@ -107,9 +108,8 @@ export class PlumeLoginPage extends LitElement {
                   type="email"
                   placeholder=${msg("you@example.com")}
                   .value="${live(this.email)}"
-                  @input="${(
-                    e: Event,
-                  ) => (this.email = (e.target as HTMLInputElement).value)}"
+                  @input="${(e: Event) =>
+                    (this.email = (e.target as HTMLInputElement).value)}"
                   ?invalid="${!!this.errors.email}"
                 ></plume-input>
               </plume-field>
@@ -124,25 +124,25 @@ export class PlumeLoginPage extends LitElement {
                   type="password"
                   placeholder=${msg("Your password")}
                   .value="${live(this.password)}"
-                  @input="${(
-                    e: Event,
-                  ) => (this.password = (e.target as HTMLInputElement).value)}"
+                  @input="${(e: Event) =>
+                    (this.password = (e.target as HTMLInputElement).value)}"
                   ?invalid="${!!this.errors.password}"
                 ></plume-input>
               </plume-field>
-              ${this.errors.form
-                ? html`
-                  <div class="form-error">${this.errors.form}</div>
-                `
-                : null}
+              ${
+                this.errors.form
+                  ? html` <div class="form-error">${this.errors.form}</div> `
+                  : null
+              }
               <plume-button type="submit" fluid ?disabled="${this.submitting}">
-                ${this.submitting
-                  ? html`
-                    <plume-spinner></plume-spinner><span>${msg(
-                      "Signing in...",
-                    )}</span>
-                  `
-                  : msg("Sign in")}
+                ${
+                  this.submitting
+                    ? html`
+                        <plume-spinner></plume-spinner
+                        ><span>${msg("Signing in...")}</span>
+                      `
+                    : msg("Sign in")
+                }
               </plume-button>
               <div class="forgot-link">
                 <a
@@ -151,7 +151,8 @@ export class PlumeLoginPage extends LitElement {
                     e.preventDefault();
                     navigate("/forgot-password");
                   }}
-                >${msg("Forgot password?")}</a>
+                  >${msg("Forgot password?")}</a
+                >
               </div>
             </form>
           </plume-card>

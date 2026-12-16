@@ -115,8 +115,11 @@ export class PlumeButton extends LitElement {
 
   protected render() {
     return html`
-      <button type="${this.type}" ?disabled="${this.disabled}" @click="${this
-        .#onClick}">
+      <button
+        type="${this.type}"
+        ?disabled="${this.disabled}"
+        @click="${this.#onClick}"
+      >
         <slot></slot>
       </button>
     `;

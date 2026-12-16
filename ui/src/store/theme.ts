@@ -59,15 +59,7 @@ export const THEME_PRESETS: ThemePreset[] = [
     "#c4a882",
     "Warm & focused",
   ),
-  p(
-    "dark",
-    "Dark Blue",
-    "plume",
-    "dark",
-    "default",
-    "#1d4ed8",
-    "Classic dark",
-  ),
+  p("dark", "Dark Blue", "plume", "dark", "default", "#1d4ed8", "Classic dark"),
   p(
     "noir",
     "Dark Neutral",
@@ -295,8 +287,9 @@ export function toggleTheme(): void {
   if (palette.value !== "plume") return;
 
   const next: Theme = theme.value === "light" ? "dark" : "light";
-  const match = THEME_PRESETS.find((p) =>
-    p.palette === "plume" && p.mode === next && p.color === colorTheme.value
+  const match = THEME_PRESETS.find(
+    (p) =>
+      p.palette === "plume" && p.mode === next && p.color === colorTheme.value,
   );
   if (!match) return;
 
@@ -316,8 +309,8 @@ export function setColorTheme(c: ColorTheme): void {
   applyAttr("color", c);
   localStorage.setItem("color-theme", c);
 
-  const match = THEME_PRESETS.find((p) =>
-    p.palette === "plume" && p.mode === theme.value && p.color === c
+  const match = THEME_PRESETS.find(
+    (p) => p.palette === "plume" && p.mode === theme.value && p.color === c,
   );
   if (match) {
     currentPreset.value = match.id;

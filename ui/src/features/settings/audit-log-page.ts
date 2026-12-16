@@ -293,109 +293,132 @@ export class PlumeAuditLogPage extends LitElement {
 
   protected render(): unknown {
     const auditBody = html`
-      ${!this._loading && !this._error
-        ? html`
-          <div class="filters">
-            <label class="filter">
-              <span>${msg("Action")}</span>
-              <plume-select
-                searchable
-                .options=${getACTION_FILTER_OPTIONS()}
-                .value=${this._actionFilter}
-                placeholder=${msg("All actions")}
-                @change=${this.#onActionFilter}
-              ></plume-select>
-            </label>
-            <label class="filter">
-              <span>${msg("Actor")}</span>
-              <plume-select
-                searchable
-                .options=${[
-                  { value: "", label: msg("All actors") },
-                  ...this._members.map((m) => ({
-                    value: m.id ?? "",
-                    label: m.name ?? m.email ?? msg("Unknown"),
-                  })),
-                ]}
-                .value=${this._actorFilter}
-                placeholder=${msg("All actors")}
-                @change=${this.#onActorFilter}
-              ></plume-select>
-            </label>
-          </div>
-        `
-        : null}
-        ${this._loading
+      ${
+        !this._loading && !this._error
+          ? html`
+              <div class="filters">
+                <label class="filter">
+                  <span>${msg("Action")}</span>
+                  <plume-select
+                    searchable
+                    .options=${getACTION_FILTER_OPTIONS()}
+                    .value=${this._actionFilter}
+                    placeholder=${msg("All actions")}
+                    @change=${this.#onActionFilter}
+                  ></plume-select>
+                </label>
+                <label class="filter">
+                  <span>${msg("Actor")}</span>
+                  <plume-select
+                    searchable
+                    .options=${[
+                      { value: "", label: msg("All actors") },
+                      ...this._members.map((m) => ({
+                        value: m.id ?? "",
+                        label: m.name ?? m.email ?? msg("Unknown"),
+                      })),
+                    ]}
+                    .value=${this._actorFilter}
+                    placeholder=${msg("All actors")}
+                    @change=${this.#onActorFilter}
+                  ></plume-select>
+                </label>
+              </div>
+            `
+          : null
+      }
+      ${
+        this._loading
           ? html`<div class="loading">
               <plume-spinner></plume-spinner> ${msg("Loading…")}
             </div>`
           : this._error === "permission"
-          ? html`<div class="empty">${
-            msg("You don't have permission to view the audit log.")
-          }</div>`
-          : this._error === "load"
-          ? html`<div class="empty">${msg("Failed to load audit log.")}</div>`
-          : this._entries.length === 0
-          ? html`<div class="empty">${msg("No audit entries yet.")}</div>`
-          : html`<div class="entries">
-              ${
-            this._entries.map((e) => {
-              const meta = getACTION_META()[e.action ?? ""] ??
-                { label: e.action ?? msg("unknown"), icon: "info" };
-              return html`
-                <div class="entry">
-                  <div class="entry-icon">
-                    <plume-icon name="${meta
-                      .icon}" size="16"></plume-icon>
-                  </div>
-                  <div class="entry-body">
-                    <div class="entry-title">${meta.label}</div>
-                    <div class="entry-meta">
-                      <span>${e.actor_name ?? e.actor_email ??
-                        e.actor_id}</span>
-                      <span class="sep">·</span>
-                      <span>${e.entity_type}${e.entity_id
-                        ? ` ${e.entity_id.slice(0, 8)}`
-                        : ""}</span>
-                      <span class="sep">·</span>
-                      <span>${timeAgoShort(e.created_at ?? "", 30)}</span>
-                    </div>
-                    ${e.metadata
-                      ? html`<div class="entry-detail">
-                            ${this.#formatMetadata(e.metadata)}
-                          </div>`
-                      : null}
-                  </div>
-                </div>
-              `;
-            })
-          }
-            </div>`}
-        ${!this._loading && this._total > PAGE_SIZE
+            ? html`<div class="empty">
+                ${msg("You don't have permission to view the audit log.")}
+              </div>`
+            : this._error === "load"
+              ? html`<div class="empty">
+                  ${msg("Failed to load audit log.")}
+                </div>`
+              : this._entries.length === 0
+                ? html`<div class="empty">${msg("No audit entries yet.")}</div>`
+                : html`<div class="entries">
+                    ${this._entries.map((e) => {
+                      const meta = getACTION_META()[e.action ?? ""] ?? {
+                        label: e.action ?? msg("unknown"),
+                        icon: "info",
+                      };
+                      return html`
+                        <div class="entry">
+                          <div class="entry-icon">
+                            <plume-icon
+                              name="${meta.icon}"
+                              size="16"
+                            ></plume-icon>
+                          </div>
+                          <div class="entry-body">
+                            <div class="entry-title">${meta.label}</div>
+                            <div class="entry-meta">
+                              <span
+                                >${
+                                  e.actor_name ?? e.actor_email ?? e.actor_id
+                                }</span
+                              >
+                              <span class="sep">·</span>
+                              <span
+                                >${e.entity_type}${
+                                  e.entity_id
+                                    ? ` ${e.entity_id.slice(0, 8)}`
+                                    : ""
+                                }</span
+                              >
+                              <span class="sep">·</span>
+                              <span
+                                >${timeAgoShort(e.created_at ?? "", 30)}</span
+                              >
+                            </div>
+                            ${
+                              e.metadata
+                                ? html`<div class="entry-detail">
+                                    ${this.#formatMetadata(e.metadata)}
+                                  </div>`
+                                : null
+                            }
+                          </div>
+                        </div>
+                      `;
+                    })}
+                  </div>`
+      }
+      ${
+        !this._loading && this._total > PAGE_SIZE
           ? html`
-            <div class="pager">
-              <button
-                ?disabled=${this._offset === 0}
-                @click=${() =>
-                  this.#load(Math.max(0, this._offset - PAGE_SIZE))}
-              >${msg("Previous")}</button>
-              <span class="count">
-                                    ${msg(
-                                      str`${this._offset + 1}–${
-                                        Math.min(
-                                          this._offset + this._entries.length,
-                                          this._total,
-                                        )
-                                      } of ${this._total}`,
-                                    )}
-                              </span>
-              <button
-                ?disabled=${this._offset + PAGE_SIZE >= this._total}
-                @click=${() => this.#load(this._offset + PAGE_SIZE)}
-              >${msg("Next")}</button>
-            </div>
-          `
-          : null}
+              <div class="pager">
+                <button
+                  ?disabled=${this._offset === 0}
+                  @click=${() =>
+                    this.#load(Math.max(0, this._offset - PAGE_SIZE))}
+                >
+                  ${msg("Previous")}
+                </button>
+                <span class="count">
+                  ${msg(
+                    str`${this._offset + 1}–${Math.min(
+                      this._offset + this._entries.length,
+                      this._total,
+                    )} of ${this._total}`,
+                  )}
+                </span>
+                <button
+                  ?disabled=${this._offset + PAGE_SIZE >= this._total}
+                  @click=${() => this.#load(this._offset + PAGE_SIZE)}
+                >
+                  ${msg("Next")}
+                </button>
+              </div>
+            `
+          : null
+      }
     `;
 
     if (this.embedded) {
@@ -406,9 +429,9 @@ export class PlumeAuditLogPage extends LitElement {
         <div class="page-enter">
           <div class="page-head">
             <h1>${msg("Audit log")}</h1>
-            <span class="subtitle">${msg(
-              "Admin actions in this workspace",
-            )}</span>
+            <span class="subtitle"
+              >${msg("Admin actions in this workspace")}</span
+            >
           </div>
           <div class="page-content">${auditBody}</div>
         </div>

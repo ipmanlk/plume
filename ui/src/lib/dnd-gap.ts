@@ -44,8 +44,10 @@ export function computeGapY(
     return filtered[0].getBoundingClientRect().top - containerRect.top;
   }
   if (gapIndex >= filtered.length) {
-    return filtered[filtered.length - 1].getBoundingClientRect().bottom -
-      containerRect.top;
+    return (
+      filtered[filtered.length - 1].getBoundingClientRect().bottom -
+      containerRect.top
+    );
   }
   const prev = filtered[gapIndex - 1].getBoundingClientRect();
   const next = filtered[gapIndex].getBoundingClientRect();

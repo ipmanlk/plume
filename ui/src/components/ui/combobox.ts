@@ -219,8 +219,8 @@ export class PlumeCombobox extends LitElement {
   private get _filteredOptions(): ComboboxOption[] {
     return this._search
       ? this.options.filter((o) =>
-        o.label.toLowerCase().includes(this._search.toLowerCase())
-      )
+          o.label.toLowerCase().includes(this._search.toLowerCase()),
+        )
       : this.options;
   }
 
@@ -375,22 +375,17 @@ export class PlumeCombobox extends LitElement {
     switch (e.key) {
       case "ArrowDown":
         e.preventDefault();
-        this._focusIndex = this._focusIndex < filtered.length - 1
-          ? this._focusIndex + 1
-          : 0;
+        this._focusIndex =
+          this._focusIndex < filtered.length - 1 ? this._focusIndex + 1 : 0;
         break;
       case "ArrowUp":
         e.preventDefault();
-        this._focusIndex = this._focusIndex > 0
-          ? this._focusIndex - 1
-          : filtered.length - 1;
+        this._focusIndex =
+          this._focusIndex > 0 ? this._focusIndex - 1 : filtered.length - 1;
         break;
       case "Enter":
         e.preventDefault();
-        if (
-          this._focusIndex >= 0 &&
-          this._focusIndex < filtered.length
-        ) {
+        if (this._focusIndex >= 0 && this._focusIndex < filtered.length) {
           this._toggleValue(filtered[this._focusIndex].value);
         }
         break;
@@ -452,9 +447,10 @@ export class PlumeCombobox extends LitElement {
     const input = e.target as HTMLInputElement;
     this._search = input.value;
     const filtered = this._filteredOptions;
-    this._focusIndex = filtered.length > 0
-      ? Math.min(Math.max(this._focusIndex, 0), filtered.length - 1)
-      : -1;
+    this._focusIndex =
+      filtered.length > 0
+        ? Math.min(Math.max(this._focusIndex, 0), filtered.length - 1)
+        : -1;
   }
 
   protected render() {
@@ -475,105 +471,116 @@ export class PlumeCombobox extends LitElement {
         @keydown="${this._onTriggerKeydown}"
       >
         <div class="chips">
-          ${selected.length > 0
-            ? html`
-              <div class="avatars">
-                ${selected.slice(0, 4).map(
-                  (o) =>
-                    html`
-                      <plume-avatar
-                        size="sm"
-                        src="${o.avatarUrl ?? ""}"
-                        title="${o.label}"
-                      >
-                        ${this._getInitials(o.label)}
-                      </plume-avatar>
-                    `,
-                )} ${selected.length > 4
-                  ? html`
-                    <span class="count">+${selected.length - 4}</span>
-                  `
-                  : nothing}
-              </div>
-            `
-            : html`
-              <span class="placeholder">
-                <plume-icon name="user" size="14"></plume-icon>
-                ${this.placeholder}
-              </span>
-            `}
+          ${
+            selected.length > 0
+              ? html`
+                  <div class="avatars">
+                    ${selected
+                      .slice(0, 4)
+                      .map(
+                        (o) => html`
+                          <plume-avatar
+                            size="sm"
+                            src="${o.avatarUrl ?? ""}"
+                            title="${o.label}"
+                          >
+                            ${this._getInitials(o.label)}
+                          </plume-avatar>
+                        `,
+                      )}
+                    ${
+                      selected.length > 4
+                        ? html`
+                            <span class="count">+${selected.length - 4}</span>
+                          `
+                        : nothing
+                    }
+                  </div>
+                `
+              : html`
+                  <span class="placeholder">
+                    <plume-icon name="user" size="14"></plume-icon>
+                    ${this.placeholder}
+                  </span>
+                `
+          }
         </div>
         <plume-icon class="chevron" name="chevron-down" size="14"></plume-icon>
       </div>
-      ${this._open
-        ? html`
-          <div class="panel">
-            <div class="search">
-              <plume-icon name="search" size="14"></plume-icon>
-              <input
-                type="text"
-                id="${this._searchInputId}"
-                placeholder="${msg("Search...")}"
-                aria-controls="${this._listboxId}"
-                aria-autocomplete="list"
-                aria-activedescendant="${this._focusIndex >= 0 &&
-                    this._focusIndex < filtered.length
-                  ? this._optionId(this._focusIndex)
-                  : nothing}"
-                .value="${this._search}"
-                @click="${(e: Event) => e.stopPropagation()}"
-                @input="${this._onSearchInput}"
-                @keydown="${this._onSearchKeydown}"
-              />
-            </div>
-            <div
-              class="list"
-              role="listbox"
-              id="${this._listboxId}"
-              aria-multiselectable="true"
-            >
-              ${filtered.length === 0
-                ? html`
-                  <div class="empty">${msg("No results")}</div>
-                `
-                : filtered.map(
-                  (o, idx) =>
-                    html`
-                      <button
-                        class="option"
-                        type="button"
-                        role="option"
-                        id="${this._optionId(idx)}"
-                        aria-selected="${this.value.includes(o.value)
-                          ? "true"
-                          : "false"}"
-                        ?data-highlighted="${this._focusIndex === idx}"
-                        @click="${() => this._toggleValue(o.value)}"
-                      >
-                        <span class="checkbox">
-                          ${this.value.includes(o.value)
-                            ? html`
-                              <plume-icon
-                                name="check"
-                                size="12"
-                              ></plume-icon>
-                            `
-                            : ""}
-                        </span>
-                        <plume-avatar
-                          size="sm"
-                          src="${o.avatarUrl ?? ""}"
-                        >
-                          ${this._getInitials(o.label)}
-                        </plume-avatar>
-                        <span class="name">${o.label}</span>
-                      </button>
-                    `,
-                )}
-            </div>
-          </div>
-        `
-        : ""}
+      ${
+        this._open
+          ? html`
+              <div class="panel">
+                <div class="search">
+                  <plume-icon name="search" size="14"></plume-icon>
+                  <input
+                    type="text"
+                    id="${this._searchInputId}"
+                    placeholder="${msg("Search...")}"
+                    aria-controls="${this._listboxId}"
+                    aria-autocomplete="list"
+                    aria-activedescendant="${
+                      this._focusIndex >= 0 &&
+                      this._focusIndex < filtered.length
+                        ? this._optionId(this._focusIndex)
+                        : nothing
+                    }"
+                    .value="${this._search}"
+                    @click="${(e: Event) => e.stopPropagation()}"
+                    @input="${this._onSearchInput}"
+                    @keydown="${this._onSearchKeydown}"
+                  />
+                </div>
+                <div
+                  class="list"
+                  role="listbox"
+                  id="${this._listboxId}"
+                  aria-multiselectable="true"
+                >
+                  ${
+                    filtered.length === 0
+                      ? html` <div class="empty">${msg("No results")}</div> `
+                      : filtered.map(
+                          (o, idx) => html`
+                            <button
+                              class="option"
+                              type="button"
+                              role="option"
+                              id="${this._optionId(idx)}"
+                              aria-selected="${
+                                this.value.includes(o.value) ? "true" : "false"
+                              }"
+                              ?data-highlighted="${this._focusIndex === idx}"
+                              @click="${() => this._toggleValue(o.value)}"
+                            >
+                              <span class="checkbox">
+                                ${
+                                  this.value.includes(o.value)
+                                    ? html`
+                                        <plume-icon
+                                          name="check"
+                                          size="12"
+                                        ></plume-icon>
+                                      `
+                                    : ""
+                                }
+                              </span>
+                              <plume-avatar
+                                size="sm"
+                                src="${o.avatarUrl ?? ""}"
+                              >
+                                ${this._getInitials(o.label)}
+                              </plume-avatar>
+                              <span class="name">${o.label}</span>
+                            </button>
+                          `,
+                        )
+                  }
+                </div>
+              </div>
+            `
+          : ""
+      }
     `;
   }
 }

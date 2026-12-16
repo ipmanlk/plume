@@ -186,34 +186,41 @@ export class PlumeMemberListPanel extends LitElement {
         </button>
       </div>
       <div class="scroll">
-        ${this._loading
-          ? html`
-            <div class="group-label">Loading...</div>
-          `
-          : nothing} ${!this._loading && online.length > 0
-          ? html`
-            <div class="group-label">Online: ${online.length}</div>
-            ${online.map((m) => this.#renderMember(m))}
-          `
-          : nothing} ${!this._loading && offline.length > 0
-          ? html`
-            <div class="group-label">Offline: ${offline.length}</div>
-            ${offline.map((m) => this.#renderMember(m))}
-          `
-          : nothing}
+        ${
+          this._loading
+            ? html` <div class="group-label">Loading...</div> `
+            : nothing
+        }
+        ${
+          !this._loading && online.length > 0
+            ? html`
+                <div class="group-label">Online: ${online.length}</div>
+                ${online.map((m) => this.#renderMember(m))}
+              `
+            : nothing
+        }
+        ${
+          !this._loading && offline.length > 0
+            ? html`
+                <div class="group-label">Offline: ${offline.length}</div>
+                ${offline.map((m) => this.#renderMember(m))}
+              `
+            : nothing
+        }
       </div>
     `;
   }
 
   #renderMember(m: Member) {
     const status = this._getStatus(m.id);
-    const dotClass = status === "online"
-      ? "online"
-      : status === "away"
-      ? "away"
-      : status === "dnd"
-      ? "dnd"
-      : "offline";
+    const dotClass =
+      status === "online"
+        ? "online"
+        : status === "away"
+          ? "away"
+          : status === "dnd"
+            ? "dnd"
+            : "offline";
 
     return html`
       <div class="member">

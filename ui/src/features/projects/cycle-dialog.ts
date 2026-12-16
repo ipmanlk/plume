@@ -141,9 +141,8 @@ export class PlumeCycleDialog extends LitElement {
       );
       this.open = false;
     } catch (err) {
-      this._error = err instanceof Error
-        ? err.message
-        : msg("Failed to save cycle");
+      this._error =
+        err instanceof Error ? err.message : msg("Failed to save cycle");
     } finally {
       this._saving = false;
     }
@@ -166,18 +165,16 @@ export class PlumeCycleDialog extends LitElement {
             <plume-input
               placeholder=${msg("Cycle name (auto if empty)")}
               .value="${this._name}"
-              @input="${(
-                e: Event,
-              ) => (this._name = (e.target as HTMLInputElement).value)}"
+              @input="${(e: Event) =>
+                (this._name = (e.target as HTMLInputElement).value)}"
             ></plume-input>
           </plume-field>
           <plume-field label="Goal">
             <plume-input
               placeholder=${msg("What is the goal of this cycle?")}
               .value="${this._goal}"
-              @input="${(
-                e: Event,
-              ) => (this._goal = (e.target as HTMLInputElement).value)}"
+              @input="${(e: Event) =>
+                (this._goal = (e.target as HTMLInputElement).value)}"
             ></plume-input>
           </plume-field>
           <div class="grid">
@@ -185,42 +182,36 @@ export class PlumeCycleDialog extends LitElement {
               <plume-input
                 type="date"
                 .value="${this._startsAt}"
-                @input="${(
-                  e: Event,
-                ) => (this._startsAt = (e.target as HTMLInputElement).value)}"
+                @input="${(e: Event) =>
+                  (this._startsAt = (e.target as HTMLInputElement).value)}"
               ></plume-input>
             </plume-field>
             <plume-field label="End">
               <plume-input
                 type="date"
                 .value="${this._endsAt}"
-                @input="${(
-                  e: Event,
-                ) => (this._endsAt = (e.target as HTMLInputElement).value)}"
+                @input="${(e: Event) =>
+                  (this._endsAt = (e.target as HTMLInputElement).value)}"
               ></plume-input>
             </plume-field>
           </div>
-          ${this._error
-            ? html`
-              <span class="error">${this._error}</span>
-            `
-            : nothing}
+          ${
+            this._error
+              ? html` <span class="error">${this._error}</span> `
+              : nothing
+          }
         </form>
 
         <div class="footer" slot="footer">
           <span class="spacer"></span>
-          <plume-button
-            variant="ghost"
-            @click="${() => (this.open = false)}"
-          >Cancel</plume-button>
-          <plume-button
-            ?disabled="${this._saving}"
-            @click="${this._submit}"
-          >${this._saving
-            ? "Saving..."
-            : isEdit
-            ? "Save"
-            : "Create"}</plume-button>
+          <plume-button variant="ghost" @click="${() => (this.open = false)}"
+            >Cancel</plume-button
+          >
+          <plume-button ?disabled="${this._saving}" @click="${this._submit}"
+            >${
+              this._saving ? "Saving..." : isEdit ? "Save" : "Create"
+            }</plume-button
+          >
         </div>
       </plume-dialog>
     `;

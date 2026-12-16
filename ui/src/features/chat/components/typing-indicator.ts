@@ -60,11 +60,12 @@ export class PlumeTypingIndicator extends LitElement {
   protected render() {
     if (this.names.length === 0) return "";
 
-    const text = this.names.length === 1
-      ? `${this.names[0]} is typing`
-      : this.names.length === 2
-      ? `${this.names[0]} and ${this.names[1]} are typing`
-      : `${this.names[0]} and ${this.names.length - 1} others are typing`;
+    const text =
+      this.names.length === 1
+        ? `${this.names[0]} is typing`
+        : this.names.length === 2
+          ? `${this.names[0]} and ${this.names[1]} are typing`
+          : `${this.names[0]} and ${this.names.length - 1} others are typing`;
 
     return html`
       <span class="dots">

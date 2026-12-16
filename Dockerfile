@@ -1,8 +1,19 @@
 # Multi-stage production Dockerfile for Plume.
 # Builds the embedded UI + Go binary, then ships a minimal runtime image.
 
-# ---- Build stage ----
-FROM golang:1.26-bookworm AS build
+# ---- UI build stage ----
+FROM node:26.15.0-bookworm AS ui-build
+
+WORKDIR /src
+COPY pnpm-workspace.yaml pnpm-lock.yaml ./
+COPY ui/package.json ./ui/package.json
+RUN npm install --global --no-audit --no-fund pnpm@12.29.0
+COPY ui ./ui
+RUN pnpm --dir ui install --frozen-lockfile \
+    && pnpm --dir ui build
+
+# ---- Go build stage ----
+FROM golang:1.27.5-bookworm AS build
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     git make ca-certificates \
@@ -10,25 +21,12 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 
 WORKDIR /src
 COPY . .
-
-# Deno is required for the UI build (Vite). Pin the version and verify the
-# checksum so builds are reproducible and supply-chain attacks are harder.
-ARG DENO_VERSION=2.9.5
-ARG DENO_SHA256=8b010a3b1a4a0188a67cdb8a7a27348b2a501af78aec7fc74f2ace167368d530
-RUN apt-get update && apt-get install -y --no-install-recommends unzip \
-    && curl -fsSL https://dl.deno.land/release/v${DENO_VERSION}/deno-x86_64-unknown-linux-gnu.zip -o /tmp/deno.zip \
-    && echo "${DENO_SHA256}  /tmp/deno.zip" | sha256sum -c - \
-    && unzip -q /tmp/deno.zip -d /usr/local/bin \
-    && rm /tmp/deno.zip \
-    && apt-get purge -y unzip \
-    && apt-get autoremove -y \
-    && deno --version
+COPY --from=ui-build /src/ui/dist ./ui/dist
 
 # Build the full binary (UI embed + Go). The .git directory is excluded from
 # the build context, so `git describe` cannot run; inject the version via a
 # build arg instead (e.g. --build-arg GIT_VERSION="$(git describe --tags)").
 ARG GIT_VERSION=dev
-RUN cd ui && deno install && deno task build
 RUN go build -ldflags "-X ipmanlk/plume/internal/version.Version=${GIT_VERSION}" -o bin/plume ./cmd/server
 
 # ---- Runtime stage ----

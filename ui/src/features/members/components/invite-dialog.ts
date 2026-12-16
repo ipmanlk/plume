@@ -341,9 +341,8 @@ export class PlumeInviteDialog extends LitElement {
       const result = await membersApi.createInvite(body);
       this._generated = result;
     } catch (err: unknown) {
-      const errMsg = err instanceof Error
-        ? err.message
-        : msg("Failed to create invite.");
+      const errMsg =
+        err instanceof Error ? err.message : msg("Failed to create invite.");
       this._error = errMsg;
     } finally {
       this._busy = false;
@@ -407,207 +406,244 @@ export class PlumeInviteDialog extends LitElement {
         style="--dialog-w:32rem"
         @close="${this._onClose}"
       >
-        ${showForm
-          ? html`
-            <form @submit="${this._onGenerate}" class="body">
-              <div class="field">
-                <label class="field-label">${msg("Role")}</label>
-                <plume-select
-                  .options="${this._roleOptions}"
-                  .value="${this._role}"
-                  @change="${(e: CustomEvent) => {
-                    this._role = e.detail as typeof this._role;
-                  }}"
-                ></plume-select>
-              </div>
+        ${
+          showForm
+            ? html`
+                <form @submit="${this._onGenerate}" class="body">
+                  <div class="field">
+                    <label class="field-label">${msg("Role")}</label>
+                    <plume-select
+                      .options="${this._roleOptions}"
+                      .value="${this._role}"
+                      @change="${(e: CustomEvent) => {
+                        this._role = e.detail as typeof this._role;
+                      }}"
+                    ></plume-select>
+                  </div>
 
-              <div class="field">
-                <label class="field-label" for="invite-email">
-                  ${msg("Email restriction")}
-                </label>
-                <span class="field-hint">
-                  ${msg("Optional — leave blank to allow any email")}
-                </span>
-                <plume-input
-                  id="invite-email"
-                  type="email"
-                  placeholder="${msg("Leave blank for any email")}"
-                  .value="${this._email}"
-                  @input="${(e: Event) => {
-                    this._email = (e.target as HTMLInputElement).value;
-                  }}"
-                ></plume-input>
-              </div>
+                  <div class="field">
+                    <label class="field-label" for="invite-email">
+                      ${msg("Email restriction")}
+                    </label>
+                    <span class="field-hint">
+                      ${msg("Optional — leave blank to allow any email")}
+                    </span>
+                    <plume-input
+                      id="invite-email"
+                      type="email"
+                      placeholder="${msg("Leave blank for any email")}"
+                      .value="${this._email}"
+                      @input="${(e: Event) => {
+                        this._email = (e.target as HTMLInputElement).value;
+                      }}"
+                    ></plume-input>
+                  </div>
 
-              <!-- Optional project assignments -->
-              <button
-                type="button"
-                class="section-toggle ${this._projectSectionOpen ? "open" : ""}"
-                @click="${() => {
-                  this._projectSectionOpen = !this._projectSectionOpen;
-                  if (this._projectSectionOpen) this._loadProjects();
-                }}"
-              >
-                <plume-icon name="chevron-right" size="14"></plume-icon>
-                ${msg("Assign to projects")} ${this.#assignedProjectCount > 0
-                  ? html`
-                    (${this.#assignedProjectCount})
-                  `
-                  : nothing}
-              </button>
+                  <!-- Optional project assignments -->
+                  <button
+                    type="button"
+                    class="section-toggle ${this._projectSectionOpen ? "open" : ""}"
+                    @click="${() => {
+                      this._projectSectionOpen = !this._projectSectionOpen;
+                      if (this._projectSectionOpen) this._loadProjects();
+                    }}"
+                  >
+                    <plume-icon name="chevron-right" size="14"></plume-icon>
+                    ${msg("Assign to projects")}
+                    ${
+                      this.#assignedProjectCount > 0
+                        ? html` (${this.#assignedProjectCount}) `
+                        : nothing
+                    }
+                  </button>
 
-              ${this._projectSectionOpen
-                ? html`
-                  <div class="project-section">
-                    <div class="project-section-header">
-                      <span>${msg("Project")}</span>
-                      <span>${msg("Role")}</span>
-                    </div>
-                    ${this._projectsLoading
+                  ${
+                    this._projectSectionOpen
                       ? html`
-                        <div class="loading-projects">Loading projects...</div>
-                      `
-                      : this._projectEntries.length === 0
-                      ? html`
-                        <div class="project-hint">
-                          No projects found. Create a project first.
-                        </div>
-                      `
-                      : html`
-                        <div class="project-list">
-                          ${this._projectEntries.map((entry) =>
-                            html`
-                              <div class="project-row">
-                                <span
-                                  class="check-box ${entry.assigned
-                                    ? "checked"
-                                    : ""}"
-                                  @click="${() =>
-                                    this.#toggleProject(entry.id)}"
-                                  role="checkbox"
-                                  aria-checked="${entry.assigned}"
-                                  tabindex="0"
-                                  @keydown="${(e: KeyboardEvent) => {
-                                    if (
-                                      e.key === "Enter" || e.key === " "
-                                    ) {
-                                      e.preventDefault();
-                                      this.#toggleProject(entry.id);
-                                    }
-                                  }}"
-                                >
-                                  ${entry.assigned
-                                    ? html`
-                                      <plume-icon
-                                        name="check"
-                                        size="10"
-                                      ></plume-icon>
-                                    `
-                                    : nothing}
-                                </span>
-                                <div class="project-info">
-                                  <span
-                                    class="project-color"
-                                    style="background:${entry.color ||
-                                      "var(--muted-foreground)"}"
-                                  ></span>
-                                  <span class="project-name">${entry
-                                    .name}</span>
-                                </div>
-                                ${entry.assigned
-                                  ? html`
-                                    <plume-select
-                                      class="role-select"
-                                      .options="${this._roleOptions}"
-                                      .value="${entry.role}"
-                                      @change="${(e: CustomEvent) => {
-                                        this.#setProjectRole(
-                                          entry.id,
-                                          e.detail as string,
-                                        );
-                                      }}"
-                                    ></plume-select>
+                          <div class="project-section">
+                            <div class="project-section-header">
+                              <span>${msg("Project")}</span>
+                              <span>${msg("Role")}</span>
+                            </div>
+                            ${
+                              this._projectsLoading
+                                ? html`
+                                    <div class="loading-projects">
+                                      Loading projects...
+                                    </div>
                                   `
+                                : this._projectEntries.length === 0
+                                  ? html`
+                                      <div class="project-hint">
+                                        No projects found. Create a project
+                                        first.
+                                      </div>
+                                    `
                                   : html`
-                                    <span
-                                      style="font-size:var(--text-xs);color:var(--muted-foreground)"
-                                    >
-                                      —
-                                    </span>
-                                  `}
-                              </div>
-                            `
-                          )}
-                        </div>
-                      `}
-                  </div>
-                `
-                : nothing} ${this._error
-                ? html`
-                  <div class="field-error">${this._error}</div>
-                `
-                : nothing}
-            </form>
+                                      <div class="project-list">
+                                        ${this._projectEntries.map(
+                                          (entry) => html`
+                                            <div class="project-row">
+                                              <span
+                                                class="check-box ${
+                                                  entry.assigned
+                                                    ? "checked"
+                                                    : ""
+                                                }"
+                                                @click="${() =>
+                                                  this.#toggleProject(
+                                                    entry.id,
+                                                  )}"
+                                                role="checkbox"
+                                                aria-checked="${entry.assigned}"
+                                                tabindex="0"
+                                                @keydown="${(
+                                                  e: KeyboardEvent,
+                                                ) => {
+                                                  if (
+                                                    e.key === "Enter" ||
+                                                    e.key === " "
+                                                  ) {
+                                                    e.preventDefault();
+                                                    this.#toggleProject(
+                                                      entry.id,
+                                                    );
+                                                  }
+                                                }}"
+                                              >
+                                                ${
+                                                  entry.assigned
+                                                    ? html`
+                                                        <plume-icon
+                                                          name="check"
+                                                          size="10"
+                                                        ></plume-icon>
+                                                      `
+                                                    : nothing
+                                                }
+                                              </span>
+                                              <div class="project-info">
+                                                <span
+                                                  class="project-color"
+                                                  style="background:${
+                                                    entry.color ||
+                                                    "var(--muted-foreground)"
+                                                  }"
+                                                ></span>
+                                                <span class="project-name"
+                                                  >${entry.name}</span
+                                                >
+                                              </div>
+                                              ${
+                                                entry.assigned
+                                                  ? html`
+                                                      <plume-select
+                                                        class="role-select"
+                                                        .options="${this._roleOptions}"
+                                                        .value="${entry.role}"
+                                                        @change="${(
+                                                          e: CustomEvent,
+                                                        ) => {
+                                                          this.#setProjectRole(
+                                                            entry.id,
+                                                            e.detail as string,
+                                                          );
+                                                        }}"
+                                                      ></plume-select>
+                                                    `
+                                                  : html`
+                                                      <span
+                                                        style="font-size:var(--text-xs);color:var(--muted-foreground)"
+                                                      >
+                                                        —
+                                                      </span>
+                                                    `
+                                              }
+                                            </div>
+                                          `,
+                                        )}
+                                      </div>
+                                    `
+                            }
+                          </div>
+                        `
+                      : nothing
+                  }
+                  ${
+                    this._error
+                      ? html` <div class="field-error">${this._error}</div> `
+                      : nothing
+                  }
+                </form>
 
-            <div slot="footer" class="footer">
-              <plume-button
-                variant="ghost"
-                type="button"
-                @click="${this._onClose}"
-              >
-                ${msg("Cancel")}
-              </plume-button>
-              <plume-button
-                ?disabled="${this._busy}"
-                type="submit"
-                @click="${this._onGenerate}"
-              >
-                ${this._busy ? msg("Generating...") : msg("Generate link")}
-              </plume-button>
-            </div>
-          `
-          : html`
-            <div class="result-box">
-              <div class="result-label">${msg("Invite link")}</div>
-              <div class="result-link-row">
-                <code class="result-link">
-                  ${window.location.origin}${this._generated!.url}
-                </code>
-                <plume-button
-                  variant="outline"
-                  size="sm"
-                  type="button"
-                  @click="${this._copyLink}"
-                >
-                  ${this._copied ? msg("Copied") : msg("Copy")}
-                </plume-button>
-              </div>
-              <div class="result-expiry">
-                ${msg("Expires")} ${new Date(this._generated!.expires_at)
-                  .toLocaleDateString()}
-              </div>
-              ${this.#assignedProjectCount > 0
-                ? html`
-                  <div class="result-projects">
-                    ${msg("Will be added to")} ${this
-                      .#assignedProjectCount} ${this.#assignedProjectCount === 1
-                      ? msg("project")
-                      : msg("projects")} ${msg("upon acceptance.")}
+                <div slot="footer" class="footer">
+                  <plume-button
+                    variant="ghost"
+                    type="button"
+                    @click="${this._onClose}"
+                  >
+                    ${msg("Cancel")}
+                  </plume-button>
+                  <plume-button
+                    ?disabled="${this._busy}"
+                    type="submit"
+                    @click="${this._onGenerate}"
+                  >
+                    ${this._busy ? msg("Generating...") : msg("Generate link")}
+                  </plume-button>
+                </div>
+              `
+            : html`
+                <div class="result-box">
+                  <div class="result-label">${msg("Invite link")}</div>
+                  <div class="result-link-row">
+                    <code class="result-link">
+                      ${window.location.origin}${this._generated!.url}
+                    </code>
+                    <plume-button
+                      variant="outline"
+                      size="sm"
+                      type="button"
+                      @click="${this._copyLink}"
+                    >
+                      ${this._copied ? msg("Copied") : msg("Copy")}
+                    </plume-button>
                   </div>
-                `
-                : nothing}
-            </div>
+                  <div class="result-expiry">
+                    ${msg("Expires")}
+                    ${new Date(
+                      this._generated!.expires_at,
+                    ).toLocaleDateString()}
+                  </div>
+                  ${
+                    this.#assignedProjectCount > 0
+                      ? html`
+                          <div class="result-projects">
+                            ${msg("Will be added to")}
+                            ${this.#assignedProjectCount}
+                            ${
+                              this.#assignedProjectCount === 1
+                                ? msg("project")
+                                : msg("projects")
+                            }
+                            ${msg("upon acceptance.")}
+                          </div>
+                        `
+                      : nothing
+                  }
+                </div>
 
-            <div slot="footer" class="footer">
-              <plume-button
-                variant="ghost"
-                type="button"
-                @click="${this._onClose}"
-              >
-                ${msg("Done")}
-              </plume-button>
-            </div>
-          `}
+                <div slot="footer" class="footer">
+                  <plume-button
+                    variant="ghost"
+                    type="button"
+                    @click="${this._onClose}"
+                  >
+                    ${msg("Done")}
+                  </plume-button>
+                </div>
+              `
+        }
       </plume-dialog>
     `;
   }

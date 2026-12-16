@@ -37,13 +37,11 @@ export class PlumeIcon extends LitElement {
 
   protected render() {
     if (!this.name) {
-      return html`
-      `;
+      return html``;
     }
     const body = getIcon(this.name);
     if (!body) {
-      return html`
-      `;
+      return html``;
     }
     const s = String(this.size);
     return html`

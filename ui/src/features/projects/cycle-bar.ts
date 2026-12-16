@@ -130,22 +130,26 @@ export class PlumeCycleBar extends LitElement {
     return html`
       <div class="cycle-info">
         <span class="cycle-name">${ac?.name ?? "No active cycle"}</span>
-        ${ac
-          ? html`
-            <span class="cycle-count">
-              ${ac.completed_task_count ?? 0}/${ac.task_count ??
-                0} · ${progress}%
-            </span>
-          `
-          : nothing}
+        ${
+          ac
+            ? html`
+                <span class="cycle-count">
+                  ${ac.completed_task_count ?? 0}/${ac.task_count ?? 0} ·
+                  ${progress}%
+                </span>
+              `
+            : nothing
+        }
       </div>
-      ${ac
-        ? html`
-          <div class="progress-track">
-            <div class="progress-bar" style="width:${progress}%"></div>
-          </div>
-        `
-        : nothing}
+      ${
+        ac
+          ? html`
+              <div class="progress-track">
+                <div class="progress-bar" style="width:${progress}%"></div>
+              </div>
+            `
+          : nothing
+      }
       <div class="filter-wrap">
         <plume-select
           class="filter-select"

@@ -237,9 +237,9 @@ overrides to control size/corners/padding.
 ## Build & verify
 
 ```bash
-cd ui && deno check src/main.ts   # type-check (strict)
-cd ui && deno task build          # tsc && vite build
-cd ui && deno fmt src/            # format (never format src/api/)
+cd ui && pnpm typecheck           # TypeScript type-check
+cd ui && pnpm build               # tsc && vite build
+cd ui && pnpm format              # format (generated files excluded)
 
 Or via the repo Makefile: `make build-ui`.
 

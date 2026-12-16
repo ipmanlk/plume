@@ -171,9 +171,7 @@ export function fmtBytes(bytes: number): string {
   if (bytes === 0) return "0 B";
   const units = ["B", "KB", "MB", "GB", "TB"];
   const i = Math.floor(Math.log(bytes) / Math.log(1024));
-  return `${
-    fmtNumber(bytes / Math.pow(1024, i), {
-      maximumFractionDigits: 1,
-    })
-  } ${units[i]}`;
+  return `${fmtNumber(bytes / Math.pow(1024, i), {
+    maximumFractionDigits: 1,
+  })} ${units[i]}`;
 }

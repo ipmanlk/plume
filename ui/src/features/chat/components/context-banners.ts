@@ -73,8 +73,11 @@ export class PlumeReplyBanner extends LitElement {
         Replying
       </span>
       <span class="preview">${stripHtml(this.message.content || "")}</span>
-      <button class="cancel" @click="${this
-        ._onCancel}" aria-label=${msg("Cancel reply")}>
+      <button
+        class="cancel"
+        @click="${this._onCancel}"
+        aria-label=${msg("Cancel reply")}
+      >
         <plume-icon name="x" size="14"></plume-icon>
       </button>
     `;
@@ -142,8 +145,11 @@ export class PlumeEditBanner extends LitElement {
         Editing
       </span>
       <span class="preview">Press Enter to save, Escape to cancel</span>
-      <button class="cancel" @click="${this
-        ._onCancel}" aria-label=${msg("Cancel edit")}>
+      <button
+        class="cancel"
+        @click="${this._onCancel}"
+        aria-label=${msg("Cancel edit")}
+      >
         <plume-icon name="x" size="14"></plume-icon>
       </button>
     `;

@@ -105,9 +105,9 @@ export class VoiceConnection {
     const pc = new RTCPeerConnection(this.#iceConfig());
     this.#pubPC = pc;
 
-    this.#localStream.getTracks().forEach((track) =>
-      pc.addTrack(track, this.#localStream!)
-    );
+    this.#localStream
+      .getTracks()
+      .forEach((track) => pc.addTrack(track, this.#localStream!));
 
     pc.onicecandidate = (event) => {
       if (event.candidate) {
@@ -125,11 +125,7 @@ export class VoiceConnection {
     // Detect dead peer connections instead of showing an endless
     // "connecting" state.
     pc.onconnectionstatechange = () => {
-      if (
-        pc.connectionState === "failed" &&
-        this.#convId &&
-        !this.#destroyed
-      ) {
+      if (pc.connectionState === "failed" && this.#convId && !this.#destroyed) {
         voiceConnectionState.value = "error";
       }
     };
@@ -147,20 +143,14 @@ export class VoiceConnection {
     if (!convId) return;
 
     // Incoming subscriber offer from another participant's publisher
-    if (
-      payload.type === "offer" &&
-      payload.target_user_id &&
-      payload.sdp
-    ) {
+    if (payload.type === "offer" && payload.target_user_id && payload.sdp) {
       this.#createSubscriber(payload.target_user_id, payload.sdp);
     }
 
     // ICE candidate for publisher or subscriber PC
     if (payload.type === "ice" && payload.candidate) {
       try {
-        const candidate = new RTCIceCandidate(
-          JSON.parse(payload.candidate),
-        );
+        const candidate = new RTCIceCandidate(JSON.parse(payload.candidate));
         if (payload.target_user_id) {
           this.#subPCs
             .get(payload.target_user_id)
@@ -169,7 +159,9 @@ export class VoiceConnection {
         } else {
           this.#pubPC?.addIceCandidate(candidate).catch(() => {});
         }
-      } catch { /* ignore parse errors */ }
+      } catch {
+        /* ignore parse errors */
+      }
     }
   }
 
@@ -194,20 +186,18 @@ export class VoiceConnection {
       // Pass full ICE server entries (including TURN username/credential).
       // The previous implementation mapped to { urls: s.urls } only, which
       // silently dropped TURN auth and made TURN connections fail.
-      iceServers: servers.length > 0
-        ? servers.map((s) => ({
-          urls: s.urls,
-          ...(s.username ? { username: s.username } : {}),
-          ...(s.credential ? { credential: s.credential } : {}),
-        }))
-        : [{ urls: "stun:stun.l.google.com:19302" }],
+      iceServers:
+        servers.length > 0
+          ? servers.map((s) => ({
+              urls: s.urls,
+              ...(s.username ? { username: s.username } : {}),
+              ...(s.credential ? { credential: s.credential } : {}),
+            }))
+          : [{ urls: "stun:stun.l.google.com:19302" }],
     };
   }
 
-  async #handleOffer(
-    sdp: string,
-    pc: RTCPeerConnection,
-  ): Promise<void> {
+  async #handleOffer(sdp: string, pc: RTCPeerConnection): Promise<void> {
     try {
       await pc.setRemoteDescription({ type: "offer", sdp });
       const answer = await pc.createAnswer();
@@ -225,10 +215,7 @@ export class VoiceConnection {
     }
   }
 
-  async #createSubscriber(
-    publisherUserId: string,
-    sdp: string,
-  ): Promise<void> {
+  async #createSubscriber(publisherUserId: string, sdp: string): Promise<void> {
     const existing = this.#subPCs.get(publisherUserId);
     if (existing) {
       existing.close();

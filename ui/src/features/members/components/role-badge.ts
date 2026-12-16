@@ -42,14 +42,8 @@ export class PlumeRoleBadge extends LitElement {
     }
     /* admin: orange tint */
     :host([role="admin"]) {
-      background: light-dark(
-        oklch(0.95 0.02 70),
-        oklch(0.25 0.03 70)
-      );
-      color: light-dark(
-        oklch(0.45 0.12 55),
-        oklch(0.85 0.08 70)
-      );
+      background: light-dark(oklch(0.95 0.02 70), oklch(0.25 0.03 70));
+      color: light-dark(oklch(0.45 0.12 55), oklch(0.85 0.08 70));
     }
     /* member: secondary */
     :host([role="member"]) {
@@ -89,9 +83,7 @@ export class PlumeRoleBadge extends LitElement {
         ${label}
       `;
     }
-    return html`
-      ${label}
-    `;
+    return html` ${label} `;
   }
 }
 

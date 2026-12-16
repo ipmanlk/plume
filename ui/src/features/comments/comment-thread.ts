@@ -34,7 +34,12 @@ function formatAbsolute(date: Date): string {
 
 function commentInitials(name?: string): string {
   if (!name) return "??";
-  return name.trim().split(/\s+/).map((w) => w[0]).join("").toUpperCase()
+  return name
+    .trim()
+    .split(/\s+/)
+    .map((w) => w[0])
+    .join("")
+    .toUpperCase()
     .slice(0, 2);
 }
 
@@ -621,30 +626,35 @@ export class PlumeCommentThread extends LitElement {
 
   protected render() {
     if (this._loading) {
-      return html`<div class="empty"><span class="empty-sub">${
-        msg("Loading…")
-      }</span></div>`;
+      return html`<div class="empty">
+        <span class="empty-sub">${msg("Loading…")}</span>
+      </div>`;
     }
 
     const tree = buildTree(this._comments);
 
     return html`
       <div class="thread">
-        ${this._hasMore
-          ? html`
-            <div class="load-more">
-              <plume-button
-                variant="ghost"
-                size="sm"
-                ?disabled="${this._loading}"
-                @click="${() => this._loadMore()}"
-              >${msg("Load older comments")}</plume-button>
-            </div>
-          `
-          : nothing}
-        ${tree.length === 0
-          ? this._renderEmpty()
-          : tree.map((node) => this._renderComment(node))}
+        ${
+          this._hasMore
+            ? html`
+                <div class="load-more">
+                  <plume-button
+                    variant="ghost"
+                    size="sm"
+                    ?disabled="${this._loading}"
+                    @click="${() => this._loadMore()}"
+                    >${msg("Load older comments")}</plume-button
+                  >
+                </div>
+              `
+            : nothing
+        }
+        ${
+          tree.length === 0
+            ? this._renderEmpty()
+            : tree.map((node) => this._renderComment(node))
+        }
         <div class="composer">
           <plume-comment-composer
             placeholder="${msg("Write a comment…")}"
@@ -664,9 +674,7 @@ export class PlumeCommentThread extends LitElement {
         </span>
         <span class="empty-title">${msg("No comments yet")}</span>
         <span class="empty-sub">
-          ${msg(
-            "Start the conversation: mention someone with @ to ping them.",
-          )}
+          ${msg("Start the conversation: mention someone with @ to ping them.")}
         </span>
       </div>
     `;
@@ -685,10 +693,9 @@ export class PlumeCommentThread extends LitElement {
       return html`
         <div class="comment-row">
           <div class="comment">
-            <plume-avatar
-              size="sm"
-              src="${node.author_avatar_url ?? ""}"
-            >${commentInitials(node.author_name)}</plume-avatar>
+            <plume-avatar size="sm" src="${node.author_avatar_url ?? ""}"
+              >${commentInitials(node.author_name)}</plume-avatar
+            >
             <div class="comment-body">
               <div class="edit-wrap">
                 <plume-comment-composer
@@ -701,11 +708,13 @@ export class PlumeCommentThread extends LitElement {
               </div>
             </div>
           </div>
-          ${node.children.length > 0
-            ? html`<div class="replies">${
-              node.children.map((c) => this._renderComment(c))
-            }</div>`
-            : nothing}
+          ${
+            node.children.length > 0
+              ? html`<div class="replies">
+                  ${node.children.map((c) => this._renderComment(c))}
+                </div>`
+              : nothing
+          }
         </div>
       `;
     }
@@ -713,59 +722,68 @@ export class PlumeCommentThread extends LitElement {
     return html`
       <div class="comment-row">
         <div class="comment">
-          <plume-avatar
-            size="sm"
-            src="${node.author_avatar_url ?? ""}"
-          >${commentInitials(node.author_name)}</plume-avatar>
+          <plume-avatar size="sm" src="${node.author_avatar_url ?? ""}"
+            >${commentInitials(node.author_name)}</plume-avatar
+          >
           <div class="comment-body">
             <div class="comment-head">
-              <span class="comment-author">${node.author_name ??
-                msg("Unknown")}</span>
-              ${created
-                ? html`
-                  <span
-                    class="comment-time"
-                    title="${formatAbsolute(created)}"
-                  >${timeAgo(created)}</span>
-                `
-                : nothing}
-              ${edited
-                ? html`<span class="comment-edited" title="${msg("Edited")} ${
-                  formatAbsolute(edited)
-                }">${msg("(edited)")}</span>`
-                : nothing}
+              <span class="comment-author"
+                >${node.author_name ?? msg("Unknown")}</span
+              >
+              ${
+                created
+                  ? html`
+                      <span
+                        class="comment-time"
+                        title="${formatAbsolute(created)}"
+                        >${timeAgo(created)}</span
+                      >
+                    `
+                  : nothing
+              }
+              ${
+                edited
+                  ? html`<span
+                      class="comment-edited"
+                      title="${msg("Edited")} ${formatAbsolute(edited)}"
+                      >${msg("(edited)")}</span
+                    >`
+                  : nothing
+              }
               <span class="actions">
                 <button
                   class="action-btn"
-                  @click="${() => (this._replyTo = this._replyTo === node.id
-                    ? null
-                    : node.id)}"
+                  @click="${() =>
+                    (this._replyTo =
+                      this._replyTo === node.id ? null : node.id)}"
                 >
                   <plume-icon name="reply" size="13"></plume-icon>
                   ${msg("Reply")}
                 </button>
-                ${isMine
-                  ? html`
-                    <button
-                      class="action-btn"
-                      @click="${() => {
-                        this._editingId = node.id;
-                        this._replyTo = null;
-                      }}"
-                    >
-                      <plume-icon name="pencil" size="13"></plume-icon>
-                      ${msg("Edit")}
-                    </button>
-                    <button
-                      class="action-btn"
-                      data-danger
-                      @click="${() => this._onDelete(node.id)}"
-                    >
-                      <plume-icon name="trash-2" size="13"></plume-icon>
-                      ${msg("Delete")}
-                    </button>
-                  `
-                  : nothing}
+                ${
+                  isMine
+                    ? html`
+                        <button
+                          class="action-btn"
+                          @click="${() => {
+                            this._editingId = node.id;
+                            this._replyTo = null;
+                          }}"
+                        >
+                          <plume-icon name="pencil" size="13"></plume-icon>
+                          ${msg("Edit")}
+                        </button>
+                        <button
+                          class="action-btn"
+                          data-danger
+                          @click="${() => this._onDelete(node.id)}"
+                        >
+                          <plume-icon name="trash-2" size="13"></plume-icon>
+                          ${msg("Delete")}
+                        </button>
+                      `
+                    : nothing
+                }
               </span>
             </div>
             <div class="content">
@@ -773,25 +791,29 @@ export class PlumeCommentThread extends LitElement {
                 renderMarkdownWithMentions(node.content ?? "", mentions),
               )}
             </div>
-            ${this._replyTo === node.id
-              ? html`
-                <div class="reply-composer">
-                  <plume-comment-composer
-                    placeholder="${msg("Reply…")}"
-                    ?sending="${this._sending}"
-                    @submit="${this._onSubmit}"
-                    @cancel="${() => (this._replyTo = null)}"
-                  ></plume-comment-composer>
-                </div>
-              `
-              : nothing}
+            ${
+              this._replyTo === node.id
+                ? html`
+                    <div class="reply-composer">
+                      <plume-comment-composer
+                        placeholder="${msg("Reply…")}"
+                        ?sending="${this._sending}"
+                        @submit="${this._onSubmit}"
+                        @cancel="${() => (this._replyTo = null)}"
+                      ></plume-comment-composer>
+                    </div>
+                  `
+                : nothing
+            }
           </div>
         </div>
-        ${node.children.length > 0
-          ? html`<div class="replies">${
-            node.children.map((c) => this._renderComment(c))
-          }</div>`
-          : nothing}
+        ${
+          node.children.length > 0
+            ? html`<div class="replies">
+                ${node.children.map((c) => this._renderComment(c))}
+              </div>`
+            : nothing
+        }
       </div>
     `;
   }

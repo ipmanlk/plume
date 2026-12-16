@@ -270,9 +270,8 @@ export class PlumeCreateDmDialog extends LitElement {
       showCreateDm.value = false;
       this.#reset();
     } catch (err: unknown) {
-      this._error = err instanceof Error
-        ? err.message
-        : msg("Failed to start chat.");
+      this._error =
+        err instanceof Error ? err.message : msg("Failed to start chat.");
     } finally {
       this._creating = false;
     }
@@ -303,73 +302,86 @@ export class PlumeCreateDmDialog extends LitElement {
 
           <div class="user-list">
             <div class="user-list-inner">
-              ${!this._search
-                ? html`
-                  <div class="hint">${msg("Type to search for people")}</div>
-                `
-                : this._loading
-                ? html`
-                  <div class="hint">
-                    <plume-spinner size="16"></plume-spinner>
-                  </div>
-                `
-                : this._users.length === 0
-                ? html`
-                  <div class="hint">${msg("No matches")}</div>
-                `
-                : this._users.map((u) => {
-                  const uid = u.id!;
-                  const selected = this._selectedIds.includes(uid);
-                  const initial = (u.name ?? "?").charAt(0).toUpperCase();
-                  return html`
-                    <button
-                      type="button"
-                      class="user-row ${selected ? "selected" : ""}"
-                      @click="${() => this.#toggleUser(uid)}"
-                    >
-                      <plume-avatar size="sm">${initial}</plume-avatar>
-                      <div class="user-info">
-                        <div class="user-name">${u.name ?? "Unknown"}</div>
-                        ${u.email
-                          ? html`
-                            <div class="user-email">${u.email}</div>
-                          `
-                          : nothing}
+              ${
+                !this._search
+                  ? html`
+                      <div class="hint">
+                        ${msg("Type to search for people")}
                       </div>
-                      <span class="check-box ${selected ? "checked" : ""}">
-                        ${selected
-                          ? html`
-                            <plume-icon name="check" size="10"></plume-icon>
-                          `
-                          : nothing}
-                      </span>
-                    </button>
-                  `;
-                })}
+                    `
+                  : this._loading
+                    ? html`
+                        <div class="hint">
+                          <plume-spinner size="16"></plume-spinner>
+                        </div>
+                      `
+                    : this._users.length === 0
+                      ? html` <div class="hint">${msg("No matches")}</div> `
+                      : this._users.map((u) => {
+                          const uid = u.id!;
+                          const selected = this._selectedIds.includes(uid);
+                          const initial = (u.name ?? "?")
+                            .charAt(0)
+                            .toUpperCase();
+                          return html`
+                            <button
+                              type="button"
+                              class="user-row ${selected ? "selected" : ""}"
+                              @click="${() => this.#toggleUser(uid)}"
+                            >
+                              <plume-avatar size="sm">${initial}</plume-avatar>
+                              <div class="user-info">
+                                <div class="user-name">
+                                  ${u.name ?? "Unknown"}
+                                </div>
+                                ${
+                                  u.email
+                                    ? html`
+                                        <div class="user-email">${u.email}</div>
+                                      `
+                                    : nothing
+                                }
+                              </div>
+                              <span
+                                class="check-box ${selected ? "checked" : ""}"
+                              >
+                                ${
+                                  selected
+                                    ? html`
+                                        <plume-icon
+                                          name="check"
+                                          size="10"
+                                        ></plume-icon>
+                                      `
+                                    : nothing
+                                }
+                              </span>
+                            </button>
+                          `;
+                        })
+              }
             </div>
           </div>
 
-          ${hasSelection
-            ? html`
-              <p class="selection-info">
-                ${this._selectedIds.length} selected. ${isGroup
-                  ? "Creates a group DM."
-                  : "Creates a direct message."}
-              </p>
-            `
-            : nothing} ${this._error
-            ? html`
-              <p class="error">${this._error}</p>
-            `
-            : nothing}
+          ${
+            hasSelection
+              ? html`
+                  <p class="selection-info">
+                    ${this._selectedIds.length} selected.
+                    ${
+                      isGroup
+                        ? "Creates a group DM."
+                        : "Creates a direct message."
+                    }
+                  </p>
+                `
+              : nothing
+          }
+          ${this._error ? html` <p class="error">${this._error}</p> ` : nothing}
         </div>
 
         <div slot="footer" class="footer">
-          <plume-button
-            variant="ghost"
-            type="button"
-            @click="${this.#onClose}"
-          >
+          <plume-button variant="ghost" type="button" @click="${this.#onClose}">
             Cancel
           </plume-button>
           <plume-button
@@ -378,11 +390,13 @@ export class PlumeCreateDmDialog extends LitElement {
             @click="${this.#onCreate}"
           >
             <plume-icon name="user-plus" size="16"></plume-icon>
-            ${this._creating
-              ? "Starting..."
-              : isGroup
-              ? "Start group DM"
-              : "Start DM"}
+            ${
+              this._creating
+                ? "Starting..."
+                : isGroup
+                  ? "Start group DM"
+                  : "Start DM"
+            }
           </plume-button>
         </div>
       </plume-dialog>

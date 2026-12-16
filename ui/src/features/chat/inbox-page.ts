@@ -75,7 +75,7 @@ export class PlumeInboxChatPage extends LitElement {
   protected render() {
     return html`
       <style>
-      ${IC_STYLES}
+        ${IC_STYLES}
       </style>
       <plume-app-layout data-fullscreen>
         <plume-chat-layout

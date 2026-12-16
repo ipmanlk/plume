@@ -87,16 +87,20 @@ export class PlumeTemplateManager extends LitElement {
             New template
           </plume-button>
         </div>
-        ${this._loading
-          ? html`<p class="tm-empty">Loading…</p>`
-          : this._templates.length === 0
-          ? html`
-            <p
-              class="tm-empty">No templates yet. Create one to quickly instantiate recurring tasks.</p>
-          `
-          : html`<div class="tm-list">
-                ${this._templates.map((t) => this.#renderTemplate(t))}
-              </div>`}
+        ${
+          this._loading
+            ? html`<p class="tm-empty">Loading…</p>`
+            : this._templates.length === 0
+              ? html`
+                  <p class="tm-empty">
+                    No templates yet. Create one to quickly instantiate
+                    recurring tasks.
+                  </p>
+                `
+              : html`<div class="tm-list">
+                  ${this._templates.map((t) => this.#renderTemplate(t))}
+                </div>`
+        }
         ${this._dialogOpen ? this.#renderDialog() : nothing}
       </div>
     `;
@@ -113,9 +117,11 @@ export class PlumeTemplateManager extends LitElement {
           <span class="tm-item-name">${t.name}</span>
           <span class="tm-item-meta">
             ${t.priority} · ${recurrenceLabel}
-            ${t.next_run_at
-              ? ` · next: ${new Date(t.next_run_at).toLocaleDateString()}`
-              : ""}
+            ${
+              t.next_run_at
+                ? ` · next: ${new Date(t.next_run_at).toLocaleDateString()}`
+                : ""
+            }
           </span>
         </div>
         <div class="tm-item-actions">
@@ -123,17 +129,20 @@ export class PlumeTemplateManager extends LitElement {
             variant="ghost"
             size="sm"
             @click="${() => this.#instantiate(t.id!)}"
-          >Use</plume-button>
+            >Use</plume-button
+          >
           <plume-button
             variant="ghost"
             size="sm"
             @click="${() => this.#openEdit(t)}"
-          >Edit</plume-button>
+            >Edit</plume-button
+          >
           <plume-button
             variant="ghost"
             size="sm"
             @click="${() => this.#delete(t.id!)}"
-          >Delete</plume-button>
+            >Delete</plume-button
+          >
         </div>
       </div>
     `;
@@ -214,7 +223,8 @@ export class PlumeTemplateManager extends LitElement {
                 ></plume-select>
               </plume-field>
               <plume-field
-                label="Recurrence days (weekly: 0-6 comma-sep, monthly: day num)">
+                label="Recurrence days (weekly: 0-6 comma-sep, monthly: day num)"
+              >
                 <plume-input
                   id="tmpl-days"
                   .value="${recurrenceDays}"
@@ -225,8 +235,10 @@ export class PlumeTemplateManager extends LitElement {
           </div>
         </form>
         <div slot="footer" class="tm-dialog-footer">
-          <plume-button variant="ghost" @click="${() => (this._dialogOpen =
-            false)}">
+          <plume-button
+            variant="ghost"
+            @click="${() => (this._dialogOpen = false)}"
+          >
             Cancel
           </plume-button>
           <plume-button variant="default" type="submit" form="tmpl-form">

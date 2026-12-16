@@ -241,9 +241,9 @@ export class PlumeInboxPage extends LitElement {
           <div class="header">
             <div>
               <h1>${msg("Inbox")}</h1>
-              <p class="header-sub">${msg(
-                "Stay up to date with your notifications.",
-              )}</p>
+              <p class="header-sub">
+                ${msg("Stay up to date with your notifications.")}
+              </p>
             </div>
             <div class="header-actions">
               <label class="toggle-label">
@@ -264,56 +264,68 @@ export class PlumeInboxPage extends LitElement {
           </div>
 
           <div class="list">
-            ${s.isLoading
-              ? html`
-                <div class="loading">
-                  ${Array.from({ length: 5 }, (_, i) =>
-                    html`
-                      <div class="skeleton skeleton-shimmer" key="${i}"></div>
-                    `)}
-                </div>
-              `
-              : displayed.length === 0
-              ? html`
-                <div class="empty">
-                  <plume-icon
-                    class="empty-icon"
-                    name="bell"
-                    size="48"
-                  ></plume-icon>
-                  <h2>${msg("All caught up")}</h2>
-                  <p>${msg("Notifications will appear here.")}</p>
-                </div>
-              `
-              : html`
-                ${displayed.map(
-                  (n) =>
-                    n && html`
-                      <plume-notification-item
-                        class="list-item-enter"
-                        .itemId="${n.id ?? ""}"
-                        .type="${n.type ?? ""}"
-                        .title="${n.title ?? ""}"
-                        .body="${n.body ?? ""}"
-                        .link="${n.project_slug
-                          ? `/projects/${n.project_slug}?task=${n.entity_id}`
-                          : (n.link ?? "")}"
-                        .isRead="${n.is_read ?? false}"
-                        .createdAt="${n.created_at ?? ""}"
-                        @notification-click="${this._onNotificationClick}"
-                      ></plume-notification-item>
-                    `,
-                )}
-              `}
+            ${
+              s.isLoading
+                ? html`
+                    <div class="loading">
+                      ${Array.from(
+                        { length: 5 },
+                        (_, i) => html`
+                          <div
+                            class="skeleton skeleton-shimmer"
+                            key="${i}"
+                          ></div>
+                        `,
+                      )}
+                    </div>
+                  `
+                : displayed.length === 0
+                  ? html`
+                      <div class="empty">
+                        <plume-icon
+                          class="empty-icon"
+                          name="bell"
+                          size="48"
+                        ></plume-icon>
+                        <h2>${msg("All caught up")}</h2>
+                        <p>${msg("Notifications will appear here.")}</p>
+                      </div>
+                    `
+                  : html`
+                      ${displayed.map(
+                        (n) =>
+                          n &&
+                          html`
+                            <plume-notification-item
+                              class="list-item-enter"
+                              .itemId="${n.id ?? ""}"
+                              .type="${n.type ?? ""}"
+                              .title="${n.title ?? ""}"
+                              .body="${n.body ?? ""}"
+                              .link="${
+                                n.project_slug
+                                  ? `/projects/${n.project_slug}?task=${n.entity_id}`
+                                  : (n.link ?? "")
+                              }"
+                              .isRead="${n.is_read ?? false}"
+                              .createdAt="${n.created_at ?? ""}"
+                              @notification-click="${this._onNotificationClick}"
+                            ></plume-notification-item>
+                          `,
+                      )}
+                    `
+            }
             <div class="sentinel" ${ref(this.#sentinelRef)}></div>
-            ${s.isFetchingMore
-              ? html`
-                <div class="loading-more">
-                  <div class="skeleton skeleton-shimmer"></div>
-                  <div class="skeleton skeleton-shimmer"></div>
-                </div>
-              `
-              : nothing}
+            ${
+              s.isFetchingMore
+                ? html`
+                    <div class="loading-more">
+                      <div class="skeleton skeleton-shimmer"></div>
+                      <div class="skeleton skeleton-shimmer"></div>
+                    </div>
+                  `
+                : nothing
+            }
           </div>
         </div>
       </plume-app-layout>

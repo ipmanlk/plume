@@ -173,7 +173,8 @@ export class PlumeFilterBar extends LitElement {
       padding: 1px;
       margin-left: calc(var(--space-1) * -0.5);
       color: var(--muted-foreground);
-      transition: color var(--dur-fast) var(--ease-1),
+      transition:
+        color var(--dur-fast) var(--ease-1),
         background var(--dur-fast) var(--ease-1);
     }
     .filter-btn .filter-clear:hover {
@@ -319,8 +320,8 @@ export class PlumeFilterBar extends LitElement {
         throwOnError: true,
       });
       this._members =
-        ((data as { items?: { id: string; name: string | null }[] })?.items) ??
-          [];
+        (data as { items?: { id: string; name: string | null }[] })?.items ??
+        [];
     } catch {
       this._members = [];
     }
@@ -389,47 +390,56 @@ export class PlumeFilterBar extends LitElement {
     return html`
       <plume-popover>
         <button slot="trigger" class="filter-btn">
-          ${selected
-            ? html`
-              <span class="dot" style="background: ${selected.dotColor}"></span>
-              <span class="value" style="color: ${selected.color}">${selected
-                .label}</span>
-              <span
-                @click="${(e: Event) => {
-                  e.stopPropagation();
-                  this._updateFilters({ priority: "" });
-                }}"
-              >
-                <plume-icon name="x" size="12"></plume-icon>
-              </span>
-            `
-            : html`
-              <span class="label">${msg("Priority")}</span>
-              <plume-icon name="chevron-down" size="12"></plume-icon>
-            `}
+          ${
+            selected
+              ? html`
+                  <span
+                    class="dot"
+                    style="background: ${selected.dotColor}"
+                  ></span>
+                  <span class="value" style="color: ${selected.color}"
+                    >${selected.label}</span
+                  >
+                  <span
+                    @click="${(e: Event) => {
+                      e.stopPropagation();
+                      this._updateFilters({ priority: "" });
+                    }}"
+                  >
+                    <plume-icon name="x" size="12"></plume-icon>
+                  </span>
+                `
+              : html`
+                  <span class="label">${msg("Priority")}</span>
+                  <plume-icon name="chevron-down" size="12"></plume-icon>
+                `
+          }
         </button>
         <div slot="content" class="popover-content">
           ${priorities.map(
-            (p) =>
-              html`
-                <button
-                  class="popover-item"
-                  @click="${() =>
-                    this._updateFilters({
-                      priority: p.value === this.filters.priority
-                        ? ""
-                        : p.value,
-                    })}"
-                >
-                  <span class="dot" style="background: ${p.dotColor}"></span>
-                  <span class="name" style="color: ${p.color}">${p.label}</span>
-                  ${p.value === this.filters.priority
+            (p) => html`
+              <button
+                class="popover-item"
+                @click="${() =>
+                  this._updateFilters({
+                    priority: p.value === this.filters.priority ? "" : p.value,
+                  })}"
+              >
+                <span class="dot" style="background: ${p.dotColor}"></span>
+                <span class="name" style="color: ${p.color}">${p.label}</span>
+                ${
+                  p.value === this.filters.priority
                     ? html`
-                      <plume-icon class="check" name="check" size="14"></plume-icon>
-                    `
-                    : null}
-                </button>
-              `,
+                        <plume-icon
+                          class="check"
+                          name="check"
+                          size="14"
+                        ></plume-icon>
+                      `
+                    : null
+                }
+              </button>
+            `,
           )}
         </div>
       </plume-popover>
@@ -442,47 +452,54 @@ export class PlumeFilterBar extends LitElement {
     return html`
       <plume-popover>
         <button slot="trigger" class="filter-btn">
-          ${selected
-            ? html`
-              <span
-                class="dot"
-                style="background: ${selected.color}"
-              ></span>
-              <span class="value">${selected.name}</span>
-              <span
-                @click="${(e: Event) => {
-                  e.stopPropagation();
-                  this._updateFilters({ status_id: "" });
-                }}"
-              >
-                <plume-icon name="x" size="12"></plume-icon>
-              </span>
-            `
-            : html`
-              <span class="label">${msg("Status")}</span>
-              <plume-icon name="chevron-down" size="12"></plume-icon>
-            `}
+          ${
+            selected
+              ? html`
+                  <span
+                    class="dot"
+                    style="background: ${selected.color}"
+                  ></span>
+                  <span class="value">${selected.name}</span>
+                  <span
+                    @click="${(e: Event) => {
+                      e.stopPropagation();
+                      this._updateFilters({ status_id: "" });
+                    }}"
+                  >
+                    <plume-icon name="x" size="12"></plume-icon>
+                  </span>
+                `
+              : html`
+                  <span class="label">${msg("Status")}</span>
+                  <plume-icon name="chevron-down" size="12"></plume-icon>
+                `
+          }
         </button>
         <div slot="content" class="popover-content">
           ${this.statuses.map(
-            (s) =>
-              html`
-                <button
-                  class="popover-item"
-                  @click="${() =>
-                    this._updateFilters({
-                      status_id: s.id === this.filters.status_id ? "" : s.id,
-                    })}"
-                >
-                  <span class="dot" style="background: ${s.color}"></span>
-                  <span class="name">${s.name}</span>
-                  ${s.id === this.filters.status_id
+            (s) => html`
+              <button
+                class="popover-item"
+                @click="${() =>
+                  this._updateFilters({
+                    status_id: s.id === this.filters.status_id ? "" : s.id,
+                  })}"
+              >
+                <span class="dot" style="background: ${s.color}"></span>
+                <span class="name">${s.name}</span>
+                ${
+                  s.id === this.filters.status_id
                     ? html`
-                      <plume-icon class="check" name="check" size="14"></plume-icon>
-                    `
-                    : null}
-                </button>
-              `,
+                        <plume-icon
+                          class="check"
+                          name="check"
+                          size="14"
+                        ></plume-icon>
+                      `
+                    : null
+                }
+              </button>
+            `,
           )}
         </div>
       </plume-popover>
@@ -490,65 +507,74 @@ export class PlumeFilterBar extends LitElement {
   }
 
   private _renderAssigneeFilter(): ReturnType<typeof html> {
-    const selected = this._members.find((m) =>
-      m.id === this.filters.assignee_id
+    const selected = this._members.find(
+      (m) => m.id === this.filters.assignee_id,
     );
 
     return html`
       <plume-popover>
         <button slot="trigger" class="filter-btn">
-          ${selected
-            ? html`
-              <span class="value">${selected.name?.split(" ")[0]}</span>
-              <span
-                @click="${(e: Event) => {
-                  e.stopPropagation();
-                  this._updateFilters({ assignee_id: null });
-                }}"
-              >
-                <plume-icon name="x" size="12"></plume-icon>
-              </span>
-            `
-            : html`
-              <plume-icon name="user" size="12"></plume-icon>
-              <span class="label">${msg("Assignee")}</span>
-              <plume-icon name="chevron-down" size="12"></plume-icon>
-            `}
+          ${
+            selected
+              ? html`
+                  <span class="value">${selected.name?.split(" ")[0]}</span>
+                  <span
+                    @click="${(e: Event) => {
+                      e.stopPropagation();
+                      this._updateFilters({ assignee_id: null });
+                    }}"
+                  >
+                    <plume-icon name="x" size="12"></plume-icon>
+                  </span>
+                `
+              : html`
+                  <plume-icon name="user" size="12"></plume-icon>
+                  <span class="label">${msg("Assignee")}</span>
+                  <plume-icon name="chevron-down" size="12"></plume-icon>
+                `
+          }
         </button>
         <div slot="content" class="popover-content assignee-popover">
           <div class="popover-scroll">
             ${this._members.map(
-              (m) =>
-                html`
-                  <button
-                    class="popover-item"
-                    @click="${() =>
-                      this._updateFilters({
-                        assignee_id: m.id === this.filters.assignee_id
-                          ? null
-                          : m.id,
-                      })}"
-                  >
-                    <div class="member-item">
-                      <plume-avatar .name="${m.name ??
-                        "?"}" size="sm"></plume-avatar>
-                      <span class="member-name">${m.name ??
-                        msg("Unknown")}</span>
-                    </div>
-                    ${m.id === this.filters.assignee_id
+              (m) => html`
+                <button
+                  class="popover-item"
+                  @click="${() =>
+                    this._updateFilters({
+                      assignee_id:
+                        m.id === this.filters.assignee_id ? null : m.id,
+                    })}"
+                >
+                  <div class="member-item">
+                    <plume-avatar
+                      .name="${m.name ?? "?"}"
+                      size="sm"
+                    ></plume-avatar>
+                    <span class="member-name">${m.name ?? msg("Unknown")}</span>
+                  </div>
+                  ${
+                    m.id === this.filters.assignee_id
                       ? html`
-                        <plume-icon class="check" name="check" size="14"></plume-icon>
-                      `
-                      : null}
-                  </button>
-                `,
+                          <plume-icon
+                            class="check"
+                            name="check"
+                            size="14"
+                          ></plume-icon>
+                        `
+                      : null
+                  }
+                </button>
+              `,
             )}
           </div>
-          ${this._members.length === 0
-            ? html`
-              <div class="popover-item" disabled>${msg("No members")}</div>
-            `
-            : null}
+          ${
+            this._members.length === 0
+              ? html`
+                  <div class="popover-item" disabled>${msg("No members")}</div>
+                `
+              : null
+          }
         </div>
       </plume-popover>
     `;
@@ -563,74 +589,83 @@ export class PlumeFilterBar extends LitElement {
 
   private _renderLabelFilter(): ReturnType<typeof html> {
     const selectedLabels = this._labels.filter((l) =>
-      this.filters.label_ids.includes(l.id ?? "")
+      this.filters.label_ids.includes(l.id ?? ""),
     );
 
     return html`
       <plume-popover close-on-select="false">
         <button slot="trigger" class="filter-btn">
-          ${selectedLabels.length > 0
-            ? html`
-              <span class="label">${msg("Labels:")}</span>
-              <div class="filter-chips">
-                ${selectedLabels.slice(0, 2).map(
-                  (l) =>
-                    html`
-                      <plume-label-chip
-                        .label="${l}"
-                      ></plume-label-chip>
-                    `,
-                )}
-                ${selectedLabels.length > 2
-                  ? html`<span class="filter-chips-more">+${
-                    selectedLabels.length - 2
-                  }</span>`
-                  : null}
-              </div>
-              <plume-icon name="chevron-down" size="12"></plume-icon>
-              <span
-                class="filter-clear"
-                @click="${(e: Event) => {
-                  e.stopPropagation();
-                  this._updateFilters({ label_ids: [] });
-                }}"
-              >
-                <plume-icon name="x" size="12"></plume-icon>
-              </span>
-            `
-            : html`
-              <plume-icon name="tag" size="12"></plume-icon>
-              <span class="label">${msg("Labels")}</span>
-              <plume-icon name="chevron-down" size="12"></plume-icon>
-            `}
+          ${
+            selectedLabels.length > 0
+              ? html`
+                  <span class="label">${msg("Labels:")}</span>
+                  <div class="filter-chips">
+                    ${selectedLabels
+                      .slice(0, 2)
+                      .map(
+                        (l) => html`
+                          <plume-label-chip .label="${l}"></plume-label-chip>
+                        `,
+                      )}
+                    ${
+                      selectedLabels.length > 2
+                        ? html`<span class="filter-chips-more"
+                            >+${selectedLabels.length - 2}</span
+                          >`
+                        : null
+                    }
+                  </div>
+                  <plume-icon name="chevron-down" size="12"></plume-icon>
+                  <span
+                    class="filter-clear"
+                    @click="${(e: Event) => {
+                      e.stopPropagation();
+                      this._updateFilters({ label_ids: [] });
+                    }}"
+                  >
+                    <plume-icon name="x" size="12"></plume-icon>
+                  </span>
+                `
+              : html`
+                  <plume-icon name="tag" size="12"></plume-icon>
+                  <span class="label">${msg("Labels")}</span>
+                  <plume-icon name="chevron-down" size="12"></plume-icon>
+                `
+          }
         </button>
         <div slot="content" class="popover-content">
-          ${this._labels.length === 0
-            ? html`<div class="popover-item" disabled>
-                ${msg("No labels — create some in Settings → Labels")}
-              </div>`
-            : this._labels.map(
-              (l) => {
-                const checked = this.filters.label_ids.includes(l.id ?? "");
-                return html`
-                  <button
-                    class="popover-item"
-                    @click="${() => this._toggleLabelFilter(l.id ?? "")}"
-                  >
-                    <span
-                      class="dot"
-                      style="background: ${l.color ?? "#6366f1"}"
-                    ></span>
-                    <span class="name">${l.name}</span>
-                    ${checked
-                      ? html`
-                        <plume-icon class="check" name="check" size="14"></plume-icon>
-                      `
-                      : null}
-                  </button>
-                `;
-              },
-            )}
+          ${
+            this._labels.length === 0
+              ? html`<div class="popover-item" disabled>
+                  ${msg("No labels — create some in Settings → Labels")}
+                </div>`
+              : this._labels.map((l) => {
+                  const checked = this.filters.label_ids.includes(l.id ?? "");
+                  return html`
+                    <button
+                      class="popover-item"
+                      @click="${() => this._toggleLabelFilter(l.id ?? "")}"
+                    >
+                      <span
+                        class="dot"
+                        style="background: ${l.color ?? "#6366f1"}"
+                      ></span>
+                      <span class="name">${l.name}</span>
+                      ${
+                        checked
+                          ? html`
+                              <plume-icon
+                                class="check"
+                                name="check"
+                                size="14"
+                              ></plume-icon>
+                            `
+                          : null
+                      }
+                    </button>
+                  `;
+                })
+          }
         </div>
       </plume-popover>
     `;
@@ -649,24 +684,29 @@ export class PlumeFilterBar extends LitElement {
           @input="${this._onSearchInput}"
           @keydown="${this._onKeydown}"
         />
-        ${this._searchInput
-          ? html`
-            <button class="search-clear" @click="${this._clearSearch}">
-              <plume-icon name="x" size="12"></plume-icon>
-            </button>
-          `
-          : null}
+        ${
+          this._searchInput
+            ? html`
+                <button class="search-clear" @click="${this._clearSearch}">
+                  <plume-icon name="x" size="12"></plume-icon>
+                </button>
+              `
+            : null
+        }
       </div>
 
-      ${this._renderPriorityFilter()} ${this._renderStatusFilter()} ${this
-        ._renderAssigneeFilter()} ${this._renderLabelFilter()} ${activeCount > 0
-        ? html`
-          <button class="clear-btn" @click="${this._clearAll}">
-            <plume-icon name="x" size="12"></plume-icon>
-            Clear
-          </button>
-        `
-        : null}
+      ${this._renderPriorityFilter()} ${this._renderStatusFilter()}
+      ${this._renderAssigneeFilter()} ${this._renderLabelFilter()}
+      ${
+        activeCount > 0
+          ? html`
+              <button class="clear-btn" @click="${this._clearAll}">
+                <plume-icon name="x" size="12"></plume-icon>
+                Clear
+              </button>
+            `
+          : null
+      }
     `;
   }
 }

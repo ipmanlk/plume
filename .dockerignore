@@ -32,7 +32,7 @@ seed
 !.env.example
 
 # --- Below: not needed for the Docker build context ---
-# The Dockerfile only runs `deno install`, `deno task build`, and `go build`.
+# The Dockerfile only builds the UI and Go binary.
 # Everything below is documentation, CI, tests, or dev tooling that adds
 # nothing to the image but bloats the build context.
 

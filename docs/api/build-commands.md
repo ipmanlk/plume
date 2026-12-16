@@ -1,11 +1,11 @@
 # Build Commands
 
-**ALWAYS use `make` commands**, not raw `go build`, `deno task`, etc.
+**ALWAYS use `make` commands**, not raw build commands.
 
 All code-generation targets require the corresponding tool to be already available in `PATH`:
 - `make sqlc-gen` requires `sqlc`
 - `make swagger-gen` requires `swag`
-- `make api-types` requires Deno + the generated OpenAPI spec
+- `make api-types` requires Node.js/pnpm + the generated OpenAPI spec
 
 If a tool is missing, stop and inform the user. Do not fetch or install tools automatically.
 
@@ -59,4 +59,4 @@ after editing the `.xlf` translations. See `../i18n.md`.
 | `make setup`  | Install all dependencies (Go + UI)        |
 | `make clean`  | Remove bin/, tmp/, ui/dist/               |
 | `make fmt-go` | Format Go code (`go fmt ./...`)           |
-| `make fmt-ui` | Format TypeScript (`cd ui && deno fmt`)   |
+| `make fmt-ui` | Format TypeScript (`pnpm --dir ui format`) |

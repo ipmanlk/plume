@@ -7,14 +7,14 @@ VITE_PORT ?= 5173
 dev:
 	@trap 'kill 0 2>/dev/null; exit' EXIT; \
 	echo "Starting Vite dev server on port $(VITE_PORT)..."; \
-	cd ui && deno task dev --port $(VITE_PORT) & \
+	cd ui && pnpm dev -- --port $(VITE_PORT) & \
 	sleep 2; \
 	echo "Starting backend with Air..."; \
 	air -c .air.toml
 
 dev-ui:
 	@echo "Starting Vite dev server on port $(VITE_PORT)..."
-	@cd ui && deno task dev --port $(VITE_PORT)
+	@cd ui && pnpm dev -- --port $(VITE_PORT)
 
 dev-api:
 	@echo "Starting backend with Air..."
@@ -23,7 +23,7 @@ dev-api:
 # Build commands
 build:
 	@echo "Building UI..."
-	cd ui && deno task build
+	cd ui && pnpm build
 	@echo "Building Go binary..."
 	go build -ldflags "-X ipmanlk/plume/internal/version.Version=$$(git describe --tags --always --dirty 2>/dev/null || echo dev)" -o bin/plume ./cmd/server
 
@@ -33,7 +33,7 @@ build-with-codegen: regen-all build
 
 build-ui:
 	@echo "Building UI..."
-	cd ui && deno task build
+	cd ui && pnpm build
 	@# vite empties dist/ on build; restore the committed .gitkeep placeholder
 	@# so the embedded-dir contract (see ui/embed.go) and the tree stay intact.
 	touch ui/dist/.gitkeep
@@ -55,7 +55,7 @@ swagger-gen:
 
 api-types:
 	@echo "Generating TypeScript types from OpenAPI spec..."
-	@cd ui && deno task api-types
+	@cd ui && pnpm api-types
 
 .PHONY: lint-ui
 lint-ui:
@@ -81,7 +81,7 @@ test-race:
 
 test-ui:
 	@echo "Running UI tests..."
-	@cd ui && deno task test
+	@cd ui && pnpm test
 
 # Database seeding
 seed:
@@ -93,7 +93,7 @@ setup:
 	@echo "Installing Go dependencies..."
 	go mod tidy
 	@echo "Installing UI dependencies..."
-	cd ui && deno install
+	cd ui && pnpm install --frozen-lockfile
 	@echo ""
 	@echo "Global tools required (install manually):"
 	@echo "  go install github.com/air-verse/air@latest              (hot-reload)"
@@ -112,7 +112,7 @@ fmt-go:
 
 fmt-ui:
 	@echo "Formatting TypeScript code..."
-	@cd ui && deno fmt
+	@cd ui && pnpm format
 
 # Full development workflow
 full-build: clean build
@@ -129,8 +129,8 @@ regen-all: sqlc-gen swagger-gen api-types
 # or the extractor won't detect the msg() calls (brand-symbol type resolution).
 i18n-extract:
 	@echo "Extracting i18n messages..."
-	@cd ui && deno run --allow-read --allow-write --allow-env --allow-sys --allow-net npm:@lit/localize-tools@0.8.2 extract --config=lit-localize.json
+	@cd ui && pnpm exec lit-localize extract --config=lit-localize.json
 
 i18n-build:
 	@echo "Building i18n locale modules..."
-	@cd ui && deno run --allow-read --allow-write --allow-env --allow-sys --allow-net npm:@lit/localize-tools@0.8.2 build --config=lit-localize.json
+	@cd ui && pnpm exec lit-localize build --config=lit-localize.json

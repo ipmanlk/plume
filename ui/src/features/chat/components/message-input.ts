@@ -288,9 +288,13 @@ export class PlumeMessageInput extends LitElement {
 
   // Outside click / escape for emoji picker
 
-  #outsideClick = new OutsideClickController(this, () => {
-    this._showEmoji = false;
-  }, "mousedown");
+  #outsideClick = new OutsideClickController(
+    this,
+    () => {
+      this._showEmoji = false;
+    },
+    "mousedown",
+  );
 
   #onEscape = (e: KeyboardEvent): void => {
     if (e.key === "Escape") this._showEmoji = false;
@@ -308,8 +312,8 @@ export class PlumeMessageInput extends LitElement {
     const placeholder = this.#editingId
       ? "Edit message…"
       : this.conversation.type === "direct"
-      ? `Message ${this.conversation.name || "user"}`
-      : `Message #${this.conversation.name}`;
+        ? `Message ${this.conversation.name || "user"}`
+        : `Message #${this.conversation.name}`;
 
     const sendLabel = this.#editingId ? "Save" : "Send";
 
@@ -324,16 +328,18 @@ export class PlumeMessageInput extends LitElement {
           @plume-send="${this._onEditorSend}"
           @plume-escape="${this._onEditorEscape}"
         ></plume-chat-editor>
-        ${this._mentionOpen
-          ? html`
-            <plume-mention-popover
-              .query="${this._mentionQuery}"
-              .left="${this._mentionLeft}"
-              @pick="${this._onMentionPick}"
-              @close="${this._onMentionClose}"
-            ></plume-mention-popover>
-          `
-          : nothing}
+        ${
+          this._mentionOpen
+            ? html`
+                <plume-mention-popover
+                  .query="${this._mentionQuery}"
+                  .left="${this._mentionLeft}"
+                  @pick="${this._onMentionPick}"
+                  @close="${this._onMentionClose}"
+                ></plume-mention-popover>
+              `
+            : nothing
+        }
       </div>
       <div class="toolbar">
         <button
@@ -356,15 +362,17 @@ export class PlumeMessageInput extends LitElement {
           >
             <plume-icon name="smile" size="16"></plume-icon>
           </button>
-          ${this._showEmoji
-            ? html`
-              <plume-reaction-picker
-                layout="grid"
-                class="emoji-picker"
-                @pick="${this._onEmojiPick}"
-              ></plume-reaction-picker>
-            `
-            : nothing}
+          ${
+            this._showEmoji
+              ? html`
+                  <plume-reaction-picker
+                    layout="grid"
+                    class="emoji-picker"
+                    @pick="${this._onEmojiPick}"
+                  ></plume-reaction-picker>
+                `
+              : nothing
+          }
         </div>
         <div class="toolbar-spacer"></div>
         <button

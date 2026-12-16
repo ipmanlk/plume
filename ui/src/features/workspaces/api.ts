@@ -18,9 +18,7 @@ export async function createWorkspace(
  * (new session cookie is set server-side). The caller updates auth + workspace
  * signals from it.
  */
-export async function switchWorkspace(
-  orgID: string,
-): Promise<DtoUserResponse> {
+export async function switchWorkspace(orgID: string): Promise<DtoUserResponse> {
   const { data } = await postWorkspacesByIdSwitch({
     path: { id: orgID },
     throwOnError: true,

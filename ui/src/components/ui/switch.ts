@@ -83,10 +83,7 @@ export class PlumeSwitch extends LitElement {
     .track[aria-checked="true"] .thumb {
       transform: translateX(calc(100% - 2px));
       /* dark:data-checked:bg-primary-foreground */
-      background: light-dark(
-        var(--background),
-        var(--primary-foreground)
-      );
+      background: light-dark(var(--background), var(--primary-foreground));
     }
   `;
 

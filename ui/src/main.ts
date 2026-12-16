@@ -42,16 +42,14 @@ async function handleSessionExpired(): Promise<void> {
 
 // Error interceptors receive (error, response, request, options). The
 // response carries the HTTP status; the request the URL.
-client.interceptors.error.use(
-  async (error, response, request) => {
-    const status = response?.status;
-    const url = request?.url;
-    if (status === 401 && !isAuthEndpoint(url) && auth.value.isAuthenticated) {
-      await handleSessionExpired();
-    }
-    throw error;
-  },
-);
+client.interceptors.error.use(async (error, response, request) => {
+  const status = response?.status;
+  const url = request?.url;
+  if (status === 401 && !isAuthEndpoint(url) && auth.value.isAuthenticated) {
+    await handleSessionExpired();
+  }
+  throw error;
+});
 
 // WebSocket session-expired handling
 // The WS layer dispatches this when a reconnect probe to /api/auth/me returns

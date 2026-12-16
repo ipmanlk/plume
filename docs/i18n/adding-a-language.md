@@ -67,7 +67,7 @@ Then regenerate the locale-codes module and extract the new locale's XLIFF:
 # From repo root (uses the Makefile target; see Step 9)
 make i18n-extract
 # equivalent to:
-#   cd ui && deno run npm:@lit/localize-tools@0.12.2 extract --config=lit-localize.json
+#   cd ui && pnpm exec lit-localize extract --config=lit-localize.json
 ```
 
 This creates `ui/src/i18n/messages/es.xlf` (source strings only, `<target>`
@@ -115,7 +115,7 @@ verbatim in `<target>`:
 ```bash
 make i18n-build
 # equivalent to:
-#   cd ui && deno run npm:@lit/localize-tools@0.12.2 build --config=lit-localize.json
+#   cd ui && pnpm exec lit-localize build --config=lit-localize.json
 ```
 
 This generates `ui/src/i18n/locales/es.js` (lazy-loaded at runtime when a user
@@ -223,7 +223,7 @@ go test ./internal/service/... -run Localiz
 # Regenerate frontend locale module + rebuild
 make i18n-extract && make i18n-build
 make build-ui          # tsc + vite build
-deno check             # type-check (do NOT format src/i18n/locales/ or src/api/)
+pnpm typecheck          # type-check (do NOT format src/i18n/locales/ or src/api/)
 
 # Backend
 make build             # go build (embeds the new TOML files)
@@ -270,7 +270,7 @@ Note the locale in the Settings `LANGUAGES` dropdown
 - [ ] `make build` succeeds (embed picks up new TOML)
 - [ ] Tests added (frontend switch + backend rendering + ResolveLocale +
       plural boundary if applicable)
-- [ ] `make build-ui` + `deno check` + `go test ./...` + `make lint-ui` all
+- [ ] `make build-ui` + `pnpm typecheck` + `go test ./...` + `make lint-ui` all
       pass
 - [ ] Committed
 

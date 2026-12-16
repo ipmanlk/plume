@@ -92,20 +92,19 @@ export class PlumeTabs extends LitElement {
   protected render() {
     return html`
       ${this.tabs.map(
-        (t) =>
-          html`
-            <button
-              class="tab"
-              type="button"
-              role="tab"
-              id="tab-${t.id}"
-              aria-selected="${this.value === t.id}"
-              ?data-active="${this.value === t.id}"
-              @click="${() => this._select(t.id)}"
-            >
-              ${t.label}
-            </button>
-          `,
+        (t) => html`
+          <button
+            class="tab"
+            type="button"
+            role="tab"
+            id="tab-${t.id}"
+            aria-selected="${this.value === t.id}"
+            ?data-active="${this.value === t.id}"
+            @click="${() => this._select(t.id)}"
+          >
+            ${t.label}
+          </button>
+        `,
       )}
     `;
   }

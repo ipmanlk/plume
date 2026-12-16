@@ -79,12 +79,16 @@ export class PlumeForgotPasswordPage extends LitElement {
             <plume-card>
               <div class="title">
                 <h1>Email sent</h1>
-                <p>If an account with that email exists, a reset link has been logged server-side. Check your server logs, or contact your administrator.</p>
+                <p>
+                  If an account with that email exists, a reset link has been
+                  logged server-side. Check your server logs, or contact your
+                  administrator.
+                </p>
               </div>
               <div class="back">
-                <a @click=${() => (location.href = "/login")}>${msg(
-                  "Back to login",
-                )}</a>
+                <a @click=${() => (location.href = "/login")}
+                  >${msg("Back to login")}</a
+                >
               </div>
             </plume-card>
           </div>
@@ -106,22 +110,27 @@ export class PlumeForgotPasswordPage extends LitElement {
                   type="email"
                   placeholder="you@example.com"
                   .value=${live(this.email)}
-                  @input=${(
-                    e: Event,
-                  ) => (this.email = (e.target as HTMLInputElement).value)}
+                  @input=${(e: Event) =>
+                    (this.email = (e.target as HTMLInputElement).value)}
                 ></plume-input>
               </plume-field>
-              <plume-button type="submit" fluid ?disabled=${this.submitting ||
-                !this.email}>
-                ${this.submitting
-                  ? html`<plume-spinner></plume-spinner><span>Sending...</span>`
-                  : "Send reset link"}
+              <plume-button
+                type="submit"
+                fluid
+                ?disabled=${this.submitting || !this.email}
+              >
+                ${
+                  this.submitting
+                    ? html`<plume-spinner></plume-spinner
+                        ><span>Sending...</span>`
+                    : "Send reset link"
+                }
               </plume-button>
             </form>
             <div class="back">
-              <a @click=${() => (location.href = "/login")}>${msg(
-                "Back to login",
-              )}</a>
+              <a @click=${() => (location.href = "/login")}
+                >${msg("Back to login")}</a
+              >
             </div>
           </plume-card>
         </div>

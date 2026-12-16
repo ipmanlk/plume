@@ -77,15 +77,8 @@
   /* ── Typography ─────────────────────────────────────────────── */
   --font-heading: var(--font-sans);
   --font-sans:
-    "Geist Variable",
-    ui-sans-serif,
-    system-ui,
-    -apple-system,
-    "Segoe UI",
-    Roboto,
-    Helvetica,
-    Arial,
-    sans-serif;
+    "Geist Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI",
+    Roboto, Helvetica, Arial, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
   --text-2xs: 0.625rem; /* 10px; micro labels (priority, kbd) */
@@ -148,8 +141,7 @@
   /* ── Elevation (shadows work in light & dark) ──────────────── */
   --shadow-xs: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
   --shadow-sm:
-    0 1px 3px 0 rgba(0, 0, 0, 0.07),
-    0 1px 2px -1px rgba(0, 0, 0, 0.05);
+    0 1px 3px 0 rgba(0, 0, 0, 0.07), 0 1px 2px -1px rgba(0, 0, 0, 0.05);
   --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.08);
   --shadow-lg: 0 8px 30px rgba(0, 0, 0, 0.15);
 

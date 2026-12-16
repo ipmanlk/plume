@@ -144,9 +144,9 @@ export class PlumeWorkspaceSettingsPage extends LitElement {
             <div class="header-row">
               <div>
                 <h1 class="header-title">${msg("Workspace settings")}</h1>
-                <p class="header-sub">${msg(
-                  "Manage your workspace preferences",
-                )}</p>
+                <p class="header-sub">
+                  ${msg("Manage your workspace preferences")}
+                </p>
               </div>
             </div>
           </div>
@@ -163,8 +163,11 @@ export class PlumeWorkspaceSettingsPage extends LitElement {
             ${keyed(
               this._tab,
               html`
-                <div class="tab-content" role="tabpanel" aria-labelledby="tab-${this
-                  ._tab}">
+                <div
+                  class="tab-content"
+                  role="tabpanel"
+                  aria-labelledby="tab-${this._tab}"
+                >
                   ${this._renderTab()}
                 </div>
               `,
@@ -178,9 +181,13 @@ export class PlumeWorkspaceSettingsPage extends LitElement {
   private _renderTab(): unknown {
     switch (this._tab) {
       case "general":
-        return html`<plume-organization-settings-page embedded></plume-organization-settings-page>`;
+        return html`<plume-organization-settings-page
+          embedded
+        ></plume-organization-settings-page>`;
       case "labels":
-        return html`<plume-labels-settings-page embedded></plume-labels-settings-page>`;
+        return html`<plume-labels-settings-page
+          embedded
+        ></plume-labels-settings-page>`;
       case "audit":
         return html`<plume-audit-log-page embedded></plume-audit-log-page>`;
       default:

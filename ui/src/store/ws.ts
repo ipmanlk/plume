@@ -78,7 +78,8 @@ let isSchedulingReconnect = false;
 
 export function connectWs(): void {
   if (
-    isActive && ws &&
+    isActive &&
+    ws &&
     (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING)
   ) {
     return;

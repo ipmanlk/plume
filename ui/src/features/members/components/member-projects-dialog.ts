@@ -188,15 +188,11 @@ export class PlumeMemberProjectsDialog extends LitElement {
     this._error = "";
     try {
       const [allProjects, memberships] = await Promise.all([
-        getProjects({ throwOnError: true }).then(
-          (r) => r.data,
-        ),
+        getProjects({ throwOnError: true }).then((r) => r.data),
         getUsersByIdProjectMemberships({
           path: { id: this.userId },
           throwOnError: true,
-        }).then(
-          (r) => r.data,
-        ),
+        }).then((r) => r.data),
       ]);
 
       const membershipMap = new Map<string, string>();
@@ -287,102 +283,115 @@ export class PlumeMemberProjectsDialog extends LitElement {
         @close="${this.#onClose}"
       >
         <div class="body">
-          ${this._loading
-            ? html`
-              <div class="loading">
-                <plume-spinner size="20"></plume-spinner>
-              </div>
-            `
-            : this._error && this._entries.length === 0
-            ? html`
-              <div class="empty">${this._error}</div>
-            `
-            : html`
-              <plume-input
-                class="search-wrap"
-                type="search"
-                placeholder="${msg("Search projects")}"
-                .value="${this._search}"
-                @input="${(e: Event) => {
-                  this._search = (e.target as HTMLInputElement).value;
-                }}"
-              ></plume-input>
-
-              <div class="project-list">
-                ${this.#filteredEntries.length === 0
-                  ? html`
-                    <div class="empty">${msg(
-                      "No projects match your search.",
-                    )}</div>
-                  `
-                  : this.#filteredEntries.map((entry) =>
-                    html`
-                      <div class="project-row">
-                        <span
-                          class="check-box ${entry.assigned ? "checked" : ""}"
-                          @click="${() => this.#toggleProject(entry.id)}"
-                          role="checkbox"
-                          aria-checked="${entry.assigned}"
-                          tabindex="0"
-                          @keydown="${(e: KeyboardEvent) => {
-                            if (e.key === "Enter" || e.key === " ") {
-                              e.preventDefault();
-                              this.#toggleProject(entry.id);
-                            }
-                          }}"
-                        >
-                          ${entry.assigned
-                            ? html`
-                              <plume-icon name="check" size="10"></plume-icon>
-                            `
-                            : nothing}
-                        </span>
-                        <div class="project-info">
-                          <span
-                            class="project-color"
-                            style="background:${entry.color ||
-                              "var(--muted-foreground)"}"
-                          ></span>
-                          <span class="project-name">${entry.name}</span>
-                        </div>
-                        ${entry.assigned
-                          ? html`
-                            <plume-select
-                              class="role-select"
-                              .options="${getPROJECT_ROLE_OPTIONS()}"
-                              .value="${entry.role}"
-                              @change="${(e: CustomEvent) => {
-                                this.#setRole(entry.id, e.detail as string);
-                              }}"
-                            ></plume-select>
-                          `
-                          : html`
-                            <span style="font-size:var(--text-xs);color:var(--muted-foreground)">
-                              Not assigned
-                            </span>
-                          `}
-                      </div>
-                    `
-                  )}
-              </div>
-
-              <span class="selection-info">
-                ${this.#assignedCount} of ${this._entries.length} projects
-              </span>
-              ${this._error
-                ? html`
-                  <p class="error">${this._error}</p>
+          ${
+            this._loading
+              ? html`
+                  <div class="loading">
+                    <plume-spinner size="20"></plume-spinner>
+                  </div>
                 `
-                : nothing}
-            `}
+              : this._error && this._entries.length === 0
+                ? html` <div class="empty">${this._error}</div> `
+                : html`
+                    <plume-input
+                      class="search-wrap"
+                      type="search"
+                      placeholder="${msg("Search projects")}"
+                      .value="${this._search}"
+                      @input="${(e: Event) => {
+                        this._search = (e.target as HTMLInputElement).value;
+                      }}"
+                    ></plume-input>
+
+                    <div class="project-list">
+                      ${
+                        this.#filteredEntries.length === 0
+                          ? html`
+                              <div class="empty">
+                                ${msg("No projects match your search.")}
+                              </div>
+                            `
+                          : this.#filteredEntries.map(
+                              (entry) => html`
+                                <div class="project-row">
+                                  <span
+                                    class="check-box ${entry.assigned ? "checked" : ""}"
+                                    @click="${() => this.#toggleProject(entry.id)}"
+                                    role="checkbox"
+                                    aria-checked="${entry.assigned}"
+                                    tabindex="0"
+                                    @keydown="${(e: KeyboardEvent) => {
+                                      if (e.key === "Enter" || e.key === " ") {
+                                        e.preventDefault();
+                                        this.#toggleProject(entry.id);
+                                      }
+                                    }}"
+                                  >
+                                    ${
+                                      entry.assigned
+                                        ? html`
+                                            <plume-icon
+                                              name="check"
+                                              size="10"
+                                            ></plume-icon>
+                                          `
+                                        : nothing
+                                    }
+                                  </span>
+                                  <div class="project-info">
+                                    <span
+                                      class="project-color"
+                                      style="background:${
+                                        entry.color || "var(--muted-foreground)"
+                                      }"
+                                    ></span>
+                                    <span class="project-name"
+                                      >${entry.name}</span
+                                    >
+                                  </div>
+                                  ${
+                                    entry.assigned
+                                      ? html`
+                                          <plume-select
+                                            class="role-select"
+                                            .options="${getPROJECT_ROLE_OPTIONS()}"
+                                            .value="${entry.role}"
+                                            @change="${(e: CustomEvent) => {
+                                              this.#setRole(
+                                                entry.id,
+                                                e.detail as string,
+                                              );
+                                            }}"
+                                          ></plume-select>
+                                        `
+                                      : html`
+                                          <span
+                                            style="font-size:var(--text-xs);color:var(--muted-foreground)"
+                                          >
+                                            Not assigned
+                                          </span>
+                                        `
+                                  }
+                                </div>
+                              `,
+                            )
+                      }
+                    </div>
+
+                    <span class="selection-info">
+                      ${this.#assignedCount} of ${this._entries.length} projects
+                    </span>
+                    ${
+                      this._error
+                        ? html` <p class="error">${this._error}</p> `
+                        : nothing
+                    }
+                  `
+          }
         </div>
 
         <div slot="footer" class="footer">
-          <plume-button
-            variant="ghost"
-            type="button"
-            @click="${this.#onClose}"
-          >
+          <plume-button variant="ghost" type="button" @click="${this.#onClose}">
             ${msg("Cancel")}
           </plume-button>
           <plume-button

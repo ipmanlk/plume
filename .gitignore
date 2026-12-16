@@ -37,10 +37,9 @@ Thumbs.db
 /e2e.test
 /handler.test
 
-# Node.js artifacts (Deno project; these come from npx shadcn MCP)
+# Node.js artifacts
 /node_modules/
-/package.json
-/package-lock.json
+/ui/node_modules/
 
 # shadcn MCP / agent skill artifacts (auto-installed, not project source)
 /.agents/skills/

@@ -47,7 +47,8 @@ export class PlumeLabelPicker extends LitElement {
       color: var(--muted-foreground);
       font-size: var(--text-2xs, 0.6875rem);
       cursor: pointer;
-      transition: color var(--dur-fast) var(--ease-1),
+      transition:
+        color var(--dur-fast) var(--ease-1),
         border-color var(--dur-fast) var(--ease-1);
     }
     .add-trigger:hover {
@@ -165,14 +166,13 @@ export class PlumeLabelPicker extends LitElement {
     return html`
       <div class="chips">
         ${this.selected.map(
-          (l) =>
-            html`
-              <plume-label-chip
-                .label="${l}"
-                removable
-                @remove="${(e: CustomEvent) => this._remove(e.detail.id)}"
-              ></plume-label-chip>
-            `,
+          (l) => html`
+            <plume-label-chip
+              .label="${l}"
+              removable
+              @remove="${(e: CustomEvent) => this._remove(e.detail.id)}"
+            ></plume-label-chip>
+          `,
         )}
         <plume-popover
           close-on-select="false"
@@ -185,41 +185,41 @@ export class PlumeLabelPicker extends LitElement {
             ${msg("Add label")}
           </button>
           <div slot="content" class="popover-content">
-            ${this._loading
-              ? html`<div class="popover-empty">${msg("Loading…")}</div>`
-              : this._allLabels.length === 0
-              ? html`<div class="popover-empty">
-                  ${msg("No labels yet. Create some in Settings → Labels.")}
-                </div>`
-              : this._allLabels.map(
-                (l) => {
-                  const checked = this.selected.some(
-                    (s) => s.id === l.id,
-                  );
-                  return html`
-                    <button
-                      class="popover-item"
-                      type="button"
-                      @click="${() => this._toggle(l)}"
-                    >
-                      <span
-                        class="swatch"
-                        style="background: ${l.color ?? "#6366f1"}"
-                      ></span>
-                      <span class="name">${l.name}</span>
-                      ${checked
-                        ? html`
-                          <plume-icon
-                            class="check"
-                            name="check"
-                            size="14"
-                          ></plume-icon>
-                        `
-                        : nothing}
-                    </button>
-                  `;
-                },
-              )}
+            ${
+              this._loading
+                ? html`<div class="popover-empty">${msg("Loading…")}</div>`
+                : this._allLabels.length === 0
+                  ? html`<div class="popover-empty">
+                      ${msg("No labels yet. Create some in Settings → Labels.")}
+                    </div>`
+                  : this._allLabels.map((l) => {
+                      const checked = this.selected.some((s) => s.id === l.id);
+                      return html`
+                        <button
+                          class="popover-item"
+                          type="button"
+                          @click="${() => this._toggle(l)}"
+                        >
+                          <span
+                            class="swatch"
+                            style="background: ${l.color ?? "#6366f1"}"
+                          ></span>
+                          <span class="name">${l.name}</span>
+                          ${
+                            checked
+                              ? html`
+                                  <plume-icon
+                                    class="check"
+                                    name="check"
+                                    size="14"
+                                  ></plume-icon>
+                                `
+                              : nothing
+                          }
+                        </button>
+                      `;
+                    })
+            }
           </div>
         </plume-popover>
       </div>

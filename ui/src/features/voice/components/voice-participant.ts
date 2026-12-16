@@ -95,22 +95,24 @@ export class PlumeVoiceParticipant extends LitElement {
     return html`
       <div class="avatar-wrap" ?data-speaking="${this.isSpeaking}">
         <div class="avatar">
-          ${p.avatar_url
-            ? html`
-              <img src="${p.avatar_url}" alt="${p.name}" />
-            `
-            : this.#initials(p.name)}
+          ${
+            p.avatar_url
+              ? html` <img src="${p.avatar_url}" alt="${p.name}" /> `
+              : this.#initials(p.name)
+          }
         </div>
-        ${p.muted || p.deafened
-          ? html`
-            <span class="badge" ?data-destructive="${p.deafened}">
-              <plume-icon
-                name="${p.deafened ? "volume-x" : "mic-off"}"
-                size="14"
-              ></plume-icon>
-            </span>
-          `
-          : nothing}
+        ${
+          p.muted || p.deafened
+            ? html`
+                <span class="badge" ?data-destructive="${p.deafened}">
+                  <plume-icon
+                    name="${p.deafened ? "volume-x" : "mic-off"}"
+                    size="14"
+                  ></plume-icon>
+                </span>
+              `
+            : nothing
+        }
       </div>
       <span class="name">${p.name}</span>
     `;

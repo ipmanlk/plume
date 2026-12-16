@@ -6,7 +6,7 @@
 ## Component map
 
 ```
-┌─ FRONTEND (Lit 3 + Vite + Deno) ──────────────────────────────────────┐
+┌─ FRONTEND (Lit 3 + Vite + Node.js + pnpm) ────────────────────────────┐
 │                                                                        │
 │  user preferences (signal) ──▶ setLocale(lang) ──▶ @lit/localize        │
 │         ▲                                    │                         │

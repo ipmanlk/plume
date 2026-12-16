@@ -143,79 +143,86 @@ export class PlumeDueSoonSection extends LitElement {
           Due Soon
         </div>
         <div class="groups">
-          ${overdue.length > 0
-            ? html`
-              <div>
-                <div class="section-label overdue">
-                  Overdue (${overdue.length})
-                </div>
-                <div class="list">
-                  ${overdue.map(
-                    (task) =>
-                      html`
-                        <button
-                          class="task-item"
-                          @click="${() =>
-                            navigate(
-                              `/projects/${task.project_slug}?task=${task.id}`,
-                            )}"
-                        >
-                          <plume-icon
-                            name="clock"
-                            size="12"
-                            style="color:var(--destructive);flex-shrink:0"
-                          ></plume-icon>
-                          <span class="task-title">${task.title}</span>
-                          ${task.due_at
-                            ? html`
-                              <span class="task-due overdue">
-                                ${formatRelative(task.due_at)}
-                              </span>
-                            `
-                            : ""}
-                        </button>
-                      `,
-                  )}
-                </div>
-              </div>
-            `
-            : ""} ${upcoming.length > 0
-            ? html`
-              <div>
-                <div class="section-label">
-                  Upcoming (${upcoming.length})
-                </div>
-                <div class="list">
-                  ${upcoming.map(
-                    (task) =>
-                      html`
-                        <button
-                          class="task-item"
-                          @click="${() =>
-                            navigate(
-                              `/projects/${task.project_slug}?task=${task.id}`,
-                            )}"
-                        >
-                          <plume-icon
-                            name="calendar-days"
-                            size="12"
-                            style="color:var(--muted-foreground);flex-shrink:0"
-                          ></plume-icon>
-                          <span class="task-title">${task.title}</span>
-                          ${task.due_at
-                            ? html`
-                              <span class="task-due upcoming">
-                                ${formatRelative(task.due_at)}
-                              </span>
-                            `
-                            : ""}
-                        </button>
-                      `,
-                  )}
-                </div>
-              </div>
-            `
-            : ""}
+          ${
+            overdue.length > 0
+              ? html`
+                  <div>
+                    <div class="section-label overdue">
+                      Overdue (${overdue.length})
+                    </div>
+                    <div class="list">
+                      ${overdue.map(
+                        (task) => html`
+                          <button
+                            class="task-item"
+                            @click="${() =>
+                              navigate(
+                                `/projects/${task.project_slug}?task=${task.id}`,
+                              )}"
+                          >
+                            <plume-icon
+                              name="clock"
+                              size="12"
+                              style="color:var(--destructive);flex-shrink:0"
+                            ></plume-icon>
+                            <span class="task-title">${task.title}</span>
+                            ${
+                              task.due_at
+                                ? html`
+                                    <span class="task-due overdue">
+                                      ${formatRelative(task.due_at)}
+                                    </span>
+                                  `
+                                : ""
+                            }
+                          </button>
+                        `,
+                      )}
+                    </div>
+                  </div>
+                `
+              : ""
+          }
+          ${
+            upcoming.length > 0
+              ? html`
+                  <div>
+                    <div class="section-label">
+                      Upcoming (${upcoming.length})
+                    </div>
+                    <div class="list">
+                      ${upcoming.map(
+                        (task) => html`
+                          <button
+                            class="task-item"
+                            @click="${() =>
+                              navigate(
+                                `/projects/${task.project_slug}?task=${task.id}`,
+                              )}"
+                          >
+                            <plume-icon
+                              name="calendar-days"
+                              size="12"
+                              style="color:var(--muted-foreground);flex-shrink:0"
+                            ></plume-icon>
+                            <span class="task-title">${task.title}</span>
+                            ${
+                              task.due_at
+                                ? html`
+                                    <span class="task-due upcoming">
+                                      ${formatRelative(task.due_at)}
+                                    </span>
+                                  `
+                                : ""
+                            }
+                          </button>
+                        `,
+                      )}
+                    </div>
+                  </div>
+                `
+              : ""
+          }
         </div>
       </plume-card>
     `;

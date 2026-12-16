@@ -41,10 +41,7 @@ function after(a: string): string {
   return a + "z";
 }
 
-export function generateKeyBetween(
-  a: string | null,
-  b: string | null,
-): string {
+export function generateKeyBetween(a: string | null, b: string | null): string {
   if (a !== null) validate(a);
   if (b !== null) validate(b);
 

@@ -90,34 +90,32 @@ export class PlumeLabelChip extends LitElement {
     const color = this.color ?? l?.color ?? "#6366f1";
     const name = l?.name ?? "";
     return html`
-      <span
-        class="chip"
-        style="--chip-color: ${color}"
-        title="${name}"
-      >
+      <span class="chip" style="--chip-color: ${color}" title="${name}">
         <span class="dot"></span>
         ${this.compact ? nothing : html`<span class="name">${name}</span>`}
-        ${this.removable && l?.id
-          ? html`
-            <button
-              class="remove"
-              type="button"
-              aria-label="${msg("Remove label")} ${name}"
-              @click="${(e: Event) => {
-                e.stopPropagation();
-                this.dispatchEvent(
-                  new CustomEvent("remove", {
-                    detail: { id: l.id },
-                    bubbles: true,
-                    composed: true,
-                  }),
-                );
-              }}"
-            >
-              <plume-icon name="x" size="11"></plume-icon>
-            </button>
-          `
-          : nothing}
+        ${
+          this.removable && l?.id
+            ? html`
+                <button
+                  class="remove"
+                  type="button"
+                  aria-label="${msg("Remove label")} ${name}"
+                  @click="${(e: Event) => {
+                    e.stopPropagation();
+                    this.dispatchEvent(
+                      new CustomEvent("remove", {
+                        detail: { id: l.id },
+                        bubbles: true,
+                        composed: true,
+                      }),
+                    );
+                  }}"
+                >
+                  <plume-icon name="x" size="11"></plume-icon>
+                </button>
+              `
+            : nothing
+        }
       </span>
     `;
   }

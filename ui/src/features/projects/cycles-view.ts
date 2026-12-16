@@ -181,39 +181,40 @@ export class PlumeCyclesView extends LitElement {
     return html`
       <div class="card">
         <div class="card-title-row">
-          ${isActive
-            ? html`
-              <plume-icon
-                class="card-icon active"
-                name="circle-check"
-                size="16"
-              ></plume-icon>
-            `
-            : html`
-              <plume-icon
-                class="card-icon"
-                name="circle"
-                size="16"
-              ></plume-icon>
-            `}
+          ${
+            isActive
+              ? html`
+                  <plume-icon
+                    class="card-icon active"
+                    name="circle-check"
+                    size="16"
+                  ></plume-icon>
+                `
+              : html`
+                  <plume-icon
+                    class="card-icon"
+                    name="circle"
+                    size="16"
+                  ></plume-icon>
+                `
+          }
           <span class="card-name">${c.name}</span>
-          ${isActive
-            ? html`
-              <span class="badge-active">${msg("Active")}</span>
-            `
-            : nothing}
+          ${
+            isActive
+              ? html` <span class="badge-active">${msg("Active")}</span> `
+              : nothing
+          }
         </div>
-        ${starts && ends
-          ? html`
-            <span class="card-dates">${fmtDate(starts)}: ${fmtDateYear(
-              ends,
-            )}</span>
-          `
-          : nothing} ${c.goal
-          ? html`
-            <p class="card-goal">${c.goal}</p>
-          `
-          : nothing}
+        ${
+          starts && ends
+            ? html`
+                <span class="card-dates"
+                  >${fmtDate(starts)}: ${fmtDateYear(ends)}</span
+                >
+              `
+            : nothing
+        }
+        ${c.goal ? html` <p class="card-goal">${c.goal}</p> ` : nothing}
         <div class="card-progress">
           <div class="progress-track">
             <div class="progress-bar" style="width:${progress}%"></div>
@@ -222,11 +223,11 @@ export class PlumeCyclesView extends LitElement {
             ${c.completed_task_count ?? 0}/${c.task_count ?? 0}
           </span>
         </div>
-        ${!compact
-          ? html`
-            <div class="card-footnote">${progress}% complete</div>
-          `
-          : nothing}
+        ${
+          !compact
+            ? html` <div class="card-footnote">${progress}% complete</div> `
+            : nothing
+        }
       </div>
     `;
   }
@@ -247,34 +248,42 @@ export class PlumeCyclesView extends LitElement {
 
     return html`
       <div class="content-enter">
-        ${active.length > 0
-          ? html`
-            <section>
-              <h2 class="section-title">${msg("Active")}</h2>
-              <div class="active-list">
-                ${active.map((c) => this.#renderCard(c, false))}
-              </div>
-            </section>
-          `
-          : nothing} ${upcoming.length > 0
-          ? html`
-            <section>
-              <h2 class="section-title">${msg("Upcoming")}</h2>
-              <div class="grid-list">
-                ${upcoming.map((c) => this.#renderCard(c, true))}
-              </div>
-            </section>
-          `
-          : nothing} ${completed.length > 0
-          ? html`
-            <section>
-              <h2 class="section-title">${msg("Completed")}</h2>
-              <div class="grid-list">
-                ${completed.map((c) => this.#renderCard(c, true))}
-              </div>
-            </section>
-          `
-          : nothing}
+        ${
+          active.length > 0
+            ? html`
+                <section>
+                  <h2 class="section-title">${msg("Active")}</h2>
+                  <div class="active-list">
+                    ${active.map((c) => this.#renderCard(c, false))}
+                  </div>
+                </section>
+              `
+            : nothing
+        }
+        ${
+          upcoming.length > 0
+            ? html`
+                <section>
+                  <h2 class="section-title">${msg("Upcoming")}</h2>
+                  <div class="grid-list">
+                    ${upcoming.map((c) => this.#renderCard(c, true))}
+                  </div>
+                </section>
+              `
+            : nothing
+        }
+        ${
+          completed.length > 0
+            ? html`
+                <section>
+                  <h2 class="section-title">${msg("Completed")}</h2>
+                  <div class="grid-list">
+                    ${completed.map((c) => this.#renderCard(c, true))}
+                  </div>
+                </section>
+              `
+            : nothing
+        }
       </div>
     `;
   }

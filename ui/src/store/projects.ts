@@ -68,9 +68,7 @@ export async function createProject(
 }
 
 /** Archive a project (hides it from the default list, makes it read-only). */
-export async function archiveProject(
-  projectId: string,
-): Promise<boolean> {
+export async function archiveProject(projectId: string): Promise<boolean> {
   try {
     await postProjectsByIdArchive({
       path: { id: projectId },
@@ -86,9 +84,7 @@ export async function archiveProject(
 }
 
 /** Restore an archived project to the active list. */
-export async function unarchiveProject(
-  projectId: string,
-): Promise<boolean> {
+export async function unarchiveProject(projectId: string): Promise<boolean> {
   try {
     await postProjectsByIdUnarchive({
       path: { id: projectId },

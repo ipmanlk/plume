@@ -25,9 +25,7 @@ let activeConnection: {
   handleJoinResult(sdpOffer: string): void;
 } | null = null;
 
-export function setActiveConnection(
-  conn: typeof activeConnection,
-): void {
+export function setActiveConnection(conn: typeof activeConnection): void {
   activeConnection = conn;
 }
 
@@ -105,7 +103,7 @@ export function handleVoiceWsMessage(data: Record<string, unknown>): void {
       };
       if (p.conversation_id !== activeConv) break;
       voiceParticipants.value = voiceParticipants.value.map((part) =>
-        part.user_id === p.user_id ? { ...part, muted: p.muted } : part
+        part.user_id === p.user_id ? { ...part, muted: p.muted } : part,
       );
       // Sync local mute signal when the server reports our own mute state
       // (e.g. deafen implies mute: the server broadcasts voice_mute with
@@ -125,7 +123,7 @@ export function handleVoiceWsMessage(data: Record<string, unknown>): void {
       };
       if (p.conversation_id !== activeConv) break;
       voiceParticipants.value = voiceParticipants.value.map((part) =>
-        part.user_id === p.user_id ? { ...part, deafened: p.deafened } : part
+        part.user_id === p.user_id ? { ...part, deafened: p.deafened } : part,
       );
       // Sync local deafen signal for the current user (e.g. admin-initiated
       // deafen, or server-confirmed state after our own toggle).

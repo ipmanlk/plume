@@ -16,7 +16,7 @@ Plume is a self-hosted project management tool that ships as a **single Go binar
 | Migrations     | `pressly/goose`: embedded, auto-run on startup         |
 | Auth           | `golang-jwt/jwt/v5` + **argon2id** (HttpOnly cookies)   |
 | API docs       | `swaggo/swag`: OpenAPI/Swagger 2.0 from Go annotations |
-| Frontend       | Vite + Lit 3 + TypeScript (Deno runtime)                |
+| Frontend       | Node.js + pnpm + Vite + Lit 3 + TypeScript              |
 | State (server) | Signal stores (feature-local `store.ts`)               |
 | State (client) | `@preact/signals-core`                                  |
 | Router         | Custom `popstate` router (in `src/routes/`)             |
@@ -78,19 +78,18 @@ Key: Handlers never touch `*sql.DB` or `*sqlc.Queries`. Service owns business lo
 
 ## Developer Rules
 
-1. **ALWAYS use `make` commands** for building, testing, generating code, and running tasks. Never `go build`, `deno task build`, etc. directly. See `docs/api/build-commands.md` for full reference.
+1. **ALWAYS use `make` commands** for building, testing, generating code, and running tasks. See `docs/api/build-commands.md` for full reference.
 2. **Only use tools already available in `PATH` (e.g. `sqlc`, `air`, `swag`).** If a required tool is missing, inform the user and stop work. Never run `go run github.com/...@latest` or install anything without explicit user confirmation.
-3. **NEVER use npm.** All UI dep management via `cd ui && deno add npm:<package>`.
-4. **NEVER use `npx`.** Use `deno run npm:<package>@<version>` or `deno x npm:<package>@<version>`.
-5. **ALWAYS format:** `go fmt ./...` for Go, `deno fmt` for TS. Do NOT format `ui/src/api/` (auto-generated).
-6. **ALWAYS rebuild with `make build`** after migration or sqlc changes.
-7. **ALWAYS write tests.** Meaningful tests, not coverage padding.
-8. **ALL database access through sqlc-generated code.** No raw SQL outside `queries/*.sql`.
-9. **Handlers never receive `*sql.DB`.** They take interfaces from the domain package.
-10. **Frontend API calls use generated OpenAPI SDK.** Every Go handler must have swagger annotations (`@Summary`, `@Router`, `@Tags`). After handler changes: `make swagger-gen && make api-types`. Frontend imports from `@/api/types.gen` and `@/api/sdk.gen`. No raw `fetch()`. No `lib/api-client.ts`.
-11. **Heavy documentation goes in `docs/`.** AGENTS.md links to it, do not embed full pattern docs here.
-12. **Never start a dev server.** Do not run `make dev`, `make dev-ui`, `make dev-api`, `air`, `vite`, or any other long-lived/watch process. For verification use build + type-check only (`make build`, `make build-ui`, `go test ./...`, `deno check`). If runtime/visual confirmation is needed, **ask the user**, never run a dev server yourself.
-13. **NEVER commit without explicit user confirmation.** Never run `git commit` unless the user explicitly asks for it each time. Even if the user has confirmed commits in previous conversations, always ask for confirmation before each commit.
+3. **Use pnpm for UI dependencies and scripts.** Keep `pnpm-lock.yaml` committed and install with `pnpm install --frozen-lockfile`.
+4. **ALWAYS format:** `go fmt ./...` for Go, `pnpm --dir ui format` for TS. Do NOT format `ui/src/api/` (auto-generated).
+5. **ALWAYS rebuild with `make build`** after migration or sqlc changes.
+6. **ALWAYS write tests.** Meaningful tests, not coverage padding.
+7. **ALL database access through sqlc-generated code.** No raw SQL outside `queries/*.sql`.
+8. **Handlers never receive `*sql.DB`.** They take interfaces from the domain package.
+9. **Frontend API calls use generated OpenAPI SDK.** Every Go handler must have swagger annotations (`@Summary`, `@Router`, `@Tags`). After handler changes: `make swagger-gen && make api-types`. Frontend imports from `@/api/types.gen` and `@/api/sdk.gen`. No raw `fetch()`. No `lib/api-client.ts`.
+10. **Heavy documentation goes in `docs/`.** AGENTS.md links to it, do not embed full pattern docs here.
+11. **Never start a dev server.** Do not run `make dev`, `make dev-ui`, `make dev-api`, `air`, `vite`, or any other long-lived/watch process. For verification use build + type-check only (`make build`, `make build-ui`, `go test ./...`, `pnpm --dir ui typecheck`). If runtime/visual confirmation is needed, **ask the user**, never run a dev server yourself.
+12. **NEVER commit without explicit user confirmation.** Never run `git commit` unless the user explicitly asks for it each time. Even if the user has confirmed commits in previous conversations, always ask for confirmation before each commit.
 
 ## Agent-Only Notes
 

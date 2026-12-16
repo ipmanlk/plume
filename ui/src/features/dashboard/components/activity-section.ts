@@ -144,20 +144,17 @@ export class PlumeActivitySection extends LitElement {
                     style="color:var(--muted-foreground);flex-shrink:0;margin-top:var(--space-0-5)"
                   ></plume-icon>
                   <span class="activity-title">${a.title}</span>
-                  ${a.actor_name
-                    ? html`
-                      <span class="activity-actor">${a.actor_name}</span>
-                    `
-                    : ""}
-                  <span class="activity-time">${timeAgoShort(
-                    a.created_at,
-                    14,
-                  )}</span>
-                  ${a.is_unread
-                    ? html`
-                      <span class="unread-dot"></span>
-                    `
-                    : ""}
+                  ${
+                    a.actor_name
+                      ? html`
+                          <span class="activity-actor">${a.actor_name}</span>
+                        `
+                      : ""
+                  }
+                  <span class="activity-time"
+                    >${timeAgoShort(a.created_at, 14)}</span
+                  >
+                  ${a.is_unread ? html` <span class="unread-dot"></span> ` : ""}
                 </button>
               </li>
             `;

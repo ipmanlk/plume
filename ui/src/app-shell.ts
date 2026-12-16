@@ -228,8 +228,11 @@ export class PlumeApp extends LitElement {
       this.#detachWs();
     }
     if (
-      setupRequired.value || auth.value.isLoading || !auth.value.isAuthenticated
-    ) return;
+      setupRequired.value ||
+      auth.value.isLoading ||
+      !auth.value.isAuthenticated
+    )
+      return;
 
     // Redirect old settings routes to new workspace-settings page.
     if (path === "/settings/organization") {
@@ -262,7 +265,8 @@ export class PlumeApp extends LitElement {
     } else if (matchRoute("/chat/:conversationId", path) || path === "/chat") {
       this._ensure("plume-chat-page", lazyPages.chatPage);
     } else if (
-      matchRoute("/messages/:conversationId", path) || path === "/messages"
+      matchRoute("/messages/:conversationId", path) ||
+      path === "/messages"
     ) {
       this._ensure("plume-inbox-chat-page", lazyPages.inboxChat);
     } else if (path === "/members" || matchRoute("/members/:tab", path)) {
@@ -305,22 +309,27 @@ export class PlumeApp extends LitElement {
     content: ReturnType<typeof html>,
     lazy = true,
   ): ReturnType<typeof html> {
-    const body = (!lazy || this._ready.has(tag)) ? content : html`
-      <div class="app-loader">
-        <plume-spinner></plume-spinner>
-      </div>
-    `;
+    const body =
+      !lazy || this._ready.has(tag)
+        ? content
+        : html`
+            <div class="app-loader">
+              <plume-spinner></plume-spinner>
+            </div>
+          `;
     return html`
-      <style>${APP_STYLES}</style><a href="#main-content"
-        class="skip-link">Skip to content</a><main
-        id="main-content">${body}</main>
+      <style>
+        ${APP_STYLES}</style
+      ><a href="#main-content" class="skip-link">Skip to content</a>
+      <main id="main-content">${body}</main>
     `;
   }
 
   private pageWithPalette(tag: string, page: ReturnType<typeof html>) {
     return this.renderPage(
       tag,
-      html`${page}<plume-command-palette></plume-command-palette><plume-shortcuts-dialog></plume-shortcuts-dialog>`,
+      html`${page}<plume-command-palette></plume-command-palette
+        ><plume-shortcuts-dialog></plume-shortcuts-dialog>`,
     );
   }
 
@@ -362,9 +371,7 @@ export class PlumeApp extends LitElement {
    * don't spam a notification for something the user is already looking at).
    * Permission is requested lazily on the first eligible event.
    */
-  #maybeShowDesktopNotification(
-    n: DtoNotificationResponse,
-  ): void {
+  #maybeShowDesktopNotification(n: DtoNotificationResponse): void {
     if (!desktopNotificationsEnabled()) return;
     if (typeof Notification === "undefined") return;
     // Only notify when the app isn't focused: avoids duplicate alerts for
@@ -518,7 +525,9 @@ export class PlumeApp extends LitElement {
       const convId = messagesMatch?.conversationId ?? "";
       return this.pageWithPalette(
         "plume-inbox-chat-page",
-        html`<plume-inbox-chat-page conversationId="${convId}"></plume-inbox-chat-page>`,
+        html`<plume-inbox-chat-page
+          conversationId="${convId}"
+        ></plume-inbox-chat-page>`,
       );
     }
 

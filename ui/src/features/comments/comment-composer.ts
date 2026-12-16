@@ -81,8 +81,7 @@ export class PlumeCommentComposer extends LitElement {
   editing = false;
 
   @query("plume-chat-editor")
-  private _editor!:
-    import("@/features/chat/components/chat-editor.ts").PlumeChatEditor;
+  private _editor!: import("@/features/chat/components/chat-editor.ts").PlumeChatEditor;
 
   @state()
   private _value = "";
@@ -183,48 +182,56 @@ export class PlumeCommentComposer extends LitElement {
           ></plume-chat-editor>
           <div class="footer">
             <span class="hint">
-              ${this.editing
-                ? nothing
-                : html`<kbd>⌘</kbd> <kbd>↵</kbd> to send · type <kbd>@</kbd> to mention`}
+              ${
+                this.editing
+                  ? nothing
+                  : html`<kbd>⌘</kbd> <kbd>↵</kbd> to send · type
+                      <kbd>@</kbd> to mention`
+              }
             </span>
-            ${this.editing
-              ? html`
-                <plume-button
-                  variant="ghost"
-                  size="sm"
-                  ?disabled="${this.sending}"
-                  @click="${this._onEscape}"
-                >${msg("Cancel")}</plume-button>
-                <plume-button
-                  size="sm"
-                  ?disabled="${!this._value.trim() || this.sending}"
-                  @click="${this._onSend}"
-                >
-                  ${this.sending ? msg("Saving...") : msg("Save")}
-                  </plume-button>
-              `
-              : html`
-                <plume-button
-                  size="sm"
-                  ?disabled="${!this._value.trim() || this.sending}"
-                  @click="${this._onSend}"
-                >
-                  <plume-icon name="arrow-right" size="14"></plume-icon>
-                  ${this.sending ? msg("Sending...") : msg("Comment")}
-                </plume-button>
-              `}
+            ${
+              this.editing
+                ? html`
+                    <plume-button
+                      variant="ghost"
+                      size="sm"
+                      ?disabled="${this.sending}"
+                      @click="${this._onEscape}"
+                      >${msg("Cancel")}</plume-button
+                    >
+                    <plume-button
+                      size="sm"
+                      ?disabled="${!this._value.trim() || this.sending}"
+                      @click="${this._onSend}"
+                    >
+                      ${this.sending ? msg("Saving...") : msg("Save")}
+                    </plume-button>
+                  `
+                : html`
+                    <plume-button
+                      size="sm"
+                      ?disabled="${!this._value.trim() || this.sending}"
+                      @click="${this._onSend}"
+                    >
+                      <plume-icon name="arrow-right" size="14"></plume-icon>
+                      ${this.sending ? msg("Sending...") : msg("Comment")}
+                    </plume-button>
+                  `
+            }
           </div>
         </div>
-        ${this._mentionOpen
-          ? html`
-            <plume-mention-popover
-              .query="${this._mentionQuery}"
-              .left="${this._mentionLeft}"
-              @pick="${this._onMentionPick}"
-              @close="${this._onMentionClose}"
-            ></plume-mention-popover>
-          `
-          : nothing}
+        ${
+          this._mentionOpen
+            ? html`
+                <plume-mention-popover
+                  .query="${this._mentionQuery}"
+                  .left="${this._mentionLeft}"
+                  @pick="${this._onMentionPick}"
+                  @close="${this._onMentionClose}"
+                ></plume-mention-popover>
+              `
+            : nothing
+        }
       </div>
     `;
   }

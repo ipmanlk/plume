@@ -31,8 +31,10 @@ const STORAGE_KEY = "plume-motion";
 
 /** Reads the OS prefers-reduced-motion setting (SSR-safe). */
 function prefersReducedMotion(): boolean {
-  return typeof window !== "undefined" &&
-    window.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true;
+  return (
+    typeof window !== "undefined" &&
+    window.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true
+  );
 }
 
 const DEFAULTS: MotionSettings = {

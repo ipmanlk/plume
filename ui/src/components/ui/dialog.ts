@@ -162,9 +162,7 @@ export class PlumeDialog extends LitElement {
       color: var(--muted-foreground);
       cursor: pointer;
       flex-shrink: 0;
-      transition:
-        var(--tr-fast),
-        var(--tr-color);
+      transition: var(--tr-fast), var(--tr-color);
     }
     .close-btn:hover {
       background: var(--accent);
@@ -303,30 +301,38 @@ export class PlumeDialog extends LitElement {
         @cancel="${this._onCancel}"
         @click="${this._onDialogClick}"
       >
-        ${this.noHeader ? nothing : html`
-          <div class="header">
-            <slot name="header">
-              <h2 id="dlg-title">${this.heading}</h2>
-            </slot>
-            ${this.showCloseButton
-              ? html`
-                <button
-                  class="close-btn"
-                  aria-label="${msg("Close")}"
-                  @click="${() => {
-                    this.open = false;
-                  }}"
-                >
-                  <plume-icon name="x" size="16"></plume-icon>
-                </button>
+        ${
+          this.noHeader
+            ? nothing
+            : html`
+                <div class="header">
+                  <slot name="header">
+                    <h2 id="dlg-title">${this.heading}</h2>
+                  </slot>
+                  ${
+                    this.showCloseButton
+                      ? html`
+                          <button
+                            class="close-btn"
+                            aria-label="${msg("Close")}"
+                            @click="${() => {
+                              this.open = false;
+                            }}"
+                          >
+                            <plume-icon name="x" size="16"></plume-icon>
+                          </button>
+                        `
+                      : nothing
+                  }
+                </div>
               `
-              : nothing}
-          </div>
-        `}
+        }
         <div class="body"><slot></slot></div>
-        ${this.noFooter ? nothing : html`
-          <div class="footer"><slot name="footer"></slot></div>
-        `}
+        ${
+          this.noFooter
+            ? nothing
+            : html` <div class="footer"><slot name="footer"></slot></div> `
+        }
       </dialog>
     `;
   }

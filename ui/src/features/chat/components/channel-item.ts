@@ -287,10 +287,7 @@ export class PlumeChannelItem extends LitElement {
    * menu only appears for users who can actually use it. */
   async #ensureCanManage() {
     const convId = this.conv.id;
-    if (
-      !convId ||
-      (this.#permsConvId === convId && this._canManage !== null)
-    ) {
+    if (!convId || (this.#permsConvId === convId && this._canManage !== null)) {
       return;
     }
     this.#permsConvId = convId;
@@ -362,16 +359,15 @@ export class PlumeChannelItem extends LitElement {
     try {
       const updated = await chatApi.updateConversation(this.conv.id, { name });
       conversationList.value = conversationList.value.map((c) =>
-        c.id === this.conv.id ? { ...c, ...updated } : c
+        c.id === this.conv.id ? { ...c, ...updated } : c,
       );
       if (activeConversation.value?.id === this.conv.id) {
         activeConversation.value = { ...activeConversation.value, ...updated };
       }
       this._renameOpen = false;
     } catch (err: unknown) {
-      this._error = err instanceof Error
-        ? err.message
-        : msg("Failed to rename.");
+      this._error =
+        err instanceof Error ? err.message : msg("Failed to rename.");
     } finally {
       this._saving = false;
     }
@@ -401,7 +397,7 @@ export class PlumeChannelItem extends LitElement {
 
     return html`
       <style>
-      ${CI_STYLES}
+        ${CI_STYLES}
       </style>
 
       <div
@@ -418,130 +414,157 @@ export class PlumeChannelItem extends LitElement {
             <plume-icon name="${iconName}" size="14"></plume-icon>
           </span>
           <span class="ci-name">${conv.name}</span>
-          ${conv.unread_count > 0
-            ? html`
-              <span class="ci-badge">${conv.unread_count > 99
-                ? "99+"
-                : conv.unread_count}</span>
-            `
-            : ""}
+          ${
+            conv.unread_count > 0
+              ? html`
+                  <span class="ci-badge"
+                    >${conv.unread_count > 99 ? "99+" : conv.unread_count}</span
+                  >
+                `
+              : ""
+          }
         </button>
 
-        ${conv.type === "channel" && this.#canManageChannel
-          ? html`
-            <button
-              type="button"
-              class="ci-more-btn ${this._menuOpen ? "open" : ""}"
-              aria-label=${msg("Channel actions")}
-              @click="${this._toggleMenu}"
-            >
-              <plume-icon name="more-vertical" size="14"></plume-icon>
-            </button>
-            ${this._menuOpen
-              ? html`
-                <div class="ci-menu">
-                  <button class="ci-menu-item" @click="${this._openSettings}">
-                    <plume-icon name="settings" size="14"></plume-icon>
-                    ${msg("Settings")}
-                  </button>
-                  <button class="ci-menu-item" @click="${this._openRename}">
-                    <plume-icon name="pencil" size="14"></plume-icon>
-                    ${msg("Rename")}
-                  </button>
-                  <div class="ci-menu-divider"></div>
-                  <button class="ci-menu-item destructive" @click="${this
-                    ._openDelete}">
-                    <plume-icon name="trash-2" size="14"></plume-icon>
-                    ${msg("Delete")}
-                  </button>
-                </div>
+        ${
+          conv.type === "channel" && this.#canManageChannel
+            ? html`
+                <button
+                  type="button"
+                  class="ci-more-btn ${this._menuOpen ? "open" : ""}"
+                  aria-label=${msg("Channel actions")}
+                  @click="${this._toggleMenu}"
+                >
+                  <plume-icon name="more-vertical" size="14"></plume-icon>
+                </button>
+                ${
+                  this._menuOpen
+                    ? html`
+                        <div class="ci-menu">
+                          <button
+                            class="ci-menu-item"
+                            @click="${this._openSettings}"
+                          >
+                            <plume-icon name="settings" size="14"></plume-icon>
+                            ${msg("Settings")}
+                          </button>
+                          <button
+                            class="ci-menu-item"
+                            @click="${this._openRename}"
+                          >
+                            <plume-icon name="pencil" size="14"></plume-icon>
+                            ${msg("Rename")}
+                          </button>
+                          <div class="ci-menu-divider"></div>
+                          <button
+                            class="ci-menu-item destructive"
+                            @click="${this._openDelete}"
+                          >
+                            <plume-icon name="trash-2" size="14"></plume-icon>
+                            ${msg("Delete")}
+                          </button>
+                        </div>
+                      `
+                    : nothing
+                }
               `
-              : nothing}
-          `
-          : nothing}
+            : nothing
+        }
       </div>
 
       <!-- Rename dialog -->
-      ${this._renameOpen
-        ? html`
-          <plume-dialog
-            style="--dialog-w:24rem"
-            .open="${true}"
-            heading="Rename channel"
-            @close="${() => {
-              this._renameOpen = false;
-            }}"
-          >
-            <div class="ci-dlg-body">
-              <plume-input
-                placeholder=${msg("channel-name")}
-                .value="${this._renameValue}"
-                maxlength="100"
-                autofocus
-                @input="${(e: Event) => {
-                  this._renameValue = (e.target as HTMLInputElement).value;
+      ${
+        this._renameOpen
+          ? html`
+              <plume-dialog
+                style="--dialog-w:24rem"
+                .open="${true}"
+                heading="Rename channel"
+                @close="${() => {
+                  this._renameOpen = false;
                 }}"
-              ></plume-input>
-              ${this._error
-                ? html`
-                  <p class="ci-error">${this._error}</p>
-                `
-                : ""}
-            </div>
-            <div
-              slot="footer"
-              style="display:flex;justify-content:flex-end;gap:var(--space-2);width:100%"
-            >
-              <plume-button variant="ghost" type="button" @click="${() => {
-                this._renameOpen = false;
-              }}">
-                Cancel
-              </plume-button>
-              <plume-button ?disabled="${this._saving ||
-                !this._renameValue.trim()}" @click="${this._onRenameSubmit}">
-                ${this._saving ? "Saving..." : "Save"}
-              </plume-button>
-            </div>
-          </plume-dialog>
-        `
-        : nothing}
+              >
+                <div class="ci-dlg-body">
+                  <plume-input
+                    placeholder=${msg("channel-name")}
+                    .value="${this._renameValue}"
+                    maxlength="100"
+                    autofocus
+                    @input="${(e: Event) => {
+                      this._renameValue = (e.target as HTMLInputElement).value;
+                    }}"
+                  ></plume-input>
+                  ${
+                    this._error
+                      ? html` <p class="ci-error">${this._error}</p> `
+                      : ""
+                  }
+                </div>
+                <div
+                  slot="footer"
+                  style="display:flex;justify-content:flex-end;gap:var(--space-2);width:100%"
+                >
+                  <plume-button
+                    variant="ghost"
+                    type="button"
+                    @click="${() => {
+                      this._renameOpen = false;
+                    }}"
+                  >
+                    Cancel
+                  </plume-button>
+                  <plume-button
+                    ?disabled="${this._saving || !this._renameValue.trim()}"
+                    @click="${this._onRenameSubmit}"
+                  >
+                    ${this._saving ? "Saving..." : "Save"}
+                  </plume-button>
+                </div>
+              </plume-dialog>
+            `
+          : nothing
+      }
 
       <!-- Delete confirmation dialog -->
-      ${this._deleteOpen
-        ? html`
-          <plume-dialog
-            style="--dialog-w:28rem"
-            .open="${true}"
-            heading="Delete channel"
-            @close="${() => {
-              this._deleteOpen = false;
-            }}"
-          >
-            <p class="ci-del-desc">
-              This will permanently delete #${this.conv
-                .name} and all its messages. This cannot
-              be undone.
-            </p>
-            <div
-              slot="footer"
-              style="display:flex;justify-content:flex-end;gap:var(--space-2);width:100%"
-            >
-              <plume-button variant="ghost" type="button" @click="${() => {
-                this._deleteOpen = false;
-              }}">
-                Cancel
-              </plume-button>
-              <plume-button
-                variant="destructive"
-                ?disabled="${this._deleting}"
-                @click="${this._onDeleteConfirm}"
+      ${
+        this._deleteOpen
+          ? html`
+              <plume-dialog
+                style="--dialog-w:28rem"
+                .open="${true}"
+                heading="Delete channel"
+                @close="${() => {
+                  this._deleteOpen = false;
+                }}"
               >
-                ${this._deleting ? "Deleting..." : "Delete channel"}
-              </plume-button>
-            </div>
-          </plume-dialog>
-        `
-        : nothing}
+                <p class="ci-del-desc">
+                  This will permanently delete #${this.conv.name} and all its
+                  messages. This cannot be undone.
+                </p>
+                <div
+                  slot="footer"
+                  style="display:flex;justify-content:flex-end;gap:var(--space-2);width:100%"
+                >
+                  <plume-button
+                    variant="ghost"
+                    type="button"
+                    @click="${() => {
+                      this._deleteOpen = false;
+                    }}"
+                  >
+                    Cancel
+                  </plume-button>
+                  <plume-button
+                    variant="destructive"
+                    ?disabled="${this._deleting}"
+                    @click="${this._onDeleteConfirm}"
+                  >
+                    ${this._deleting ? "Deleting..." : "Delete channel"}
+                  </plume-button>
+                </div>
+              </plume-dialog>
+            `
+          : nothing
+      }
     `;
   }
 }

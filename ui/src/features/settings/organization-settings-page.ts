@@ -338,10 +338,11 @@ export class PlumeOrganizationSettingsPage extends LitElement {
       });
       showToast(msg("Backup staged. Restart the server to apply."));
     } catch (err) {
-      const errMsg = err && typeof err === "object" && "message" in err
-        ? (err as { message?: string }).message ??
-          msg("Failed to stage restore")
-        : msg("Failed to stage restore");
+      const errMsg =
+        err && typeof err === "object" && "message" in err
+          ? ((err as { message?: string }).message ??
+            msg("Failed to stage restore"))
+          : msg("Failed to stage restore");
       showToast(errMsg, { variant: "error" });
     } finally {
       this._restoring = false;
@@ -383,10 +384,9 @@ export class PlumeOrganizationSettingsPage extends LitElement {
   protected render(): unknown {
     if (this._loading) {
       const spinner = html`
-        <div
-          class="loading"><plume-spinner></plume-spinner> ${msg(
-            "Loading organization…",
-          )}</div>
+        <div class="loading">
+          <plume-spinner></plume-spinner> ${msg("Loading organization…")}
+        </div>
       `;
       if (this.embedded) return spinner;
       return html`<plume-app-layout>${spinner}</plume-app-layout>`;
@@ -394,217 +394,243 @@ export class PlumeOrganizationSettingsPage extends LitElement {
 
     const body = html`
       <div class="sections">
-          <!-- General -->
-          <div class="section">
-            <div class="section-header">
-              <h2>${msg("General")}</h2>
-              <p>${msg("Organization name and message edit window")}</p>
-            </div>
+        <!-- General -->
+        <div class="section">
+          <div class="section-header">
+            <h2>${msg("General")}</h2>
+            <p>${msg("Organization name and message edit window")}</p>
+          </div>
 
-            <div class="field-row">
-              <div class="field-label">
-                <span class="label">${msg("Name")}</span>
-                <span class="description">${msg(
-                  "The display name of your workspace",
-                )}</span>
-              </div>
-              <plume-input
-                .value=${this._name}
-                @input=${(
-                  e: Event,
-                ) => (this._name = (e.target as HTMLInputElement).value)}
-              ></plume-input>
+          <div class="field-row">
+            <div class="field-label">
+              <span class="label">${msg("Name")}</span>
+              <span class="description"
+                >${msg("The display name of your workspace")}</span
+              >
             </div>
+            <plume-input
+              .value=${this._name}
+              @input=${(e: Event) =>
+                (this._name = (e.target as HTMLInputElement).value)}
+            ></plume-input>
+          </div>
 
-            <div class="field-row">
-              <div class="field-label">
-                <span class="label">${msg(
-                  "Message edit window (minutes)",
-                )}</span>
-                <span class="description">${msg(
+          <div class="field-row">
+            <div class="field-label">
+              <span class="label">${msg("Message edit window (minutes)")}</span>
+              <span class="description"
+                >${msg(
                   "How long users can edit messages after sending. 0 = no limit.",
-                )}</span>
-              </div>
-              <plume-input
-                type="number"
-                .value=${String(this._editWindow)}
-                @input=${(e: Event) => (this._editWindow = parseInt(
+                )}</span
+              >
+            </div>
+            <plume-input
+              type="number"
+              .value=${String(this._editWindow)}
+              @input=${(e: Event) =>
+                (this._editWindow = parseInt(
                   (e.target as HTMLInputElement).value || "0",
                   10,
                 ))}
-              ></plume-input>
-            </div>
-
-            <div class="save-row">
-              <plume-button
-                ?disabled=${this._saving}
-                @click=${() => this.#save()}
-              >
-                ${this._saving
-                  ? html`<plume-spinner></plume-spinner><span>${
-                    msg("Saving…")
-                  }</span>`
-                  : msg("Save changes")}
-              </plume-button>
-            </div>
+            ></plume-input>
           </div>
 
-          <!-- Audit log link (owner/admin/member only) -->
-          ${this.#canViewAuditLog
-            ? html`
-              <div class="section">
-                <div class="section-header">
-                  <h2>${msg("Audit log")}</h2>
-                  <p>${msg("Review admin actions taken in this workspace")}</p>
-                </div>
-                <button class="audit-link" type="button" @click="${() =>
-                  navigate("/settings/audit-log")}">
-                  ${msg("View audit log")}
-                  <plume-icon name="chevron-right" size="14"></plume-icon>
-                </button>
-              </div>
-            `
-            : nothing}
+          <div class="save-row">
+            <plume-button
+              ?disabled=${this._saving}
+              @click=${() => this.#save()}
+            >
+              ${
+                this._saving
+                  ? html`<plume-spinner></plume-spinner
+                      ><span>${msg("Saving…")}</span>`
+                  : msg("Save changes")
+              }
+            </plume-button>
+          </div>
+        </div>
 
-          <!-- Database backup (owner/admin: PermOrgManage) -->
-          ${this.#canManageOrg
+        <!-- Audit log link (owner/admin/member only) -->
+        ${
+          this.#canViewAuditLog
             ? html`
-              <div class="section">
-                <div class="section-header">
-                  <h2>${msg("Database backup")}</h2>
-                  <p>${msg("Download or restore a database backup")}</p>
+                <div class="section">
+                  <div class="section-header">
+                    <h2>${msg("Audit log")}</h2>
+                    <p>
+                      ${msg("Review admin actions taken in this workspace")}
+                    </p>
+                  </div>
+                  <button
+                    class="audit-link"
+                    type="button"
+                    @click="${() => navigate("/settings/audit-log")}"
+                  >
+                    ${msg("View audit log")}
+                    <plume-icon name="chevron-right" size="14"></plume-icon>
+                  </button>
                 </div>
+              `
+            : nothing
+        }
 
-                <!-- Pending restore banner -->
-                ${this._pendingRestore
-                  ? html`
-                    <div class="pending-banner">
-                      <span>
+        <!-- Database backup (owner/admin: PermOrgManage) -->
+        ${
+          this.#canManageOrg
+            ? html`
+                <div class="section">
+                  <div class="section-header">
+                    <h2>${msg("Database backup")}</h2>
+                    <p>${msg("Download or restore a database backup")}</p>
+                  </div>
+
+                  <!-- Pending restore banner -->
+                  ${
+                    this._pendingRestore
+                      ? html`
+                          <div class="pending-banner">
+                            <span>
+                              ${msg(
+                                "A restore is staged and will be applied on next server restart.",
+                              )}
+                            </span>
+                            <plume-button
+                              variant="outline"
+                              size="sm"
+                              @click=${this.#cancelPendingRestore}
+                            >
+                              ${msg("Cancel restore")}
+                            </plume-button>
+                          </div>
+                        `
+                      : nothing
+                  }
+
+                  <!-- Download -->
+                  <div class="field-row">
+                    <div class="field-label">
+                      <span class="label">${msg("Download backup")}</span>
+                      <span class="description">
                         ${msg(
-                          "A restore is staged and will be applied on next server restart.",
+                          "Download a snapshot of the current database. This may take a moment for large databases.",
                         )}
                       </span>
+                    </div>
+                    <div class="save-row">
                       <plume-button
-                        variant="outline"
-                        size="sm"
-                        @click=${this.#cancelPendingRestore}
+                        ?disabled=${this._downloading}
+                        @click=${this.#downloadBackup}
                       >
-                        ${msg("Cancel restore")}
+                        ${
+                          this._downloading
+                            ? html`<plume-spinner></plume-spinner
+                                ><span>${msg("Downloading…")}</span>`
+                            : msg("Download backup")
+                        }
                       </plume-button>
                     </div>
-                  `
-                  : nothing}
+                  </div>
 
-                <!-- Download -->
-                <div class="field-row">
-                  <div class="field-label">
-                    <span class="label">${msg("Download backup")}</span>
-                    <span class="description">
-                      ${msg(
-                        "Download a snapshot of the current database. This may take a moment for large databases.",
-                      )}
-                    </span>
-                  </div>
-                  <div class="save-row">
-                    <plume-button
-                      ?disabled=${this._downloading}
-                      @click=${this.#downloadBackup}
-                    >
-                      ${this._downloading
-                        ? html`<plume-spinner></plume-spinner><span>${
-                          msg("Downloading…")
-                        }</span>`
-                        : msg("Download backup")}
-                    </plume-button>
-                  </div>
+                  <!-- Restore (owner only: PermOrgDelete) -->
+                  ${
+                    this.#isOwner
+                      ? html`
+                          <div class="field-row">
+                            <div class="field-label">
+                              <span class="label"
+                                >${msg("Restore from backup")}</span
+                              >
+                              <span class="description">
+                                ${msg(
+                                  "Upload a .db backup file to restore the entire database.",
+                                )}
+                              </span>
+                            </div>
+                            <div class="restore-controls">
+                              <input
+                                type="file"
+                                accept=".db,.sqlite,.sqlite3"
+                                id="restore-file-input"
+                                hidden
+                                @change=${this.#onRestoreFileSelect}
+                              />
+                              <plume-button
+                                variant="outline"
+                                ?disabled=${this._restoring}
+                                @click=${() =>
+                                  this.shadowRoot
+                                    ?.getElementById("restore-file-input")
+                                    ?.click()}
+                              >
+                                ${
+                                  this._restoring
+                                    ? html`<plume-spinner></plume-spinner>`
+                                    : msg("Select backup file")
+                                }
+                              </plume-button>
+                              <span class="restore-filename"
+                                >${this._restoreFileName}</span
+                              >
+                            </div>
+                          </div>
+                          <p class="restore-warning">
+                            ${msg(
+                              "Restore replaces the entire database. The server must be restarted to apply. This action cannot be undone.",
+                            )}
+                          </p>
+                        `
+                      : nothing
+                  }
                 </div>
+              `
+            : nothing
+        }
 
-                <!-- Restore (owner only: PermOrgDelete) -->
-                ${this.#isOwner
-                  ? html`
-                    <div class="field-row">
-                      <div class="field-label">
-                        <span class="label">${msg("Restore from backup")}</span>
-                        <span class="description">
-                          ${msg(
-                            "Upload a .db backup file to restore the entire database.",
-                          )}
-                        </span>
-                      </div>
-                      <div class="restore-controls">
-                        <input
-                          type="file"
-                          accept=".db,.sqlite,.sqlite3"
-                          id="restore-file-input"
-                          hidden
-                          @change=${this.#onRestoreFileSelect}
-                        />
-                        <plume-button
-                          variant="outline"
-                          ?disabled=${this._restoring}
-                          @click=${() =>
-                            this.shadowRoot
-                              ?.getElementById("restore-file-input")
-                              ?.click()}
-                        >
-                          ${this._restoring
-                            ? html`<plume-spinner></plume-spinner>`
-                            : msg("Select backup file")}
-                        </plume-button>
-                        <span class="restore-filename">${this
-                          ._restoreFileName}</span>
-                      </div>
-                    </div>
-                    <p class="restore-warning">
+        <!-- Danger Zone (owner only) -->
+        ${
+          this.#isOwner
+            ? html`
+                <div class="section">
+                  <div class="danger">
+                    <h3>${msg("Delete organization")}</h3>
+                    <p>
                       ${msg(
-                        "Restore replaces the entire database. The server must be restarted to apply. This action cannot be undone.",
+                        str`This permanently deletes "${
+                          this._org?.name ?? ""
+                        }". This action cannot be undone. Type the organization name to confirm.`,
                       )}
                     </p>
-                  `
-                  : nothing}
-              </div>
-            `
-            : nothing}
-
-          <!-- Danger Zone (owner only) -->
-          ${this.#isOwner
-            ? html`
-              <div class="section">
-                <div class="danger">
-                  <h3>${msg("Delete organization")}</h3>
-                  <p>
-                    ${msg(
-                      str`This permanently deletes "${
-                        this._org?.name ?? ""
-                      }". This action cannot be undone. Type the organization name to confirm.`,
-                    )}
-                  </p>
-                  <plume-input
-                    placeholder=${this._org?.name ?? ""}
-                    .value=${this._deleteConfirm}
-                    @input=${(e: Event) => (this._deleteConfirm = (
-                      e.target as HTMLInputElement
-                    ).value)}
-                  ></plume-input>
-                  <div class="save-row danger-save-row">
-                    <plume-button
-                      variant="destructive"
-                      ?disabled=${this._deleting ||
-                        this._deleteConfirm !== (this._org?.name ?? "")}
-                      @click=${() => this.#deleteOrg()}
-                    >
-                      ${this._deleting
-                        ? html`<plume-spinner></plume-spinner><span>${
-                          msg("Deleting…")
-                        }</span>`
-                        : msg("Delete organization")}
-                    </plume-button>
+                    <plume-input
+                      placeholder=${this._org?.name ?? ""}
+                      .value=${this._deleteConfirm}
+                      @input=${(e: Event) =>
+                        (this._deleteConfirm = (
+                          e.target as HTMLInputElement
+                        ).value)}
+                    ></plume-input>
+                    <div class="save-row danger-save-row">
+                      <plume-button
+                        variant="destructive"
+                        ?disabled=${
+                          this._deleting ||
+                          this._deleteConfirm !== (this._org?.name ?? "")
+                        }
+                        @click=${() => this.#deleteOrg()}
+                      >
+                        ${
+                          this._deleting
+                            ? html`<plume-spinner></plume-spinner
+                                ><span>${msg("Deleting…")}</span>`
+                            : msg("Delete organization")
+                        }
+                      </plume-button>
+                    </div>
                   </div>
                 </div>
-              </div>
-            `
-            : null}
-        </div>
+              `
+            : null
+        }
+      </div>
     `;
 
     if (this.embedded) {

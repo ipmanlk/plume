@@ -9,7 +9,8 @@ Frontend for Plume. Built with Lit 3 + Vite 8 + TypeScript 6.
 | Components      | Lit 3                                                    |
 | Build           | Vite 8                                                   |
 | Language        | TypeScript 6 (strict)                                    |
-| Package manager | Deno 2 (`deno install`)                                  |
+| Runtime         | Node.js 26 LTS                                           |
+| Package manager | pnpm 12                                                  |
 | State           | signals (`@preact/signals-core`)                         |
 | Server state    | signal stores (feature-local `store.ts`)               |
 | Routing         | custom `popstate` router (`src/routes/router.ts`)       |
@@ -23,7 +24,7 @@ Frontend for Plume. Built with Lit 3 + Vite 8 + TypeScript 6.
 
 ```
 ui/
-├── package.json         # deps (managed by deno install)
+├── package.json         # UI dependencies and scripts
 ├── tsconfig.json        # TypeScript config
 ├── vite.config.ts       # Vite config with API proxy
 ├── index.html           # SPA entry → /src/main.ts
@@ -55,7 +56,7 @@ ui/
 | `make dev-ui`   | Vite dev server on :5173     |
 | `make dev`      | Vite + Air backend           |
 | `make build-ui` | `tsc --noEmit && vite build` |
-| `make setup`    | `deno install`               |
+| `make setup`    | `pnpm install --frozen-lockfile` |
 
 ## Project rules
 
@@ -66,5 +67,5 @@ ui/
 4. **No Tailwind, no shadcn.** CSS tokens + scoped Lit styles.
 5. **No raw `fetch()` outside `src/api/`.** Use generated SDK.
 6. **All serialized field names are snake_case** (matches API).
-7. **`deno fmt` for formatting.** Not prettier.
+7. **Prettier for formatting.**
 8. **Heavy docs in `docs/`.** AGENTS.md links to them.

@@ -239,12 +239,7 @@ export class PlumeWorkspaceSwitcher extends LitElement {
 
   constructor() {
     super();
-    this.#signals.watch(
-      auth,
-      sidebarOpen,
-      sidebarIsMobile,
-      workspacesSignal,
-    );
+    this.#signals.watch(auth, sidebarOpen, sidebarIsMobile, workspacesSignal);
   }
 
   protected willUpdate(): void {
@@ -313,9 +308,7 @@ export class PlumeWorkspaceSwitcher extends LitElement {
     const initial = name.charAt(0).toUpperCase() || "W";
     const collapsed = !sidebarOpen.value && !sidebarIsMobile.value;
 
-    const logo = html`
-      <span class="logo">${initial}</span>
-    `;
+    const logo = html` <span class="logo">${initial}</span> `;
 
     // When collapsed, the sidebar's `overflow-x: hidden` would clip a
     // right-opening in-DOM dropdown. Show a name tooltip instead of a
@@ -348,38 +341,40 @@ export class PlumeWorkspaceSwitcher extends LitElement {
           size="16"
         ></plume-icon>
       </button>
-      ${this._open
-        ? html`
-          <div class="menu" role="menu">
-            <div class="menu-label">${msg("Workspaces")}</div>
-            ${wsList.map((ws) => this._renderWorkspaceItem(ws, activeID))}
-            ${wsList.length > 0 ? html`<div class="sep"></div>` : ""}
-            <button
-              type="button"
-              class="menu-item"
-              @click="${() => {
-                this._close();
-                navigate("/settings/workspace");
-              }}"
-            >
-              <span class="ico-box">
-                <plume-icon name="settings" size="16"></plume-icon>
-              </span>
-              <span class="text">${msg("Workspace settings")}</span>
-            </button>
-            <button
-              type="button"
-              class="menu-item"
-              @click="${() => this._openCreate()}"
-            >
-              <span class="ico-box">
-                <plume-icon name="plus" size="16"></plume-icon>
-              </span>
-              <span class="text">${msg("Add workspace")}</span>
-            </button>
-          </div>
-        `
-        : ""}
+      ${
+        this._open
+          ? html`
+              <div class="menu" role="menu">
+                <div class="menu-label">${msg("Workspaces")}</div>
+                ${wsList.map((ws) => this._renderWorkspaceItem(ws, activeID))}
+                ${wsList.length > 0 ? html`<div class="sep"></div>` : ""}
+                <button
+                  type="button"
+                  class="menu-item"
+                  @click="${() => {
+                    this._close();
+                    navigate("/settings/workspace");
+                  }}"
+                >
+                  <span class="ico-box">
+                    <plume-icon name="settings" size="16"></plume-icon>
+                  </span>
+                  <span class="text">${msg("Workspace settings")}</span>
+                </button>
+                <button
+                  type="button"
+                  class="menu-item"
+                  @click="${() => this._openCreate()}"
+                >
+                  <span class="ico-box">
+                    <plume-icon name="plus" size="16"></plume-icon>
+                  </span>
+                  <span class="text">${msg("Add workspace")}</span>
+                </button>
+              </div>
+            `
+          : ""
+      }
       <plume-create-workspace-dialog
         .open="${this._showCreate}"
         @close="${() => (this._showCreate = false)}"
@@ -401,15 +396,27 @@ export class PlumeWorkspaceSwitcher extends LitElement {
         <span class="ico-box">${initial}</span>
         <span class="text">
           ${ws.name}
-          ${ws.is_owner
-            ? html`<span class="sub">${msg("Owner")}</span>`
-            : html`<span class="sub muted">${ws.role}</span>`}
+          ${
+            ws.is_owner
+              ? html`<span class="sub">${msg("Owner")}</span>`
+              : html`<span class="sub muted">${ws.role}</span>`
+          }
         </span>
-        ${isActive
-          ? html`<plume-icon class="check" name="check" size="16"></plume-icon>`
-          : isSwitching
-          ? html`<plume-icon class="check" name="loader-2" size="16"></plume-icon>`
-          : ""}
+        ${
+          isActive
+            ? html`<plume-icon
+                class="check"
+                name="check"
+                size="16"
+              ></plume-icon>`
+            : isSwitching
+              ? html`<plume-icon
+                  class="check"
+                  name="loader-2"
+                  size="16"
+                ></plume-icon>`
+              : ""
+        }
       </button>
     `;
   }

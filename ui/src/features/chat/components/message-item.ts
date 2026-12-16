@@ -334,9 +334,13 @@ export class PlumeMessageItem extends LitElement {
   @state()
   private _showPicker = false;
 
-  #outsideClick = new OutsideClickController(this, () => {
-    this._showPicker = false;
-  }, "mousedown");
+  #outsideClick = new OutsideClickController(
+    this,
+    () => {
+      this._showPicker = false;
+    },
+    "mousedown",
+  );
 
   #onEscape = (e: KeyboardEvent): void => {
     if (e.key === "Escape") this._showPicker = false;
@@ -442,60 +446,73 @@ export class PlumeMessageItem extends LitElement {
     const isOwn = message.sender_id === currentUserId;
 
     return html`
-      ${showDaySeparator
-        ? html`
-          <div class="day-sep">
-            <span>${formatDateSeparator(message.created_at)}</span>
-          </div>
-        `
-        : nothing}
-
-      <div
-        class="message"
-        ?data-highlight="${isHighlighted}"
-      >
-        <div class="avatar-col">
-          ${!grouped
-            ? html`
-              <div class="avatar">
-                ${message.sender?.name
-                  ? this._getInitials(message.sender.name)
-                  : "?"}
+      ${
+        showDaySeparator
+          ? html`
+              <div class="day-sep">
+                <span>${formatDateSeparator(message.created_at)}</span>
               </div>
             `
-            : html`
-              <div class="grouped-time">
-                ${formatMessageTime(message.created_at)}
-              </div>
-            `}
+          : nothing
+      }
+
+      <div class="message" ?data-highlight="${isHighlighted}">
+        <div class="avatar-col">
+          ${
+            !grouped
+              ? html`
+                  <div class="avatar">
+                    ${
+                      message.sender?.name
+                        ? this._getInitials(message.sender.name)
+                        : "?"
+                    }
+                  </div>
+                `
+              : html`
+                  <div class="grouped-time">
+                    ${formatMessageTime(message.created_at)}
+                  </div>
+                `
+          }
         </div>
 
         <div class="body">
-          ${!grouped
-            ? html`
-              <div class="header-row">
-                <span class="sender">${senderName}</span>
-                <span class="time">${formatMessageTime(
-                  message.created_at,
-                )}</span>
-                ${message.edited_at
-                  ? html`
-                    <span class="edited">(edited)</span>
-                  `
-                  : nothing}
-              </div>
-            `
-            : nothing} ${message.forwarded_message
-            ? html`
-              <div class="forwarded">
-                <span>${message.forwarded_message.sender?.name ||
-                  "Unknown"}</span>
-                <span>${stripHtml(
-                  message.forwarded_message.content || "",
-                )}</span>
-              </div>
-            `
-            : nothing}
+          ${
+            !grouped
+              ? html`
+                  <div class="header-row">
+                    <span class="sender">${senderName}</span>
+                    <span class="time"
+                      >${formatMessageTime(message.created_at)}</span
+                    >
+                    ${
+                      message.edited_at
+                        ? html` <span class="edited">(edited)</span> `
+                        : nothing
+                    }
+                  </div>
+                `
+              : nothing
+          }
+          ${
+            message.forwarded_message
+              ? html`
+                  <div class="forwarded">
+                    <span
+                      >${
+                        message.forwarded_message.sender?.name || "Unknown"
+                      }</span
+                    >
+                    <span
+                      >${stripHtml(
+                        message.forwarded_message.content || "",
+                      )}</span
+                    >
+                  </div>
+                `
+              : nothing
+          }
 
           <div class="content">
             ${unsafeHTML(
@@ -506,39 +523,42 @@ export class PlumeMessageItem extends LitElement {
             )}
           </div>
 
-          ${message.attachments && message.attachments.length > 0
-            ? html`
-              <div class="attachments">
-                ${message.attachments.map(
-                  (a) =>
-                    html`
-                      <span class="attachment-chip">
-                        ${a.content_type?.startsWith("image/") ? "🖼" : "📎"} ${a
-                          .file_name}
-                      </span>
-                    `,
-                )}
-              </div>
-            `
-            : nothing} ${message.reactions && message.reactions.length > 0
-            ? html`
-              <div class="reactions">
-                ${message.reactions.map(
-                  (r: ReactionGroup) =>
-                    html`
-                      <span
-                        class="reaction"
-                        ?data-mine="${r.mine}"
-                        @click="${() => this._onReaction(r.emoji)}"
-                      >
-                        <span>${r.emoji}</span>
-                        <span class="reaction-count">${r.count}</span>
-                      </span>
-                    `,
-                )}
-              </div>
-            `
-            : nothing}
+          ${
+            message.attachments && message.attachments.length > 0
+              ? html`
+                  <div class="attachments">
+                    ${message.attachments.map(
+                      (a) => html`
+                        <span class="attachment-chip">
+                          ${a.content_type?.startsWith("image/") ? "🖼" : "📎"}
+                          ${a.file_name}
+                        </span>
+                      `,
+                    )}
+                  </div>
+                `
+              : nothing
+          }
+          ${
+            message.reactions && message.reactions.length > 0
+              ? html`
+                  <div class="reactions">
+                    ${message.reactions.map(
+                      (r: ReactionGroup) => html`
+                        <span
+                          class="reaction"
+                          ?data-mine="${r.mine}"
+                          @click="${() => this._onReaction(r.emoji)}"
+                        >
+                          <span>${r.emoji}</span>
+                          <span class="reaction-count">${r.count}</span>
+                        </span>
+                      `,
+                    )}
+                  </div>
+                `
+              : nothing
+          }
         </div>
 
         <div class="action-row">
@@ -558,50 +578,57 @@ export class PlumeMessageItem extends LitElement {
           >
             <plume-icon name="reply" size="14"></plume-icon>
           </button>
-          ${isOwn
-            ? html`
-              <button
-                class="action-btn"
-                @click="${this._onEdit}"
-                title="${msg("Edit")}"
-                aria-label=${msg("Edit")}
-              >
-                <plume-icon name="pencil" size="14"></plume-icon>
-              </button>
-            `
-            : nothing}
+          ${
+            isOwn
+              ? html`
+                  <button
+                    class="action-btn"
+                    @click="${this._onEdit}"
+                    title="${msg("Edit")}"
+                    aria-label=${msg("Edit")}
+                  >
+                    <plume-icon name="pencil" size="14"></plume-icon>
+                  </button>
+                `
+              : nothing
+          }
           <button
             class="action-btn"
             @click="${this._onPin}"
             title="${message.pinned ? msg("Unpin") : msg("Pin")}"
             aria-label="${message.pinned ? msg("Unpin") : msg("Pin")}"
           >
-            <plume-icon name="${message.pinned
-              ? "pin-off"
-              : "pin"}" size="14"></plume-icon>
+            <plume-icon
+              name="${message.pinned ? "pin-off" : "pin"}"
+              size="14"
+            ></plume-icon>
           </button>
-          ${isOwn
-            ? html`
-              <button
-                class="action-btn"
-                data-danger
-                @click="${this._onDelete}"
-                title="${msg("Delete")}"
-                aria-label=${msg("Delete")}
-              >
-                <plume-icon name="trash-2" size="14"></plume-icon>
-              </button>
-            `
-            : nothing}
+          ${
+            isOwn
+              ? html`
+                  <button
+                    class="action-btn"
+                    data-danger
+                    @click="${this._onDelete}"
+                    title="${msg("Delete")}"
+                    aria-label=${msg("Delete")}
+                  >
+                    <plume-icon name="trash-2" size="14"></plume-icon>
+                  </button>
+                `
+              : nothing
+          }
         </div>
-        ${this._showPicker
-          ? html`
-            <plume-reaction-picker
-              class="picker"
-              @pick="${this._onPickerPick}"
-            ></plume-reaction-picker>
-          `
-          : nothing}
+        ${
+          this._showPicker
+            ? html`
+                <plume-reaction-picker
+                  class="picker"
+                  @pick="${this._onPickerPick}"
+                ></plume-reaction-picker>
+              `
+            : nothing
+        }
       </div>
     `;
   }

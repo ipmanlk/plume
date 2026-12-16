@@ -35,13 +35,12 @@ export class PlumeVoicePanel extends LitElement {
 
     return html`
       ${participants.map(
-        (p) =>
-          html`
-            <plume-voice-participant
-              .participant="${p}"
-              .isSpeaking="${speaking.has(p.user_id)}"
-            ></plume-voice-participant>
-          `,
+        (p) => html`
+          <plume-voice-participant
+            .participant="${p}"
+            .isSpeaking="${speaking.has(p.user_id)}"
+          ></plume-voice-participant>
+        `,
       )}
     `;
   }

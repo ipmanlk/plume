@@ -2,10 +2,7 @@ import { signal } from "@preact/signals-core";
 import type { VoiceParticipant } from "./types";
 
 export type VoiceConnectionState =
-  | "idle"
-  | "connecting"
-  | "connected"
-  | "error";
+  "idle" | "connecting" | "connected" | "error";
 
 export const voiceParticipants = signal<VoiceParticipant[]>([]);
 export const voiceIsMuted = signal(false);

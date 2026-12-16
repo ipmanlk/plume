@@ -1,12 +1,8 @@
 {
   "$schema": "https://raw.githubusercontent.com/lit/lit/main/packages/localize-tools/config.schema.json",
   "sourceLocale": "en",
-  "targetLocales": [
-    "fr"
-  ],
-  "inputFiles": [
-    "src/**/*.ts"
-  ],
+  "targetLocales": ["fr"],
+  "inputFiles": ["src/**/*.ts"],
   "output": {
     "mode": "runtime",
     "outputDir": "src/i18n/locales",

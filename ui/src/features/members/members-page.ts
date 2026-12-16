@@ -37,10 +37,7 @@ function getROLE_OPTIONS(): { value: string; label: string }[] {
 }
 
 function getROLE_FILTER_OPTIONS(): { value: string; label: string }[] {
-  return [
-    { value: "", label: msg("All roles") },
-    ...getROLE_OPTIONS(),
-  ];
+  return [{ value: "", label: msg("All roles") }, ...getROLE_OPTIONS()];
 }
 
 function getTABS(): { id: string; label: string }[] {
@@ -371,86 +368,98 @@ export class PlumeMembersPage extends LitElement {
   }
 
   async #loadMembers(append = false) {
-    await loadWithMinTime(async () => {
-      if (append) {
-        this._loadingMore = true;
-      } else {
-        this._membersLoading = true;
-        this._membersError = false;
-        this._cursor = undefined;
-      }
-      try {
-        const result = await membersApi.list({
-          cursor: append ? this._cursor : undefined,
-          search: this._search || undefined,
-          role: this._roleFilter || undefined,
-          limit: 50,
-        });
-        const filtered = (result.items ?? []).filter((u) => u.is_active);
+    await loadWithMinTime(
+      async () => {
         if (append) {
-          this._members = [...this._members, ...filtered];
+          this._loadingMore = true;
         } else {
-          this._members = filtered;
+          this._membersLoading = true;
+          this._membersError = false;
+          this._cursor = undefined;
         }
-        this._hasMore = result.has_more ?? false;
-        this._cursor = result.next_cursor || undefined;
-      } catch {
-        this._membersError = true;
-        if (!append) this._members = [];
-        this._hasMore = false;
-      }
-    }, (l) => {
-      if (append) {
-        this._loadingMore = !l;
-      } else {
-        this._membersLoading = l;
-      }
-    }, 200);
+        try {
+          const result = await membersApi.list({
+            cursor: append ? this._cursor : undefined,
+            search: this._search || undefined,
+            role: this._roleFilter || undefined,
+            limit: 50,
+          });
+          const filtered = (result.items ?? []).filter((u) => u.is_active);
+          if (append) {
+            this._members = [...this._members, ...filtered];
+          } else {
+            this._members = filtered;
+          }
+          this._hasMore = result.has_more ?? false;
+          this._cursor = result.next_cursor || undefined;
+        } catch {
+          this._membersError = true;
+          if (!append) this._members = [];
+          this._hasMore = false;
+        }
+      },
+      (l) => {
+        if (append) {
+          this._loadingMore = !l;
+        } else {
+          this._membersLoading = l;
+        }
+      },
+      200,
+    );
   }
 
   async #loadInvites() {
-    await loadWithMinTime(async () => {
-      this._invites = await membersApi.listInvites();
-    }, (l) => {
-      this._invitesLoading = l;
-    }, 200);
+    await loadWithMinTime(
+      async () => {
+        this._invites = await membersApi.listInvites();
+      },
+      (l) => {
+        this._invitesLoading = l;
+      },
+      200,
+    );
   }
 
   async #loadInactive(append = false) {
-    await loadWithMinTime(async () => {
-      if (append) {
-        this._loadingMore = true;
-      } else {
-        this._inactiveLoading = true;
-        this._inactiveError = false;
-        this._cursor = undefined;
-      }
-      try {
-        const result = await membersApi.list({
-          cursor: append ? this._cursor : undefined,
-          include_inactive: true,
-          limit: 50,
-        });
-        const filtered = (result.items ?? []).filter((u) => !u.is_active);
+    await loadWithMinTime(
+      async () => {
         if (append) {
-          this._inactive = [...this._inactive, ...filtered];
+          this._loadingMore = true;
         } else {
-          this._inactive = filtered;
+          this._inactiveLoading = true;
+          this._inactiveError = false;
+          this._cursor = undefined;
         }
-        this._hasMore = result.has_more ?? false;
-        this._cursor = result.next_cursor || undefined;
-      } catch {
-        this._inactiveError = true;
-        if (!append) this._inactive = [];
-        this._hasMore = false;
-      }
-    }, (l) => {
-      if (append) {
-        this._loadingMore = !l;
-      } else {
-        this._inactiveLoading = l;
-      }
-    }, 200);
+        try {
+          const result = await membersApi.list({
+            cursor: append ? this._cursor : undefined,
+            include_inactive: true,
+            limit: 50,
+          });
+          const filtered = (result.items ?? []).filter((u) => !u.is_active);
+          if (append) {
+            this._inactive = [...this._inactive, ...filtered];
+          } else {
+            this._inactive = filtered;
+          }
+          this._hasMore = result.has_more ?? false;
+          this._cursor = result.next_cursor || undefined;
+        } catch {
+          this._inactiveError = true;
+          if (!append) this._inactive = [];
+          this._hasMore = false;
+        }
+      },
+      (l) => {
+        if (append) {
+          this._loadingMore = !l;
+        } else {
+          this._inactiveLoading = l;
+        }
+      },
+      200,
+    );
   }
 
   #onTabChange(e: CustomEvent) {
@@ -542,14 +551,14 @@ export class PlumeMembersPage extends LitElement {
   }
 
   #renderSkeleton(cols: string, rows: number) {
-    return Array.from({ length: rows }).map(() =>
-      html`
+    return Array.from({ length: rows }).map(
+      () => html`
         <div class="skeleton-row" style="grid-template-columns:${cols}">
           <div class="skeleton-cell"></div>
           <div class="skeleton-cell"></div>
           <div class="skeleton-cell"></div>
         </div>
-      `
+      `,
     );
   }
 
@@ -568,80 +577,86 @@ export class PlumeMembersPage extends LitElement {
           </plume-avatar>
           <div class="member-info">
             <div class="member-name">${name}</div>
-            ${email
-              ? html`
-                <div class="member-email">${email}</div>
-              `
-              : nothing}
+            ${
+              email ? html` <div class="member-email">${email}</div> ` : nothing
+            }
           </div>
         </div>
         <div>
-          ${isEditing && this.#canManage()
-            ? html`
-              <plume-select
-                class="role-select"
-                .options="${getROLE_OPTIONS()}"
-                .value="${role}"
-                @change="${(e: CustomEvent) => {
-                  this.#updateRole(user.id!, e.detail as string);
-                }}"
-              ></plume-select>
-            `
-            : html`
-              <plume-role-badge .role="${role}"></plume-role-badge>
-            `}
+          ${
+            isEditing && this.#canManage()
+              ? html`
+                  <plume-select
+                    class="role-select"
+                    .options="${getROLE_OPTIONS()}"
+                    .value="${role}"
+                    @change="${(e: CustomEvent) => {
+                      this.#updateRole(user.id!, e.detail as string);
+                    }}"
+                  ></plume-select>
+                `
+              : html` <plume-role-badge .role="${role}"></plume-role-badge> `
+          }
         </div>
         <div class="actions cols-actions-right">
-          ${this.#canManage()
-            ? html`
-              ${!isEditing
-                ? html`
+          ${
+            this.#canManage()
+              ? html`
+                  ${
+                    !isEditing
+                      ? html`
+                          <button
+                            class="icon-btn"
+                            aria-label="${msg("Change role")}"
+                            title="${msg("Change role")}"
+                            ?disabled="${isBusy}"
+                            @click="${() => {
+                              this._editingRole = user.id!;
+                            }}"
+                          >
+                            <plume-icon name="pencil" size="14"></plume-icon>
+                          </button>
+                        `
+                      : nothing
+                  }
                   <button
                     class="icon-btn"
-                    aria-label="${msg("Change role")}"
-                    title="${msg("Change role")}"
+                    aria-label="${msg("Manage projects")}"
+                    title="${msg("Manage projects")}"
                     ?disabled="${isBusy}"
                     @click="${() => {
-                      this._editingRole = user.id!;
+                      this._projectsTarget = { id: user.id!, name };
                     }}"
                   >
-                    <plume-icon name="pencil" size="14"></plume-icon>
+                    <plume-icon name="folder" size="14"></plume-icon>
+                  </button>
+                  <button
+                    class="icon-btn destructive"
+                    aria-label="${
+                      user.is_active ? msg("Deactivate") : msg("Reactivate")
+                    }"
+                    title="${
+                      user.is_active ? msg("Deactivate") : msg("Reactivate")
+                    }"
+                    ?disabled="${isBusy}"
+                    @click="${() =>
+                      this.#confirmToggleActive(
+                        user.id!,
+                        !user.is_active,
+                        name,
+                      )}"
+                  >
+                    ${
+                      user.is_active
+                        ? html` <plume-icon name="x" size="14"></plume-icon> `
+                        : html`
+                            <plume-icon name="reply" size="14"></plume-icon>
+                          `
+                    }
                   </button>
                 `
-                : nothing}
-              <button
-                class="icon-btn"
-                aria-label="${msg("Manage projects")}"
-                title="${msg("Manage projects")}"
-                ?disabled="${isBusy}"
-                @click="${() => {
-                  this._projectsTarget = { id: user.id!, name };
-                }}"
-              >
-                <plume-icon name="folder" size="14"></plume-icon>
-              </button>
-              <button
-                class="icon-btn destructive"
-                aria-label="${user.is_active
-                  ? msg("Deactivate")
-                  : msg("Reactivate")}"
-                title="${user.is_active
-                  ? msg("Deactivate")
-                  : msg("Reactivate")}"
-                ?disabled="${isBusy}"
-                @click="${() =>
-                  this.#confirmToggleActive(user.id!, !user.is_active, name)}"
-              >
-                ${user.is_active
-                  ? html`
-                    <plume-icon name="x" size="14"></plume-icon>
-                  `
-                  : html`
-                    <plume-icon name="reply" size="14"></plume-icon>
-                  `}
-              </button>
-            `
-            : nothing}
+              : nothing
+          }
         </div>
       </div>
     `;
@@ -654,11 +669,11 @@ export class PlumeMembersPage extends LitElement {
       <div class="table-row cols-invite">
         <div class="invite-role-cell">
           <plume-role-badge .role="${invite.role}"></plume-role-badge>
-          ${invite.email
-            ? html`
-              <span class="invite-email">&rarr; ${invite.email}</span>
-            `
-            : nothing}
+          ${
+            invite.email
+              ? html` <span class="invite-email">&rarr; ${invite.email}</span> `
+              : nothing
+          }
         </div>
         <span class="text-xs-muted">${invite.use_count}</span>
         <span
@@ -711,15 +726,17 @@ export class PlumeMembersPage extends LitElement {
             this._roleFilter = e.detail as string;
           }}"
         ></plume-select>
-        ${this._membersLoading
-          ? html`
-            <plume-skeleton
-              variant="text"
-              count="5"
-              height="2.5rem"
-            ></plume-skeleton>
-          `
-          : nothing}
+        ${
+          this._membersLoading
+            ? html`
+                <plume-skeleton
+                  variant="text"
+                  count="5"
+                  height="2.5rem"
+                ></plume-skeleton>
+              `
+            : nothing
+        }
       </div>
 
       <div class="table">
@@ -729,48 +746,60 @@ export class PlumeMembersPage extends LitElement {
           <span class="cols-actions-right">${msg("Actions")}</span>
         </div>
         <div class="table-body">
-          ${this._membersLoading && this._members.length === 0
-            ? this.#renderSkeleton("1fr 6rem 9rem", 5)
-            : this._membersError && this._members.length === 0
-            ? html`
-              <div class="empty">
-                <plume-icon
-                  class="empty-icon"
-                  name="alert-circle"
-                  size="32"
-                ></plume-icon>
-                <span class="empty-text">${msg(
-                  "Unable to load members.",
-                )}</span>
-              </div>
-            `
-            : this._members.length === 0
-            ? html`
-              <div class="empty">
-                <plume-icon class="empty-icon" name="users" size="32"></plume-icon>
-                <span class="empty-text">
-                  ${this._search || this._roleFilter
-                    ? msg("No members match your filters.")
-                    : msg("No active members.")}
-                </span>
-              </div>
-            `
-            : this._members.map((u) => this.#renderMemberRow(u))}
+          ${
+            this._membersLoading && this._members.length === 0
+              ? this.#renderSkeleton("1fr 6rem 9rem", 5)
+              : this._membersError && this._members.length === 0
+                ? html`
+                    <div class="empty">
+                      <plume-icon
+                        class="empty-icon"
+                        name="alert-circle"
+                        size="32"
+                      ></plume-icon>
+                      <span class="empty-text"
+                        >${msg("Unable to load members.")}</span
+                      >
+                    </div>
+                  `
+                : this._members.length === 0
+                  ? html`
+                      <div class="empty">
+                        <plume-icon
+                          class="empty-icon"
+                          name="users"
+                          size="32"
+                        ></plume-icon>
+                        <span class="empty-text">
+                          ${
+                            this._search || this._roleFilter
+                              ? msg("No members match your filters.")
+                              : msg("No active members.")
+                          }
+                        </span>
+                      </div>
+                    `
+                  : this._members.map((u) => this.#renderMemberRow(u))
+          }
         </div>
-        ${this._hasMore
-          ? html`
-            <div style="display:flex;justify-content:center;padding:var(--space-3)">
-              <plume-button
-                variant="ghost"
-                size="sm"
-                ?disabled="${this._loadingMore || this._membersLoading}"
-                @click="${() => this.#loadMembers(true)}"
-              >
-                ${this._loadingMore ? msg("Loading...") : msg("Load more")}
-              </plume-button>
-            </div>
-          `
-          : nothing}
+        ${
+          this._hasMore
+            ? html`
+                <div
+                  style="display:flex;justify-content:center;padding:var(--space-3)"
+                >
+                  <plume-button
+                    variant="ghost"
+                    size="sm"
+                    ?disabled="${this._loadingMore || this._membersLoading}"
+                    @click="${() => this.#loadMembers(true)}"
+                  >
+                    ${this._loadingMore ? msg("Loading...") : msg("Load more")}
+                  </plume-button>
+                </div>
+              `
+            : nothing
+        }
       </div>
     `;
   }
@@ -785,26 +814,34 @@ export class PlumeMembersPage extends LitElement {
           <span class="cols-actions-right">${msg("Actions")}</span>
         </div>
         <div class="table-body">
-          ${this._invitesLoading && this._invites.length === 0
-            ? this.#renderSkeleton("1fr 4rem 7rem 6rem", 3)
-            : this._invites.length === 0
-            ? html`
-              <div class="empty">
-                <plume-icon class="empty-icon" name="mail" size="32"></plume-icon>
-                <span class="empty-text">${msg("No pending invites.")}</span>
-                <plume-button
-                  variant="ghost"
-                  size="sm"
-                  type="button"
-                  @click="${() => {
-                    inviteDialogOpen.value = true;
-                  }}"
-                >
-                  Create invite
-                </plume-button>
-              </div>
-            `
-            : this._invites.map((inv) => this.#renderInviteRow(inv))}
+          ${
+            this._invitesLoading && this._invites.length === 0
+              ? this.#renderSkeleton("1fr 4rem 7rem 6rem", 3)
+              : this._invites.length === 0
+                ? html`
+                    <div class="empty">
+                      <plume-icon
+                        class="empty-icon"
+                        name="mail"
+                        size="32"
+                      ></plume-icon>
+                      <span class="empty-text"
+                        >${msg("No pending invites.")}</span
+                      >
+                      <plume-button
+                        variant="ghost"
+                        size="sm"
+                        type="button"
+                        @click="${() => {
+                          inviteDialogOpen.value = true;
+                        }}"
+                      >
+                        Create invite
+                      </plume-button>
+                    </div>
+                  `
+                : this._invites.map((inv) => this.#renderInviteRow(inv))
+          }
         </div>
       </div>
     `;
@@ -819,46 +856,56 @@ export class PlumeMembersPage extends LitElement {
           <span class="cols-actions-right">${msg("Actions")}</span>
         </div>
         <div class="table-body">
-          ${this._inactiveLoading && this._inactive.length === 0
-            ? this.#renderSkeleton("1fr 6rem 9rem", 3)
-            : this._inactiveError && this._inactive.length === 0
-            ? html`
-              <div class="empty">
-                <plume-icon
-                  class="empty-icon"
-                  name="alert-circle"
-                  size="32"
-                ></plume-icon>
-                <span class="empty-text">${msg(
-                  "Unable to load members.",
-                )}</span>
-              </div>
-            `
-            : this._inactive.length === 0
-            ? html`
-              <div class="empty">
-                <plume-icon class="empty-icon" name="circle-check" size="32"></plume-icon>
-                <span class="empty-text">${msg(
-                  "No deactivated members.",
-                )}</span>
-              </div>
-            `
-            : this._inactive.map((u) => this.#renderMemberRow(u))}
+          ${
+            this._inactiveLoading && this._inactive.length === 0
+              ? this.#renderSkeleton("1fr 6rem 9rem", 3)
+              : this._inactiveError && this._inactive.length === 0
+                ? html`
+                    <div class="empty">
+                      <plume-icon
+                        class="empty-icon"
+                        name="alert-circle"
+                        size="32"
+                      ></plume-icon>
+                      <span class="empty-text"
+                        >${msg("Unable to load members.")}</span
+                      >
+                    </div>
+                  `
+                : this._inactive.length === 0
+                  ? html`
+                      <div class="empty">
+                        <plume-icon
+                          class="empty-icon"
+                          name="circle-check"
+                          size="32"
+                        ></plume-icon>
+                        <span class="empty-text"
+                          >${msg("No deactivated members.")}</span
+                        >
+                      </div>
+                    `
+                  : this._inactive.map((u) => this.#renderMemberRow(u))
+          }
         </div>
-        ${this._hasMore
-          ? html`
-            <div style="display:flex;justify-content:center;padding:var(--space-3)">
-              <plume-button
-                variant="ghost"
-                size="sm"
-                ?disabled="${this._loadingMore || this._inactiveLoading}"
-                @click="${() => this.#loadInactive(true)}"
-              >
-                ${this._loadingMore ? msg("Loading...") : msg("Load more")}
-              </plume-button>
-            </div>
-          `
-          : nothing}
+        ${
+          this._hasMore
+            ? html`
+                <div
+                  style="display:flex;justify-content:center;padding:var(--space-3)"
+                >
+                  <plume-button
+                    variant="ghost"
+                    size="sm"
+                    ?disabled="${this._loadingMore || this._inactiveLoading}"
+                    @click="${() => this.#loadInactive(true)}"
+                  >
+                    ${this._loadingMore ? msg("Loading...") : msg("Load more")}
+                  </plume-button>
+                </div>
+              `
+            : nothing
+        }
       </div>
     `;
   }
@@ -875,15 +922,20 @@ export class PlumeMembersPage extends LitElement {
                 <h1 class="header-title">Members</h1>
                 <p class="header-sub">Manage workspace members and invites</p>
               </div>
-              ${canInvite
-                ? html`
-                  <plume-button size="sm" @click="${() => {
-                    inviteDialogOpen.value = true;
-                  }}">
-                    Invite member
-                  </plume-button>
-                `
-                : nothing}
+              ${
+                canInvite
+                  ? html`
+                      <plume-button
+                        size="sm"
+                        @click="${() => {
+                          inviteDialogOpen.value = true;
+                        }}"
+                      >
+                        Invite member
+                      </plume-button>
+                    `
+                  : nothing
+              }
             </div>
           </div>
 
@@ -899,13 +951,18 @@ export class PlumeMembersPage extends LitElement {
             ${keyed(
               this._tab,
               html`
-                <div class="tab-content" role="tabpanel" aria-labelledby="tab-${this
-                  ._tab}">
-                  ${this._tab === "active"
-                    ? this.#renderActiveTab()
-                    : this._tab === "invites"
-                    ? this.#renderInvitesTab()
-                    : this.#renderInactiveTab()}
+                <div
+                  class="tab-content"
+                  role="tabpanel"
+                  aria-labelledby="tab-${this._tab}"
+                >
+                  ${
+                    this._tab === "active"
+                      ? this.#renderActiveTab()
+                      : this._tab === "invites"
+                        ? this.#renderInvitesTab()
+                        : this.#renderInactiveTab()
+                  }
                 </div>
               `,
             )}
@@ -915,66 +972,81 @@ export class PlumeMembersPage extends LitElement {
 
       <plume-invite-dialog></plume-invite-dialog>
 
-      ${this._projectsTarget
-        ? html`
-          <plume-member-projects-dialog
-            .open="${true}"
-            .userId="${this._projectsTarget.id}"
-            .userName="${this._projectsTarget.name}"
-            @close="${() => {
-              this._projectsTarget = null;
-            }}"
-          ></plume-member-projects-dialog>
-        `
-        : nothing} ${this._confirmAction
-        ? html`
-          <plume-dialog
-            style="--dialog-w:24rem"
-            .open="${true}"
-            heading="${this._confirmAction.type === "deactivate"
-              ? msg("Deactivate user")
-              : this._confirmAction.type === "reactivate"
-              ? msg("Reactivate user")
-              : msg("Revoke invite")}"
-            @close="${this.#cancelConfirm}"
-          >
-            <p style="font-size:var(--text-sm);margin:0">
-              ${this._confirmAction.type === "deactivate"
-                ? html`
-                  Are you sure you want to deactivate <strong>${this
-                    ._confirmAction.label}</strong>? They will lose
-                  access to the workspace.
-                `
-                : this._confirmAction.type === "reactivate"
-                ? html`
-                  Are you sure you want to reactivate <strong>${this
-                    ._confirmAction.label}</strong>?
-                `
-                : html`
-                  Are you sure you want to revoke this <strong>${this
-                    ._confirmAction.label}</strong> invite?
-                `}
-            </p>
-            <div
-              slot="footer"
-              style="display:flex;justify-content:flex-end;gap:var(--space-2);width:100%"
-            >
-              <plume-button variant="ghost" type="button" @click="${this
-                .#cancelConfirm}">
-                ${msg("Cancel")}
-              </plume-button>
-              <plume-button
-                variant="destructive"
-                @click="${this.#executeConfirmedAction}"
+      ${
+        this._projectsTarget
+          ? html`
+              <plume-member-projects-dialog
+                .open="${true}"
+                .userId="${this._projectsTarget.id}"
+                .userName="${this._projectsTarget.name}"
+                @close="${() => {
+                  this._projectsTarget = null;
+                }}"
+              ></plume-member-projects-dialog>
+            `
+          : nothing
+      }
+      ${
+        this._confirmAction
+          ? html`
+              <plume-dialog
+                style="--dialog-w:24rem"
+                .open="${true}"
+                heading="${
+                  this._confirmAction.type === "deactivate"
+                    ? msg("Deactivate user")
+                    : this._confirmAction.type === "reactivate"
+                      ? msg("Reactivate user")
+                      : msg("Revoke invite")
+                }"
+                @close="${this.#cancelConfirm}"
               >
-                ${this._confirmAction.type === "reactivate"
-                  ? msg("Reactivate")
-                  : msg("Deactivate")}
-              </plume-button>
-            </div>
-          </plume-dialog>
-        `
-        : nothing}
+                <p style="font-size:var(--text-sm);margin:0">
+                  ${
+                    this._confirmAction.type === "deactivate"
+                      ? html`
+                          Are you sure you want to deactivate
+                          <strong>${this._confirmAction.label}</strong>? They
+                          will lose access to the workspace.
+                        `
+                      : this._confirmAction.type === "reactivate"
+                        ? html`
+                            Are you sure you want to reactivate
+                            <strong>${this._confirmAction.label}</strong>?
+                          `
+                        : html`
+                            Are you sure you want to revoke this
+                            <strong>${this._confirmAction.label}</strong>
+                            invite?
+                          `
+                  }
+                </p>
+                <div
+                  slot="footer"
+                  style="display:flex;justify-content:flex-end;gap:var(--space-2);width:100%"
+                >
+                  <plume-button
+                    variant="ghost"
+                    type="button"
+                    @click="${this.#cancelConfirm}"
+                  >
+                    ${msg("Cancel")}
+                  </plume-button>
+                  <plume-button
+                    variant="destructive"
+                    @click="${this.#executeConfirmedAction}"
+                  >
+                    ${
+                      this._confirmAction.type === "reactivate"
+                        ? msg("Reactivate")
+                        : msg("Deactivate")
+                    }
+                  </plume-button>
+                </div>
+              </plume-dialog>
+            `
+          : nothing
+      }
     `;
   }
 }

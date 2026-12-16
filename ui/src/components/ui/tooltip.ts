@@ -95,11 +95,11 @@ export class PlumeTooltip extends LitElement {
   protected render() {
     return html`
       <slot></slot>
-      ${!this.hidden
-        ? html`
-          <div class="tip" data-side="${this.side}">${this.text}</div>
-        `
-        : ""}
+      ${
+        !this.hidden
+          ? html` <div class="tip" data-side="${this.side}">${this.text}</div> `
+          : ""
+      }
     `;
   }
 }

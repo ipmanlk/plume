@@ -73,22 +73,30 @@ export async function fetchPinnedViews(): Promise<void> {
 }
 
 export async function fetchProjectViews(projectId: string): Promise<View[]> {
-  return sdkCall("fetchProjectViews failed:", async () => {
-    const { data } = await getProjectsByIdViews({
-      path: { id: projectId },
-      throwOnError: true,
-    });
-    const items = (data as DtoViewResponse[]) ?? [];
-    return items.map(unwrapView);
-  }, []);
+  return sdkCall(
+    "fetchProjectViews failed:",
+    async () => {
+      const { data } = await getProjectsByIdViews({
+        path: { id: projectId },
+        throwOnError: true,
+      });
+      const items = (data as DtoViewResponse[]) ?? [];
+      return items.map(unwrapView);
+    },
+    [],
+  );
 }
 
 export async function fetchView(id: string): Promise<View | null> {
-  return sdkCall("fetchView failed:", async () => {
-    const { data } = await getViewsById({ path: { id }, throwOnError: true });
-    if (!data) return null;
-    return unwrapView(data as DtoViewResponse);
-  }, null);
+  return sdkCall(
+    "fetchView failed:",
+    async () => {
+      const { data } = await getViewsById({ path: { id }, throwOnError: true });
+      if (!data) return null;
+      return unwrapView(data as DtoViewResponse);
+    },
+    null,
+  );
 }
 
 export async function pinView(id: string): Promise<void> {

@@ -275,7 +275,11 @@ export class PlumeUserSettingsPage extends LitElement {
         display: inline-block;
         padding: 0 var(--space-1-5);
         border-radius: var(--radius-full);
-        background: color-mix(in oklch, var(--muted-foreground) 16%, transparent);
+        background: color-mix(
+          in oklch,
+          var(--muted-foreground) 16%,
+          transparent
+        );
         color: var(--muted-foreground);
         font-size: var(--text-2xs, 0.6875rem);
         font-weight: 500;
@@ -560,9 +564,8 @@ export class PlumeUserSettingsPage extends LitElement {
       await logout();
       navigate("/login");
     } catch (err) {
-      this._passwordError = err instanceof Error
-        ? err.message
-        : msg("Failed to change password");
+      this._passwordError =
+        err instanceof Error ? err.message : msg("Failed to change password");
     } finally {
       this._passwordSaving = false;
     }
@@ -611,7 +614,7 @@ export class PlumeUserSettingsPage extends LitElement {
   async #toggleNotifType(type: string, enabled: boolean): Promise<void> {
     // Optimistic update
     this._notifPrefs = this._notifPrefs.map((p) =>
-      p.type === type ? { ...p, enabled } : p
+      p.type === type ? { ...p, enabled } : p,
     );
     this.requestUpdate();
     try {
@@ -623,7 +626,7 @@ export class PlumeUserSettingsPage extends LitElement {
     } catch {
       // Revert on failure
       this._notifPrefs = this._notifPrefs.map((p) =>
-        p.type === type ? { ...p, enabled: !enabled } : p
+        p.type === type ? { ...p, enabled: !enabled } : p,
       );
       this.requestUpdate();
       showToast(msg("Failed to update notification preference"), {
@@ -748,14 +751,16 @@ export class PlumeUserSettingsPage extends LitElement {
                 <div class="field-row">
                   <div class="field-label">
                     <span class="label">${msg("Avatar")}</span>
-                    <span class="description">${msg(
-                      "Shown across all workspaces",
-                    )}</span>
+                    <span class="description"
+                      >${msg("Shown across all workspaces")}</span
+                    >
                   </div>
                   <div class="field-control field-control-row-lg">
-                    <plume-avatar size="lg"
-                      src="${auth.value.user?.avatar_url ?? ""}">${this
-                        .#initials()}</plume-avatar>
+                    <plume-avatar
+                      size="lg"
+                      src="${auth.value.user?.avatar_url ?? ""}"
+                      >${this.#initials()}</plume-avatar
+                    >
                     <label class="avatar-upload">
                       <input
                         type="file"
@@ -763,11 +768,12 @@ export class PlumeUserSettingsPage extends LitElement {
                         ?disabled="${this._avatarUploading}"
                         @change="${(e: Event) => this.#onAvatarChange(e)}"
                       />
-                      ${this._avatarUploading
-                        ? html`<plume-spinner></plume-spinner><span>${
-                          msg("Uploading…")
-                        }</span>`
-                        : msg("Upload")}
+                      ${
+                        this._avatarUploading
+                          ? html`<plume-spinner></plume-spinner
+                              ><span>${msg("Uploading…")}</span>`
+                          : msg("Upload")
+                      }
                     </label>
                   </div>
                 </div>
@@ -775,25 +781,29 @@ export class PlumeUserSettingsPage extends LitElement {
                 <div class="field-row">
                   <div class="field-label">
                     <span class="label">${msg("Display name")}</span>
-                    <span class="description">${msg(
-                      "Synced across all your workspaces",
-                    )}</span>
+                    <span class="description"
+                      >${msg("Synced across all your workspaces")}</span
+                    >
                   </div>
                   <div class="field-control field-control-row">
                     <plume-input
                       .value="${this._profileName}"
-                      @input="${(
-                        e: Event,
-                      ) => (this._profileName =
-                        (e.target as HTMLInputElement).value)}"
+                      @input="${(e: Event) =>
+                        (this._profileName = (
+                          e.target as HTMLInputElement
+                        ).value)}"
                     ></plume-input>
                     <plume-button
-                      ?disabled="${this._profileSaving ||
-                        !this._profileName.trim()}"
+                      ?disabled="${
+                        this._profileSaving || !this._profileName.trim()
+                      }"
                       @click="${() => this.#saveProfile()}"
-                    >${this._profileSaving
-                      ? html`<plume-spinner></plume-spinner>`
-                      : msg("Save")}</plume-button>
+                      >${
+                        this._profileSaving
+                          ? html`<plume-spinner></plume-spinner>`
+                          : msg("Save")
+                      }</plume-button
+                    >
                   </div>
                 </div>
               </div>
@@ -812,46 +822,55 @@ export class PlumeUserSettingsPage extends LitElement {
                     <plume-input
                       type="password"
                       .value="${this._currentPassword}"
-                      @input="${(
-                        e: Event,
-                      ) => (this._currentPassword =
-                        (e.target as HTMLInputElement).value)}"
+                      @input="${(e: Event) =>
+                        (this._currentPassword = (
+                          e.target as HTMLInputElement
+                        ).value)}"
                     ></plume-input>
                   </plume-field>
                   <plume-field label=${msg("New password")}>
                     <plume-input
                       type="password"
                       .value="${this._newPassword}"
-                      @input="${(
-                        e: Event,
-                      ) => (this._newPassword =
-                        (e.target as HTMLInputElement).value)}"
+                      @input="${(e: Event) =>
+                        (this._newPassword = (
+                          e.target as HTMLInputElement
+                        ).value)}"
                     ></plume-input>
                   </plume-field>
                   <plume-field label=${msg("Confirm new password")}>
                     <plume-input
                       type="password"
                       .value="${this._confirmPassword}"
-                      @input="${(
-                        e: Event,
-                      ) => (this._confirmPassword =
-                        (e.target as HTMLInputElement).value)}"
+                      @input="${(e: Event) =>
+                        (this._confirmPassword = (
+                          e.target as HTMLInputElement
+                        ).value)}"
                     ></plume-input>
                   </plume-field>
-                  ${this._passwordError
-                    ? html`<div class="form-error">${this._passwordError}</div>`
-                    : null}
+                  ${
+                    this._passwordError
+                      ? html`<div class="form-error">
+                          ${this._passwordError}
+                        </div>`
+                      : null
+                  }
                   <div>
                     <plume-button
-                      ?disabled="${this._passwordSaving ||
-                        !this._currentPassword || !this._newPassword ||
-                        !this._confirmPassword}"
+                      ?disabled="${
+                        this._passwordSaving ||
+                        !this._currentPassword ||
+                        !this._newPassword ||
+                        !this._confirmPassword
+                      }"
                       @click="${() => this.#changePassword()}"
-                    >${this._passwordSaving
-                      ? html`<plume-spinner></plume-spinner><span>${
-                        msg("Saving…")
-                      }</span>`
-                      : msg("Change password")}</plume-button>
+                      >${
+                        this._passwordSaving
+                          ? html`<plume-spinner></plume-spinner
+                              ><span>${msg("Saving…")}</span>`
+                          : msg("Change password")
+                      }</plume-button
+                    >
                   </div>
                 </div>
               </div>
@@ -865,82 +884,104 @@ export class PlumeUserSettingsPage extends LitElement {
                   <p>${msg("Devices currently signed in to your account")}</p>
                 </div>
 
-                ${this._sessionsLoading
-                  ? html`
-                    <div class="sessions-loading">
-                      <plume-spinner></plume-spinner> ${msg(
-                        "Loading sessions…",
-                      )}
-                    </div>
-                  `
-                  : this._sessions.length === 0
-                  ? html`
-                    <div class="sessions-empty">${msg(
-                      "No active sessions.",
-                    )}</div>
-                  `
-                  : html`
-                    <div class="session-list">
-                      ${this._sessions.map(
-                        (s) =>
-                          html`
-                            <div class="session-row">
-                              <div class="session-icon">
-                                <plume-icon
-                                  name="${sessionDeviceIcon(s.user_agent)}"
-                                  size="18"
-                                ></plume-icon>
-                              </div>
-                              <div class="session-info">
-                                <div class="session-title">
-                                  ${summarizeUserAgent(s.user_agent)}
-                                  ${s.is_current
-                                    ? html`
-                                      <span class="session-current-badge">${msg(
-                                        "This device",
-                                      )}</span>
-                                    `
-                                    : null}
-                                  ${s.revoked_at
-                                    ? html`
-                                      <span class="session-revoked-badge">${msg(
-                                        "Revoked",
-                                      )}</span>
-                                    `
-                                    : null}
+                ${
+                  this._sessionsLoading
+                    ? html`
+                        <div class="sessions-loading">
+                          <plume-spinner></plume-spinner> ${msg(
+                            "Loading sessions…",
+                          )}
+                        </div>
+                      `
+                    : this._sessions.length === 0
+                      ? html`
+                          <div class="sessions-empty">
+                            ${msg("No active sessions.")}
+                          </div>
+                        `
+                      : html`
+                          <div class="session-list">
+                            ${this._sessions.map(
+                              (s) => html`
+                                <div class="session-row">
+                                  <div class="session-icon">
+                                    <plume-icon
+                                      name="${sessionDeviceIcon(s.user_agent)}"
+                                      size="18"
+                                    ></plume-icon>
+                                  </div>
+                                  <div class="session-info">
+                                    <div class="session-title">
+                                      ${summarizeUserAgent(s.user_agent)}
+                                      ${
+                                        s.is_current
+                                          ? html`
+                                              <span
+                                                class="session-current-badge"
+                                                >${msg("This device")}</span
+                                              >
+                                            `
+                                          : null
+                                      }
+                                      ${
+                                        s.revoked_at
+                                          ? html`
+                                              <span
+                                                class="session-revoked-badge"
+                                                >${msg("Revoked")}</span
+                                              >
+                                            `
+                                          : null
+                                      }
+                                    </div>
+                                    <div class="session-meta">
+                                      ${
+                                        s.ip_address
+                                          ? html`<span>${s.ip_address}</span>`
+                                          : null
+                                      }
+                                      ${
+                                        s.ip_address && s.created_at
+                                          ? html`<span aria-hidden="true"
+                                              >·</span
+                                            >`
+                                          : null
+                                      }
+                                      ${
+                                        s.created_at
+                                          ? html`<span
+                                              >${timeAgoShort(
+                                                s.created_at,
+                                              )}</span
+                                            >`
+                                          : null
+                                      }
+                                    </div>
+                                  </div>
+                                  ${
+                                    !s.is_current && !s.revoked_at
+                                      ? html`
+                                          <plume-button
+                                            variant="ghost"
+                                            ?disabled="${this._revokingId === s.id}"
+                                            @click="${() =>
+                                              this.#revokeSession(s.id ?? "")}"
+                                          >
+                                            ${
+                                              this._revokingId === s.id
+                                                ? html`<plume-spinner></plume-spinner>`
+                                                : msg("Revoke")
+                                            }
+                                          </plume-button>
+                                        `
+                                      : null
+                                  }
                                 </div>
-                                <div class="session-meta">
-                                  ${s.ip_address
-                                    ? html`<span>${s.ip_address}</span>`
-                                    : null}
-                                  ${s.ip_address && s.created_at
-                                    ? html`<span aria-hidden="true">·</span>`
-                                    : null}
-                                  ${s.created_at
-                                    ? html`<span>${
-                                      timeAgoShort(s.created_at)
-                                    }</span>`
-                                    : null}
-                                </div>
-                              </div>
-                              ${!s.is_current && !s.revoked_at
-                                ? html`
-                                  <plume-button
-                                    variant="ghost"
-                                    ?disabled="${this._revokingId === s.id}"
-                                    @click="${() =>
-                                      this.#revokeSession(s.id ?? "")}">
-                                    ${this._revokingId === s.id
-                                      ? html`<plume-spinner></plume-spinner>`
-                                      : msg("Revoke")}
-                                  </plume-button>
-                                `
-                                : null}
-                            </div>
-                          `,
-                      )}
-                    </div>
-                  `}
+                              `,
+                            )}
+                          </div>
+                        `
+                }
               </div>
 
               <hr class="theme-section-divider" />
@@ -949,38 +990,38 @@ export class PlumeUserSettingsPage extends LitElement {
               <div class="section">
                 <div class="section-header">
                   <h2>${msg("Theme")}</h2>
-                  <p>${msg(
-                    "Choose your preferred color scheme and palette",
-                  )}</p>
+                  <p>
+                    ${msg("Choose your preferred color scheme and palette")}
+                  </p>
                 </div>
 
                 <div class="theme-grid">
                   ${THEME_PRESETS.map(
-                    (preset) =>
-                      html`
-                        <div
-                          class="theme-card${currentPreset.value === preset.id
-                            ? " selected"
-                            : ""}"
-                          @click="${() => this.#selectTheme(preset.id)}"
-                        >
-                          <div class="theme-card-preview">
-                            <span
-                              class="bar"
-                              style="background:${preset.colorHex}"
-                            ></span>
-                            <span
-                              class="bar"
-                              style="background:${preset.mode === "dark"
+                    (preset) => html`
+                      <div
+                        class="theme-card${
+                          currentPreset.value === preset.id ? " selected" : ""
+                        }"
+                        @click="${() => this.#selectTheme(preset.id)}"
+                      >
+                        <div class="theme-card-preview">
+                          <span
+                            class="bar"
+                            style="background:${preset.colorHex}"
+                          ></span>
+                          <span
+                            class="bar"
+                            style="background:${
+                              preset.mode === "dark"
                                 ? "oklch(0.21 0.006 285.885)"
-                                : "oklch(0.985 0 0)"}"
-                            ></span>
-                          </div>
-                          <div class="theme-card-name">${preset.label}</div>
-                          <div class="theme-card-desc">${preset
-                            .description}</div>
+                                : "oklch(0.985 0 0)"
+                            }"
+                          ></span>
                         </div>
-                      `,
+                        <div class="theme-card-name">${preset.label}</div>
+                        <div class="theme-card-desc">${preset.description}</div>
+                      </div>
+                    `,
                   )}
                 </div>
               </div>
@@ -1004,9 +1045,9 @@ export class PlumeUserSettingsPage extends LitElement {
                 <div class="field-row">
                   <div class="field-label">
                     <span class="label">${msg("Language")}</span>
-                    <span class="description">${msg(
-                      "Select your preferred language",
-                    )}</span>
+                    <span class="description"
+                      >${msg("Select your preferred language")}</span
+                    >
                   </div>
                   <div class="field-control">
                     <plume-select
@@ -1023,9 +1064,11 @@ export class PlumeUserSettingsPage extends LitElement {
                 <div class="field-row">
                   <div class="field-label">
                     <span class="label">${msg("Timezone")}</span>
-                    <span class="description">${msg(
-                      "Used for due dates and activity timestamps",
-                    )}</span>
+                    <span class="description"
+                      >${msg(
+                        "Used for due dates and activity timestamps",
+                      )}</span
+                    >
                   </div>
                   <div class="field-control">
                     <plume-select
@@ -1053,9 +1096,11 @@ export class PlumeUserSettingsPage extends LitElement {
                 <div class="field-row">
                   <div class="field-label">
                     <span class="label">${msg("Email notifications")}</span>
-                    <span class="description">${msg(
-                      "Receive email for mentions and assignments",
-                    )}</span>
+                    <span class="description"
+                      >${msg(
+                        "Receive email for mentions and assignments",
+                      )}</span
+                    >
                   </div>
                   <div class="field-control">
                     <plume-switch
@@ -1072,9 +1117,11 @@ export class PlumeUserSettingsPage extends LitElement {
                 <div class="field-row">
                   <div class="field-label">
                     <span class="label">${msg("Desktop notifications")}</span>
-                    <span class="description">${msg(
-                      "Show browser notifications for new messages",
-                    )}</span>
+                    <span class="description"
+                      >${msg(
+                        "Show browser notifications for new messages",
+                      )}</span
+                    >
                   </div>
                   <div class="field-control">
                     <plume-switch
@@ -1091,9 +1138,9 @@ export class PlumeUserSettingsPage extends LitElement {
                 <div class="field-row">
                   <div class="field-label">
                     <span class="label">${msg("Notification sounds")}</span>
-                    <span class="description">${msg(
-                      "Play a sound when receiving notifications",
-                    )}</span>
+                    <span class="description"
+                      >${msg("Play a sound when receiving notifications")}</span
+                    >
                   </div>
                   <div class="field-control">
                     <plume-switch
@@ -1115,36 +1162,37 @@ export class PlumeUserSettingsPage extends LitElement {
                   <p>${msg("Choose which events trigger notifications")}</p>
                 </div>
 
-                ${this._notifPrefsLoading
-                  ? html`
-                    <div class="sessions-loading">
-                      <plume-spinner></plume-spinner> ${msg(
-                        "Loading preferences…",
-                      )}
-                    </div>
-                  `
-                  : this._notifPrefs.map(
-                    (pref) =>
-                      html`
-                        <div class="field-row">
-                          <div class="field-label">
-                            <span class="label">${getNotificationLabel(
-                              pref.type ?? "",
-                            )}</span>
-                          </div>
-                          <div class="field-control">
-                            <plume-switch
-                              .checked="${pref.enabled}"
-                              @change="${(e: CustomEvent) =>
-                                this.#toggleNotifType(
-                                  pref.type ?? "",
-                                  (e.detail as { checked: boolean }).checked,
-                                )}"
-                            ></plume-switch>
-                          </div>
+                ${
+                  this._notifPrefsLoading
+                    ? html`
+                        <div class="sessions-loading">
+                          <plume-spinner></plume-spinner> ${msg(
+                            "Loading preferences…",
+                          )}
                         </div>
-                      `,
-                  )}
+                      `
+                    : this._notifPrefs.map(
+                        (pref) => html`
+                          <div class="field-row">
+                            <div class="field-label">
+                              <span class="label"
+                                >${getNotificationLabel(pref.type ?? "")}</span
+                              >
+                            </div>
+                            <div class="field-control">
+                              <plume-switch
+                                .checked="${pref.enabled}"
+                                @change="${(e: CustomEvent) =>
+                                  this.#toggleNotifType(
+                                    pref.type ?? "",
+                                    (e.detail as { checked: boolean }).checked,
+                                  )}"
+                              ></plume-switch>
+                            </div>
+                          </div>
+                        `,
+                      )
+                }
               </div>
 
               <hr class="theme-section-divider" />
@@ -1159,9 +1207,11 @@ export class PlumeUserSettingsPage extends LitElement {
                 <div class="field-row">
                   <div class="field-label">
                     <span class="label">${msg("Collapsed by default")}</span>
-                    <span class="description">${msg(
-                      "Start with the sidebar collapsed on new sessions",
-                    )}</span>
+                    <span class="description"
+                      >${msg(
+                        "Start with the sidebar collapsed on new sessions",
+                      )}</span
+                    >
                   </div>
                   <div class="field-control">
                     <plume-switch
@@ -1177,17 +1227,21 @@ export class PlumeUserSettingsPage extends LitElement {
               </div>
 
               <!-- Auto-save status (no save button: changes persist on change) -->
-              <div class="save-status${this._saveState !== "idle"
-                ? ` ${this._saveState}`
-                : ""}">
+              <div
+                class="save-status${
+                  this._saveState !== "idle" ? ` ${this._saveState}` : ""
+                }"
+              >
                 <span class="dot"></span>
-                ${this._saveState === "saving"
-                  ? msg("Saving…")
-                  : this._saveState === "saved"
-                  ? msg("All changes saved")
-                  : this._saveState === "error"
-                  ? msg("Failed to save — will retry on next change")
-                  : msg("Changes save automatically")}
+                ${
+                  this._saveState === "saving"
+                    ? msg("Saving…")
+                    : this._saveState === "saved"
+                      ? msg("All changes saved")
+                      : this._saveState === "error"
+                        ? msg("Failed to save — will retry on next change")
+                        : msg("Changes save automatically")
+                }
               </div>
             </div>
           </div>

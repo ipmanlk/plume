@@ -9,13 +9,15 @@ ldflags at build time).
 
 ## [Unreleased]
 
+### Changed
+- Frontend tooling standardized on Node.js 26 LTS with pnpm; Go upgraded
+  to 1.27.5 and both runtimes are pinned with mise
+
 ## [0.1.1] - 2026-08-30
 
 ### Fixed
 - Docker build: added `apt-get update` before installing `unzip` (apt lists
   were already cleaned in a prior RUN step, causing the build to fail)
-- Docker build: run `deno install` before `deno task build` so UI dependencies
-  (tsc, vite, etc.) are available during the build
 - Middleware: static assets (`/assets/*.js`, `/assets/*.css`, `/favicon.svg`,
   etc.) are now exempt from the setup redirect, so the SPA loads correctly
   before initial setup is complete
@@ -71,7 +73,6 @@ in production deployments and back up your data before upgrading.
 - UI: removed unshipped "Timeline" placeholder tab; members page shows a
   visible error state instead of a silent empty list; channel context menu
   gated by resolved `can_manage`; reconnect comment matches actual behavior;
-  `deno check` now passes via aligned compiler options
 
 ### Security
 - Rate-limited `POST /api/setup`

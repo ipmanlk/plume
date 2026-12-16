@@ -190,7 +190,9 @@ export class PlumePopover extends LitElement {
       <div
         class="content ${this.open ? "open" : ""}"
         @click="${this._handleContentClick}"
-      ><slot name="content"></slot></div>
+      >
+        <slot name="content"></slot>
+      </div>
     `;
   }
 }

@@ -23,9 +23,7 @@ let registered = false;
 let swRegistration: ServiceWorkerRegistration | null = null;
 
 /** Register the service worker once. Safe to call repeatedly. */
-export async function ensureServiceWorker(): Promise<
-  ServiceWorkerRegistration | null
-> {
+export async function ensureServiceWorker(): Promise<ServiceWorkerRegistration | null> {
   if (!("serviceWorker" in navigator)) return null;
   try {
     swRegistration = await navigator.serviceWorker.register("/sw.js", {
@@ -130,8 +128,8 @@ function arrayBufferToB64(buf: ArrayBuffer | null): string {
   for (let i = 0; i < bytes.length; i++) {
     binary += String.fromCharCode(bytes[i]);
   }
-  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(
-    /=+$/,
-    "",
-  );
+  return btoa(binary)
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=+$/, "");
 }

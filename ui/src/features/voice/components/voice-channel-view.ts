@@ -214,10 +214,7 @@ export class PlumeVoiceChannelView extends LitElement {
     // teardown below). Sidebar collapse does NOT unmount this element;
     // app-layout toggles width via a CSS attribute only: so this only runs
     // on real navigation/unmount.
-    if (
-      this.#connection &&
-      activeVoiceConvId.value === this.conversationId
-    ) {
+    if (this.#connection && activeVoiceConvId.value === this.conversationId) {
       if (this.conversationId) {
         sendWsMessage({
           type: "voice_leave",
@@ -360,9 +357,10 @@ export class PlumeVoiceChannelView extends LitElement {
     const max = voiceMaxParticipants.value;
     // Show n/max (or just n when unlimited) so users see capacity.
     return html`
-      <span class="count" title="${msg("Participants")}${max
-        ? " (cap " + max + ")"
-        : ""}">
+      <span
+        class="count"
+        title="${msg("Participants")}${max ? " (cap " + max + ")" : ""}"
+      >
         <plume-icon name="users" size="12"></plume-icon>
         ${max > 0 ? `${n}/${max}` : n}
       </span>
@@ -394,72 +392,80 @@ export class PlumeVoiceChannelView extends LitElement {
         </div>
         <div class="header-right">
           ${showCount ? this.#renderParticipantCount(headerCount) : nothing}
-          ${isConnecting
-            ? html`
-              <span class="connecting">
-                <plume-icon name="loader-2" size="14"></plume-icon>
-                Connecting…
-              </span>
-            `
-            : nothing}
+          ${
+            isConnecting
+              ? html`
+                  <span class="connecting">
+                    <plume-icon name="loader-2" size="14"></plume-icon>
+                    Connecting…
+                  </span>
+                `
+              : nothing
+          }
         </div>
       </div>
 
-      ${isConnected
-        ? html`
-          <plume-voice-panel></plume-voice-panel>
-          <plume-voice-controls
-            .isMuted="${voiceIsMuted.value}"
-            .isDeafened="${voiceIsDeafened.value}"
-            @mute="${this.#onMute}"
-            @deafen="${this.#onDeafen}"
-            @leave="${this.#onLeave}"
-          ></plume-voice-controls>
-        `
-        : html`
-          <div class="join-row">
-            <div class="join-icon" ?data-error="${state === "error"}">
-              <plume-icon
-                name="${state === "error" ? "mic-off" : "phone"}"
-                size="18"
-              ></plume-icon>
-            </div>
-            <div class="join-text">
-              <p class="join-title">
-                ${state === "error"
-                  ? msg("Microphone access denied")
-                  : msg("No one's here yet")}
-              </p>
-              <p class="join-sub">
-                ${state === "error"
-                  ? msg("Plume needs mic permission to use voice.")
-                  : msg("Join the voice channel to start talking.")}
-              </p>
-            </div>
-            <button
-              class="join-btn"
-              ?data-outline="${state === "error"}"
-              @click="${this.#onJoin}"
-            >
-              <plume-icon
-                name="${state === "error" ? "mic-off" : "phone"}"
-                size="14"
-              ></plume-icon>
-              ${state === "error" ? msg("Retry") : msg("Join Voice")}
-            </button>
-          </div>
-        `} ${repeat(
-          this._remoteStreams,
-          (rs) => rs.userId,
-          (rs) =>
-            html`
-              <audio
-                .srcObject="${rs.stream}"
-                autoplay
-                ?muted="${voiceIsDeafened.value}"
-              ></audio>
-            `,
-        )}
+      ${
+        isConnected
+          ? html`
+              <plume-voice-panel></plume-voice-panel>
+              <plume-voice-controls
+                .isMuted="${voiceIsMuted.value}"
+                .isDeafened="${voiceIsDeafened.value}"
+                @mute="${this.#onMute}"
+                @deafen="${this.#onDeafen}"
+                @leave="${this.#onLeave}"
+              ></plume-voice-controls>
+            `
+          : html`
+              <div class="join-row">
+                <div class="join-icon" ?data-error="${state === "error"}">
+                  <plume-icon
+                    name="${state === "error" ? "mic-off" : "phone"}"
+                    size="18"
+                  ></plume-icon>
+                </div>
+                <div class="join-text">
+                  <p class="join-title">
+                    ${
+                      state === "error"
+                        ? msg("Microphone access denied")
+                        : msg("No one's here yet")
+                    }
+                  </p>
+                  <p class="join-sub">
+                    ${
+                      state === "error"
+                        ? msg("Plume needs mic permission to use voice.")
+                        : msg("Join the voice channel to start talking.")
+                    }
+                  </p>
+                </div>
+                <button
+                  class="join-btn"
+                  ?data-outline="${state === "error"}"
+                  @click="${this.#onJoin}"
+                >
+                  <plume-icon
+                    name="${state === "error" ? "mic-off" : "phone"}"
+                    size="14"
+                  ></plume-icon>
+                  ${state === "error" ? msg("Retry") : msg("Join Voice")}
+                </button>
+              </div>
+            `
+      }
+      ${repeat(
+        this._remoteStreams,
+        (rs) => rs.userId,
+        (rs) => html`
+          <audio
+            .srcObject="${rs.stream}"
+            autoplay
+            ?muted="${voiceIsDeafened.value}"
+          ></audio>
+        `,
+      )}
     `;
   }
 }

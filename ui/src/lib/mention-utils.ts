@@ -115,10 +115,7 @@ export function contentToTokens(
   for (const entry of sorted) {
     const visible = `@${entry.label}`;
     // Escape regex special chars in label
-    result = result.replace(
-      new RegExp(escapeRe(visible), "g"),
-      entry.token,
-    );
+    result = result.replace(new RegExp(escapeRe(visible), "g"), entry.token);
   }
   // Strip backslash-escaped @
   result = result.replace(/\\@/g, "@");

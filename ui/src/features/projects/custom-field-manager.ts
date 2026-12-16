@@ -77,16 +77,20 @@ export class PlumeCustomFieldManager extends LitElement {
             New field
           </plume-button>
         </div>
-        ${this._loading
-          ? html`<p class="cfm-empty">Loading…</p>`
-          : this._fields.length === 0
-          ? html`
-            <p
-              class="cfm-empty">No custom fields yet. Add fields to track extra metadata on tasks.</p>
-          `
-          : html`<div class="cfm-list">
-                ${this._fields.map((f) => this.#renderField(f))}
-              </div>`}
+        ${
+          this._loading
+            ? html`<p class="cfm-empty">Loading…</p>`
+            : this._fields.length === 0
+              ? html`
+                  <p class="cfm-empty">
+                    No custom fields yet. Add fields to track extra metadata on
+                    tasks.
+                  </p>
+                `
+              : html`<div class="cfm-list">
+                  ${this._fields.map((f) => this.#renderField(f))}
+                </div>`
+        }
         ${this._dialogOpen ? this.#renderDialog() : nothing}
       </div>
     `;
@@ -98,9 +102,11 @@ export class PlumeCustomFieldManager extends LitElement {
         <div class="cfm-item-info">
           <span class="cfm-item-name">${f.name}</span>
           <span class="cfm-item-meta">
-            ${f.field_type}${f.options && f.options.length > 0
-              ? ` · ${f.options.join(", ")}`
-              : ""}
+            ${f.field_type}${
+              f.options && f.options.length > 0
+                ? ` · ${f.options.join(", ")}`
+                : ""
+            }
           </span>
         </div>
         <div class="cfm-item-actions">
@@ -108,12 +114,14 @@ export class PlumeCustomFieldManager extends LitElement {
             variant="ghost"
             size="sm"
             @click="${() => this.#openEdit(f)}"
-          >Edit</plume-button>
+            >Edit</plume-button
+          >
           <plume-button
             variant="ghost"
             size="sm"
             @click="${() => this.#delete(f.id!)}"
-          >Delete</plume-button>
+            >Delete</plume-button
+          >
         </div>
       </div>
     `;
@@ -145,22 +153,24 @@ export class PlumeCustomFieldManager extends LitElement {
                 placeholder=${msg("e.g. Story Points")}
               ></plume-input>
             </plume-field>
-            ${!f
-              ? html`
-                <plume-field label="Type">
-                  <plume-select
-                    id="cf-type"
-                    .options="${[
-                      { label: msg("Text"), value: "text" },
-                      { label: msg("Number"), value: "number" },
-                      { label: msg("Select"), value: "select" },
-                      { label: msg("Date"), value: "date" },
-                    ]}"
-                    .value="${fieldType}"
-                  ></plume-select>
-                </plume-field>
-              `
-              : nothing}
+            ${
+              !f
+                ? html`
+                    <plume-field label="Type">
+                      <plume-select
+                        id="cf-type"
+                        .options="${[
+                          { label: msg("Text"), value: "text" },
+                          { label: msg("Number"), value: "number" },
+                          { label: msg("Select"), value: "select" },
+                          { label: msg("Date"), value: "date" },
+                        ]}"
+                        .value="${fieldType}"
+                      ></plume-select>
+                    </plume-field>
+                  `
+                : nothing
+            }
             <plume-field label="Options (comma-separated, for select type)">
               <plume-input
                 id="cf-options"
@@ -171,8 +181,10 @@ export class PlumeCustomFieldManager extends LitElement {
           </div>
         </form>
         <div slot="footer" class="cfm-dialog-footer">
-          <plume-button variant="ghost" @click="${() => (this._dialogOpen =
-            false)}">
+          <plume-button
+            variant="ghost"
+            @click="${() => (this._dialogOpen = false)}"
+          >
             Cancel
           </plume-button>
           <plume-button variant="default" type="submit" form="cf-form">
@@ -232,7 +244,8 @@ export class PlumeCustomFieldManager extends LitElement {
       !confirm(
         msg("Delete this custom field? Values on tasks will be removed."),
       )
-    ) return;
+    )
+      return;
     try {
       await deleteProjectsByIdCustomFieldsByFieldId({
         path: { id: this.projectId, fieldId: id },

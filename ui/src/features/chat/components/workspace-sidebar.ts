@@ -363,9 +363,8 @@ export class PlumeWorkspaceSidebar extends LitElement {
     containers.forEach((container) => {
       const catId = container.getAttribute("data-cat-id");
       const key = catId ?? "__uncat__";
-      const indicator = container.querySelector<HTMLElement>(
-        ".ws-ch-indicator",
-      );
+      const indicator =
+        container.querySelector<HTMLElement>(".ws-ch-indicator");
       if (indicator) {
         this.#channelDropCleanups.set(
           key,
@@ -446,21 +445,22 @@ export class PlumeWorkspaceSidebar extends LitElement {
         c.type === "channel" || c.type === "voice" || c.type === "category",
     );
 
-    const categories = [...workspaceConvs.filter((c) => c.type === "category")]
-      .sort((a, b) =>
-        a.position_key < b.position_key
-          ? -1
-          : a.position_key > b.position_key
+    const categories = [
+      ...workspaceConvs.filter((c) => c.type === "category"),
+    ].sort((a, b) =>
+      a.position_key < b.position_key
+        ? -1
+        : a.position_key > b.position_key
           ? 1
-          : 0
-      );
+          : 0,
+    );
 
-    let channels = workspaceConvs.filter((c) =>
-      c.type === "channel" || c.type === "voice"
+    let channels = workspaceConvs.filter(
+      (c) => c.type === "channel" || c.type === "voice",
     );
     if (q) {
       channels = channels.filter((c) =>
-        getConvDisplayName(c).toLowerCase().includes(q)
+        getConvDisplayName(c).toLowerCase().includes(q),
       );
     }
 
@@ -469,15 +469,14 @@ export class PlumeWorkspaceSidebar extends LitElement {
         a.position_key < b.position_key
           ? -1
           : a.position_key > b.position_key
-          ? 1
-          : 0
+            ? 1
+            : 0,
       );
 
-    const unparented = [...channels.filter((c) => !c.parent_id)].sort(
-      (a, b) =>
-        a.position_key < b.position_key
-          ? -1
-          : a.position_key > b.position_key
+    const unparented = [...channels.filter((c) => !c.parent_id)].sort((a, b) =>
+      a.position_key < b.position_key
+        ? -1
+        : a.position_key > b.position_key
           ? 1
           : 0,
     );
@@ -487,7 +486,7 @@ export class PlumeWorkspaceSidebar extends LitElement {
 
     return html`
       <style>
-      ${WS_STYLES}
+        ${WS_STYLES}
       </style>
 
       <div class="ws-header">
@@ -506,209 +505,246 @@ export class PlumeWorkspaceSidebar extends LitElement {
         <input
           class="ws-search-input"
           .value="${this._search}"
-          @input="${(
-            e: Event,
-          ) => (this._search = (e.target as HTMLInputElement).value)}"
+          @input="${(e: Event) =>
+            (this._search = (e.target as HTMLInputElement).value)}"
           placeholder=${msg("Search channels...")}
         />
       </div>
 
       <div class="ws-scroll">
-        ${categories.length === 0 && unparented.length === 0
-          ? html`
-            <div class="ws-empty-hint">
-              ${msg("No channels yet. Create a category to get started.")}
-            </div>
-          `
-          : html`
-            <div ${ref(this.#catsWrapRef)} class="ws-cats-wrap">
-              ${categories.map(
-                (cat) => {
-                  const catChannels = byCategory(cat.id);
-                  return html`
-                    <div class="ws-category">
-                      <div
-                        class="ws-cat-header"
-                        data-category-id="${cat.id}"
-                        ${ref((el?: Element) =>
-                          this.#setupCatDraggable(
-                            el as HTMLElement | undefined,
-                            cat,
-                          )
-                        )}
-                        @click="${() => this._toggleCollapse(cat.id)}"
-                      >
-                        <span class="ws-cat-chevron${this._collapsed[cat.id]
-                          ? " collapsed"
-                          : ""}">
-                          <plume-icon name="chevron-down" size="14"></plume-icon>
-                        </span>
-                        <span class="ws-cat-name">${cat
-                          .name} <span class="ws-cat-count"
-                          >(${catChannels.length})</span></span>
-                        <div class="ws-cat-actions">
-                          <button
-                            class="ws-cat-action"
-                            @click="${(e: Event) => {
-                              e.stopPropagation();
-                              this._onEditCategoryClick(cat);
-                            }}"
-                            title="${msg("Edit category")}"
-                            aria-label=${msg("Edit category")}
-                          >
-                            <plume-icon name="settings" size="12"></plume-icon>
-                          </button>
-                          <button
-                            class="ws-cat-action"
-                            @click="${(e: Event) => {
-                              e.stopPropagation();
-                              this._onCreateChannel(cat.id);
-                            }}"
-                            title="${msg("Add channel")}"
-                            aria-label=${msg("Add channel")}
-                          >
-                            <plume-icon name="plus" size="12"></plume-icon>
-                          </button>
-                          <button
-                            class="ws-cat-action"
-                            @click="${(e: Event) => {
-                              e.stopPropagation();
-                              this._onDeleteCategoryClick(cat);
-                            }}"
-                            title="${msg("Delete category")}"
-                            aria-label=${msg("Delete category")}
-                          >
-                            <plume-icon name="trash-2" size="12"></plume-icon>
-                          </button>
-                        </div>
-                      </div>
-                      <div class="ws-channels${this._collapsed[cat.id]
-                        ? " collapsed"
-                        : ""}" data-cat-id="${cat.id}">
-                        ${catChannels.length === 0
-                          ? html`
-                            <div class="ws-empty-hint">No channels</div>
-                          `
-                          : catChannels.map(
-                            (ch) =>
-                              html`
-                                <plume-channel-item
-                                  .conv="${ch}"
-                                  ?isActive="${activeId === ch.id}"
-                                  @select="${() => this._selectConv(ch)}"
-                                ></plume-channel-item>
-                              `,
-                          )}
-                        <div class="ws-ch-indicator" style="display:none">
-                          <span class="ws-ch-indicator-dot"></span>
-                          <span class="ws-ch-indicator-line"></span>
-                          <span class="ws-ch-indicator-dot"></span>
-                        </div>
-                      </div>
-                    </div>
-                  `;
-                },
-              )}
-              <!-- category indicator -->
-              <div ${ref(
-                this.#catIndicatorRef,
-              )} class="ws-cat-indicator" style="display:none">
-                <span class="ws-cat-indicator-dot"></span>
-                <span class="ws-cat-indicator-line"></span>
-                <span class="ws-cat-indicator-dot"></span>
-              </div>
-            </div>
-
-            ${unparented.length > 0 || categories.length > 0
-              ? html`
-                <div class="ws-uncategorized">
-                  <div class="ws-uncat-header">
-                    <span>Uncategorized (${unparented.length})</span>
-                  </div>
-                  <div class="ws-channels" data-cat-id="">
-                    ${unparented.length === 0
-                      ? html`
-                        <div class="ws-empty-hint">Drop a channel here to remove its category</div>
-                      `
-                      : unparented.map(
-                        (ch) =>
-                          html`
-                            <plume-channel-item
-                              .conv="${ch}"
-                              ?isActive="${activeId === ch.id}"
-                              @select="${() => this._selectConv(ch)}"
-                            ></plume-channel-item>
-                          `,
-                      )}
-                    <div class="ws-ch-indicator" style="display:none">
-                      <span class="ws-ch-indicator-dot"></span>
-                      <span class="ws-ch-indicator-line"></span>
-                      <span class="ws-ch-indicator-dot"></span>
-                    </div>
-                  </div>
+        ${
+          categories.length === 0 && unparented.length === 0
+            ? html`
+                <div class="ws-empty-hint">
+                  ${msg("No channels yet. Create a category to get started.")}
                 </div>
               `
-              : nothing}
-          `}
+            : html`
+                <div ${ref(this.#catsWrapRef)} class="ws-cats-wrap">
+                  ${categories.map((cat) => {
+                    const catChannels = byCategory(cat.id);
+                    return html`
+                      <div class="ws-category">
+                        <div
+                          class="ws-cat-header"
+                          data-category-id="${cat.id}"
+                          ${ref((el?: Element) =>
+                            this.#setupCatDraggable(
+                              el as HTMLElement | undefined,
+                              cat,
+                            ),
+                          )}
+                          @click="${() => this._toggleCollapse(cat.id)}"
+                        >
+                          <span
+                            class="ws-cat-chevron${
+                              this._collapsed[cat.id] ? " collapsed" : ""
+                            }"
+                          >
+                            <plume-icon
+                              name="chevron-down"
+                              size="14"
+                            ></plume-icon>
+                          </span>
+                          <span class="ws-cat-name"
+                            >${cat.name}
+                            <span class="ws-cat-count"
+                              >(${catChannels.length})</span
+                            ></span
+                          >
+                          <div class="ws-cat-actions">
+                            <button
+                              class="ws-cat-action"
+                              @click="${(e: Event) => {
+                                e.stopPropagation();
+                                this._onEditCategoryClick(cat);
+                              }}"
+                              title="${msg("Edit category")}"
+                              aria-label=${msg("Edit category")}
+                            >
+                              <plume-icon
+                                name="settings"
+                                size="12"
+                              ></plume-icon>
+                            </button>
+                            <button
+                              class="ws-cat-action"
+                              @click="${(e: Event) => {
+                                e.stopPropagation();
+                                this._onCreateChannel(cat.id);
+                              }}"
+                              title="${msg("Add channel")}"
+                              aria-label=${msg("Add channel")}
+                            >
+                              <plume-icon name="plus" size="12"></plume-icon>
+                            </button>
+                            <button
+                              class="ws-cat-action"
+                              @click="${(e: Event) => {
+                                e.stopPropagation();
+                                this._onDeleteCategoryClick(cat);
+                              }}"
+                              title="${msg("Delete category")}"
+                              aria-label=${msg("Delete category")}
+                            >
+                              <plume-icon name="trash-2" size="12"></plume-icon>
+                            </button>
+                          </div>
+                        </div>
+                        <div
+                          class="ws-channels${
+                            this._collapsed[cat.id] ? " collapsed" : ""
+                          }"
+                          data-cat-id="${cat.id}"
+                        >
+                          ${
+                            catChannels.length === 0
+                              ? html`
+                                  <div class="ws-empty-hint">No channels</div>
+                                `
+                              : catChannels.map(
+                                  (ch) => html`
+                                    <plume-channel-item
+                                      .conv="${ch}"
+                                      ?isActive="${activeId === ch.id}"
+                                      @select="${() => this._selectConv(ch)}"
+                                    ></plume-channel-item>
+                                  `,
+                                )
+                          }
+                          <div class="ws-ch-indicator" style="display:none">
+                            <span class="ws-ch-indicator-dot"></span>
+                            <span class="ws-ch-indicator-line"></span>
+                            <span class="ws-ch-indicator-dot"></span>
+                          </div>
+                        </div>
+                      </div>
+                    `;
+                  })}
+                  <!-- category indicator -->
+                  <div
+                    ${ref(this.#catIndicatorRef)}
+                    class="ws-cat-indicator"
+                    style="display:none"
+                  >
+                    <span class="ws-cat-indicator-dot"></span>
+                    <span class="ws-cat-indicator-line"></span>
+                    <span class="ws-cat-indicator-dot"></span>
+                  </div>
+                </div>
+
+                ${
+                  unparented.length > 0 || categories.length > 0
+                    ? html`
+                        <div class="ws-uncategorized">
+                          <div class="ws-uncat-header">
+                            <span>Uncategorized (${unparented.length})</span>
+                          </div>
+                          <div class="ws-channels" data-cat-id="">
+                            ${
+                              unparented.length === 0
+                                ? html`
+                                    <div class="ws-empty-hint">
+                                      Drop a channel here to remove its category
+                                    </div>
+                                  `
+                                : unparented.map(
+                                    (ch) => html`
+                                      <plume-channel-item
+                                        .conv="${ch}"
+                                        ?isActive="${activeId === ch.id}"
+                                        @select="${() => this._selectConv(ch)}"
+                                      ></plume-channel-item>
+                                    `,
+                                  )
+                            }
+                            <div class="ws-ch-indicator" style="display:none">
+                              <span class="ws-ch-indicator-dot"></span>
+                              <span class="ws-ch-indicator-line"></span>
+                              <span class="ws-ch-indicator-dot"></span>
+                            </div>
+                          </div>
+                        </div>
+                      `
+                    : nothing
+                }
+              `
+        }
       </div>
 
       <!-- Delete category confirmation -->
-      ${delCat
-        ? html`
-          <plume-dialog
-            style="--dialog-w:28rem"
-            .open="${true}"
-            heading="Delete category"
-            @close="${() => {
-              this._deleteCategory = null;
-            }}"
-          >
-            <div class="ws-del-body">
-              <p class="ws-del-desc">
-                This will permanently delete <strong>${delCat.name}</strong>
-                and all ${delCatChannels.length > 0
-                  ? `${delCatChannels.length} channel${
-                    delCatChannels.length > 1 ? "s" : ""
-                  }`
-                  : "channels"} within it. This action cannot be undone.
-              </p>
-              ${delCatChannels.length > 0
-                ? html`
-                  <div class="ws-del-list">
-                    <p class="ws-del-list-header">Channels to be deleted:</p>
-                    ${delCatChannels.map(
-                      (ch) =>
-                        html`
-                          <div class="ws-del-item">
-                            <plume-icon name="hash" size="14"></plume-icon>
-                            <span>${ch.name}</span>
-                          </div>
-                        `,
-                    )}
-                  </div>
-                `
-                : nothing}
-            </div>
-            <div
-              slot="footer"
-              style="display:flex;justify-content:flex-end;gap:var(--space-2);width:100%"
-            >
-              <plume-button variant="ghost" type="button" @click="${() => {
-                this._deleteCategory = null;
-              }}">
-                Cancel
-              </plume-button>
-              <plume-button
-                variant="destructive"
-                ?disabled="${this._deleting}"
-                @click="${this._onConfirmDeleteCategory}"
+      ${
+        delCat
+          ? html`
+              <plume-dialog
+                style="--dialog-w:28rem"
+                .open="${true}"
+                heading="Delete category"
+                @close="${() => {
+                  this._deleteCategory = null;
+                }}"
               >
-                ${this._deleting ? "Deleting..." : "Delete category"}
-              </plume-button>
-            </div>
-          </plume-dialog>
-        `
-        : nothing}
+                <div class="ws-del-body">
+                  <p class="ws-del-desc">
+                    This will permanently delete <strong>${delCat.name}</strong>
+                    and all
+                    ${
+                      delCatChannels.length > 0
+                        ? `${delCatChannels.length} channel${
+                            delCatChannels.length > 1 ? "s" : ""
+                          }`
+                        : "channels"
+                    }
+                    within it. This action cannot be undone.
+                  </p>
+                  ${
+                    delCatChannels.length > 0
+                      ? html`
+                          <div class="ws-del-list">
+                            <p class="ws-del-list-header">
+                              Channels to be deleted:
+                            </p>
+                            ${delCatChannels.map(
+                              (ch) => html`
+                                <div class="ws-del-item">
+                                  <plume-icon
+                                    name="hash"
+                                    size="14"
+                                  ></plume-icon>
+                                  <span>${ch.name}</span>
+                                </div>
+                              `,
+                            )}
+                          </div>
+                        `
+                      : nothing
+                  }
+                </div>
+                <div
+                  slot="footer"
+                  style="display:flex;justify-content:flex-end;gap:var(--space-2);width:100%"
+                >
+                  <plume-button
+                    variant="ghost"
+                    type="button"
+                    @click="${() => {
+                      this._deleteCategory = null;
+                    }}"
+                  >
+                    Cancel
+                  </plume-button>
+                  <plume-button
+                    variant="destructive"
+                    ?disabled="${this._deleting}"
+                    @click="${this._onConfirmDeleteCategory}"
+                  >
+                    ${this._deleting ? "Deleting..." : "Delete category"}
+                  </plume-button>
+                </div>
+              </plume-dialog>
+            `
+          : nothing
+      }
     `;
   }
 }

@@ -360,7 +360,8 @@ export class PlumeSelect extends LitElement {
       case " ":
         e.preventDefault();
         if (
-          this._open && this._activeIndex >= 0 &&
+          this._open &&
+          this._activeIndex >= 0 &&
           this._activeIndex < this._filteredOptions.length
         ) {
           this._select(this._filteredOptions[this._activeIndex].value);
@@ -396,18 +397,16 @@ export class PlumeSelect extends LitElement {
       case "ArrowDown":
         e.preventDefault();
         if (opts.length > 0) {
-          this._activeIndex = this._activeIndex < opts.length - 1
-            ? this._activeIndex + 1
-            : 0;
+          this._activeIndex =
+            this._activeIndex < opts.length - 1 ? this._activeIndex + 1 : 0;
           this._scrollActiveIntoView();
         }
         break;
       case "ArrowUp":
         e.preventDefault();
         if (opts.length > 0) {
-          this._activeIndex = this._activeIndex > 0
-            ? this._activeIndex - 1
-            : opts.length - 1;
+          this._activeIndex =
+            this._activeIndex > 0 ? this._activeIndex - 1 : opts.length - 1;
           this._scrollActiveIntoView();
         }
         break;
@@ -494,10 +493,12 @@ export class PlumeSelect extends LitElement {
   protected render() {
     const current = this.options.find((o) => o.value === this.value);
     const filtered = this._filteredOptions;
-    const activeId = this._open && this._activeIndex >= 0 &&
-        this._activeIndex < filtered.length
-      ? this._optionId(this._activeIndex)
-      : undefined;
+    const activeId =
+      this._open &&
+      this._activeIndex >= 0 &&
+      this._activeIndex < filtered.length
+        ? this._optionId(this._activeIndex)
+        : undefined;
     return html`
       <button
         class="trigger"
@@ -515,82 +516,96 @@ export class PlumeSelect extends LitElement {
         @keydown="${this._onTriggerKeydown}"
       >
         <span class="trigger-label">
-          ${current?.color
-            ? html`
-              <span class="dot" style="background:${current.color}"></span>
-            `
-            : ""}
+          ${
+            current?.color
+              ? html`
+                  <span class="dot" style="background:${current.color}"></span>
+                `
+              : ""
+          }
           <span class="${current ? "truncate" : "placeholder truncate"}">
             ${current?.label ?? this.placeholder}
           </span>
         </span>
         <plume-icon name="chevron-down" size="14"></plume-icon>
       </button>
-      ${this._open
-        ? html`
-          <div class="panel" role="listbox" id="${this._listboxId}">
-            ${this.searchable
-              ? html`
-                <div class="search">
-                  <plume-icon name="search" size="14"></plume-icon>
-                  <input
-                    type="text"
-                    id="${this._searchInputId}"
-                    role="combobox"
-                    aria-haspopup="listbox"
-                    aria-expanded="true"
-                    aria-controls="${this._listboxId}"
-                    aria-autocomplete="list"
-                    aria-activedescendant="${activeId || nothing}"
-                    placeholder="${msg("Search...")}"
-                    .value="${this._search}"
-                    @click="${(e: Event) => e.stopPropagation()}"
-                    @input="${this._onSearchInput}"
-                    @keydown="${this._onSearchKeydown}"
-                  />
+      ${
+        this._open
+          ? html`
+              <div class="panel" role="listbox" id="${this._listboxId}">
+                ${
+                  this.searchable
+                    ? html`
+                        <div class="search">
+                          <plume-icon name="search" size="14"></plume-icon>
+                          <input
+                            type="text"
+                            id="${this._searchInputId}"
+                            role="combobox"
+                            aria-haspopup="listbox"
+                            aria-expanded="true"
+                            aria-controls="${this._listboxId}"
+                            aria-autocomplete="list"
+                            aria-activedescendant="${activeId || nothing}"
+                            placeholder="${msg("Search...")}"
+                            .value="${this._search}"
+                            @click="${(e: Event) => e.stopPropagation()}"
+                            @input="${this._onSearchInput}"
+                            @keydown="${this._onSearchKeydown}"
+                          />
+                        </div>
+                      `
+                    : nothing
+                }
+                <div class="list">
+                  ${
+                    filtered.length === 0
+                      ? html`<div class="empty">${msg("No results")}</div>`
+                      : filtered.map(
+                          (o, i) => html`
+                            <button
+                              class="option"
+                              type="button"
+                              role="option"
+                              id="${this._optionId(i)}"
+                              tabindex="-1"
+                              aria-selected="${o.value === this.value}"
+                              ?data-active="${this._open && i === this._activeIndex}"
+                              @click="${() => this._select(o.value)}"
+                              @mouseenter="${() => {
+                                this._activeIndex = i;
+                              }}"
+                            >
+                              ${
+                                o.color
+                                  ? html`
+                                      <span
+                                        class="dot"
+                                        style="background:${o.color}"
+                                      ></span>
+                                    `
+                                  : ""
+                              }
+                              <span class="label">${o.label}</span>
+                              ${
+                                o.value === this.value
+                                  ? html`
+                                      <plume-icon
+                                        name="check"
+                                        size="14"
+                                      ></plume-icon>
+                                    `
+                                  : ""
+                              }
+                            </button>
+                          `,
+                        )
+                  }
                 </div>
-              `
-              : nothing}
-            <div class="list">
-              ${filtered.length === 0
-                ? html`<div class="empty">${msg("No results")}</div>`
-                : filtered.map(
-                  (o, i) =>
-                    html`
-                      <button
-                        class="option"
-                        type="button"
-                        role="option"
-                        id="${this._optionId(i)}"
-                        tabindex="-1"
-                        aria-selected="${o.value === this.value}"
-                        ?data-active="${this._open && i === this._activeIndex}"
-                        @click="${() => this._select(o.value)}"
-                        @mouseenter="${() => {
-                          this._activeIndex = i;
-                        }}"
-                      >
-                        ${o.color
-                          ? html`
-                            <span
-                              class="dot"
-                              style="background:${o.color}"
-                            ></span>
-                          `
-                          : ""}
-                        <span class="label">${o.label}</span>
-                        ${o.value === this.value
-                          ? html`
-                            <plume-icon name="check" size="14"></plume-icon>
-                          `
-                          : ""}
-                      </button>
-                    `,
-                )}
-            </div>
-          </div>
-        `
-        : ""}
+              </div>
+            `
+          : ""
+      }
     `;
   }
 }

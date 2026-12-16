@@ -231,9 +231,9 @@ export class PlumeChatArea extends LitElement {
   private _onDeleteMessage(message: Message) {
     if (!message) return;
     if (confirm(msg("Delete this message?"))) {
-      chatApi.deleteMessage(message.conversation_id, message.id).catch(
-        () => {},
-      );
+      chatApi
+        .deleteMessage(message.conversation_id, message.id)
+        .catch(() => {});
     }
   }
 
@@ -246,14 +246,11 @@ export class PlumeChatArea extends LitElement {
         await chatApi.pinMessage(msg.conversation_id, msg.id);
       }
       // Update message pinned state in the list + reload pinned bar
-      pushWsMessageEvent(
-        wasPinned ? "message_unpinned" : "message_pinned",
-        {
-          conversation_id: msg.conversation_id,
-          message_id: msg.id,
-          message: { ...msg, pinned: !wasPinned },
-        },
-      );
+      pushWsMessageEvent(wasPinned ? "message_unpinned" : "message_pinned", {
+        conversation_id: msg.conversation_id,
+        message_id: msg.id,
+        message: { ...msg, pinned: !wasPinned },
+      });
     } catch {
       // ignore
     }
@@ -267,13 +264,13 @@ export class PlumeChatArea extends LitElement {
       (r: { emoji: string; mine: boolean }) => r.emoji === emoji && r.mine,
     );
     if (existing) {
-      chatApi.removeReaction(message.conversation_id, message.id, emoji).catch(
-        () => {},
-      );
+      chatApi
+        .removeReaction(message.conversation_id, message.id, emoji)
+        .catch(() => {});
     } else {
-      chatApi.addReaction(message.conversation_id, message.id, emoji).catch(
-        () => {},
-      );
+      chatApi
+        .addReaction(message.conversation_id, message.id, emoji)
+        .catch(() => {});
     }
   }
 
@@ -318,14 +315,13 @@ export class PlumeChatArea extends LitElement {
     try {
       const updated = await chatApi.updateConversation(conv.id, { name });
       conversationList.value = conversationList.value.map((c) =>
-        c.id === conv.id ? { ...c, ...updated } : c
+        c.id === conv.id ? { ...c, ...updated } : c,
       );
       activeConversation.value = { ...conv, ...updated };
       this._renameOpen = false;
     } catch (err: unknown) {
-      this._renameError = err instanceof Error
-        ? err.message
-        : msg("Failed to rename.");
+      this._renameError =
+        err instanceof Error ? err.message : msg("Failed to rename.");
     } finally {
       this._renameSaving = false;
     }
@@ -357,28 +353,33 @@ export class PlumeChatArea extends LitElement {
             <plume-icon name="${convIcon}" size="16"></plume-icon>
           </span>
           <span class="header-name">${getConvDisplayName(conv)}</span>
-          ${(conv.type === "direct" || conv.type === "group") &&
-              perms?.can_manage
-            ? html`
-              <button
-                class="header-rename-btn"
-                @click="${this._onRenameClick}"
-                title="Rename conversation"
-                aria-label=${msg("Rename conversation")}
-              >
-                <plume-icon name="pencil" size="12"></plume-icon>
-              </button>
-            `
-            : nothing} ${conv.topic
-            ? html`
-              <span class="header-divider">·</span>
-              <span class="header-topic">${conv.topic}</span>
-            `
-            : nothing}
-          <span class="header-member-count">${conv
-            .member_count} ${conv.member_count === 1
-            ? msg("member")
-            : msg("members")}</span>
+          ${
+            (conv.type === "direct" || conv.type === "group") &&
+            perms?.can_manage
+              ? html`
+                  <button
+                    class="header-rename-btn"
+                    @click="${this._onRenameClick}"
+                    title="Rename conversation"
+                    aria-label=${msg("Rename conversation")}
+                  >
+                    <plume-icon name="pencil" size="12"></plume-icon>
+                  </button>
+                `
+              : nothing
+          }
+          ${
+            conv.topic
+              ? html`
+                  <span class="header-divider">·</span>
+                  <span class="header-topic">${conv.topic}</span>
+                `
+              : nothing
+          }
+          <span class="header-member-count"
+            >${conv.member_count}
+            ${conv.member_count === 1 ? msg("member") : msg("members")}</span
+          >
         </div>
         <div class="header-actions">
           <button
@@ -397,18 +398,20 @@ export class PlumeChatArea extends LitElement {
           >
             <plume-icon name="users" size="16"></plume-icon>
           </button>
-          ${perms?.can_manage
-            ? html`
-              <button
-                class="header-btn"
-                @click="${this._onOpenSettings}"
-                title="Channel settings"
-                aria-label=${msg("Channel settings")}
-              >
-                <plume-icon name="settings" size="16"></plume-icon>
-              </button>
-            `
-            : nothing}
+          ${
+            perms?.can_manage
+              ? html`
+                  <button
+                    class="header-btn"
+                    @click="${this._onOpenSettings}"
+                    title="Channel settings"
+                    aria-label=${msg("Channel settings")}
+                  >
+                    <plume-icon name="settings" size="16"></plume-icon>
+                  </button>
+                `
+              : nothing
+          }
         </div>
       </div>
 
@@ -423,14 +426,16 @@ export class PlumeChatArea extends LitElement {
         @reaction="${this._onReaction}"
       ></plume-pinned-messages-bar>
 
-      ${conv.type === "voice" && perms?.can_send !== false
-        ? html`
-          <plume-voice-channel-view
-            conversationId="${conv.id}"
-            conversationName="${conv.name}"
-          ></plume-voice-channel-view>
-        `
-        : nothing}
+      ${
+        conv.type === "voice" && perms?.can_send !== false
+          ? html`
+              <plume-voice-channel-view
+                conversationId="${conv.id}"
+                conversationName="${conv.name}"
+              ></plume-voice-channel-view>
+            `
+          : nothing
+      }
 
       <div class="content-wrap">
         <div class="messages-area">
@@ -444,97 +449,123 @@ export class PlumeChatArea extends LitElement {
             @pin="${(e: CustomEvent) => this._onPinMessage(e.detail)}"
           ></plume-message-list>
 
-          ${typingNames.length > 0
-            ? html`
-              <div class="typing-wrap">
-                <plume-typing-indicator
-                  .names="${typingNames}"
-                ></plume-typing-indicator>
-              </div>
-            `
-            : nothing}
+          ${
+            typingNames.length > 0
+              ? html`
+                  <div class="typing-wrap">
+                    <plume-typing-indicator
+                      .names="${typingNames}"
+                    ></plume-typing-indicator>
+                  </div>
+                `
+              : nothing
+          }
         </div>
 
         <div class="input-area">
-          ${editMsg
-            ? html`
-              <plume-edit-banner
-                @cancel="${() => {
-                  editMessage.value = null;
-                }}"
-              ></plume-edit-banner>
-            `
-            : nothing} ${replyMsg
-            ? html`
-              <plume-reply-banner
-                .message="${replyMsg}"
-                @cancel="${() => {
-                  replyToMessage.value = null;
-                }}"
-              ></plume-reply-banner>
-            `
-            : nothing} ${perms?.can_send !== false
-            ? html`
-              <plume-message-input
-                .conversation="${conv}"
-                @edited="${this._onMessageEdited}"
-              ></plume-message-input>
-            `
-            : html`
-              <div
-                style="padding:var(--space-3);text-align:center;font-size:var(--text-sm);color:var(--muted-foreground)"
-              >
-                You don't have permission to send messages in this channel.
-              </div>
-            `}
+          ${
+            editMsg
+              ? html`
+                  <plume-edit-banner
+                    @cancel="${() => {
+                      editMessage.value = null;
+                    }}"
+                  ></plume-edit-banner>
+                `
+              : nothing
+          }
+          ${
+            replyMsg
+              ? html`
+                  <plume-reply-banner
+                    .message="${replyMsg}"
+                    @cancel="${() => {
+                      replyToMessage.value = null;
+                    }}"
+                  ></plume-reply-banner>
+                `
+              : nothing
+          }
+          ${
+            perms?.can_send !== false
+              ? html`
+                  <plume-message-input
+                    .conversation="${conv}"
+                    @edited="${this._onMessageEdited}"
+                  ></plume-message-input>
+                `
+              : html`
+                  <div
+                    style="padding:var(--space-3);text-align:center;font-size:var(--text-sm);color:var(--muted-foreground)"
+                  >
+                    You don't have permission to send messages in this channel.
+                  </div>
+                `
+          }
         </div>
       </div>
 
-      ${this._renameOpen
-        ? html`
-          <plume-dialog
-            style="--dialog-w:24rem"
-            .open="${true}"
-            heading="Rename conversation"
-            @close="${() => {
-              this._renameOpen = false;
-            }}"
-          >
-            <div style="display:flex;flex-direction:column;gap:var(--space-2)">
-              <plume-input
-                placeholder=${msg("Conversation name")}
-                .value="${this._renameValue}"
-                maxlength="100"
-                autofocus
-                @input="${(e: Event) => {
-                  this._renameValue = (e.target as HTMLInputElement).value;
+      ${
+        this._renameOpen
+          ? html`
+              <plume-dialog
+                style="--dialog-w:24rem"
+                .open="${true}"
+                heading="Rename conversation"
+                @close="${() => {
+                  this._renameOpen = false;
                 }}"
-              ></plume-input>
-              ${this._renameError
-                ? html`
-                  <p style="font-size:var(--text-xs);font-weight:500;color:var(--destructive)">
-                    ${this._renameError}
-                  </p>
-                `
-                : nothing}
-            </div>
-            <div
-              slot="footer"
-              style="display:flex;justify-content:flex-end;gap:var(--space-2);width:100%"
-            >
-              <plume-button variant="ghost" type="button" @click="${() => {
-                this._renameOpen = false;
-              }}">
-                Cancel
-              </plume-button>
-              <plume-button ?disabled="${this._renameSaving ||
-                !this._renameValue.trim()}" @click="${this._onRenameSubmit}">
-                ${this._renameSaving ? "Saving..." : "Save"}
-              </plume-button>
-            </div>
-          </plume-dialog>
-        `
-        : nothing}
+              >
+                <div
+                  style="display:flex;flex-direction:column;gap:var(--space-2)"
+                >
+                  <plume-input
+                    placeholder=${msg("Conversation name")}
+                    .value="${this._renameValue}"
+                    maxlength="100"
+                    autofocus
+                    @input="${(e: Event) => {
+                      this._renameValue = (e.target as HTMLInputElement).value;
+                    }}"
+                  ></plume-input>
+                  ${
+                    this._renameError
+                      ? html`
+                          <p
+                            style="font-size:var(--text-xs);font-weight:500;color:var(--destructive)"
+                          >
+                            ${this._renameError}
+                          </p>
+                        `
+                      : nothing
+                  }
+                </div>
+                <div
+                  slot="footer"
+                  style="display:flex;justify-content:flex-end;gap:var(--space-2);width:100%"
+                >
+                  <plume-button
+                    variant="ghost"
+                    type="button"
+                    @click="${() => {
+                      this._renameOpen = false;
+                    }}"
+                  >
+                    Cancel
+                  </plume-button>
+                  <plume-button
+                    ?disabled="${
+                      this._renameSaving || !this._renameValue.trim()
+                    }"
+                    @click="${this._onRenameSubmit}"
+                  >
+                    ${this._renameSaving ? "Saving..." : "Save"}
+                  </plume-button>
+                </div>
+              </plume-dialog>
+            `
+          : nothing
+      }
     `;
   }
 }

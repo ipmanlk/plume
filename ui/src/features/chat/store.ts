@@ -23,17 +23,19 @@ export const showMemberList = signal(true);
 export const showChannelSettings = signal(false);
 export const settingsConvId = signal<string | null>(null);
 
-export const showCreateChannel = signal<
-  { open: boolean; categoryId: string | null }
->({
+export const showCreateChannel = signal<{
+  open: boolean;
+  categoryId: string | null;
+}>({
   open: false,
   categoryId: null,
 });
 export const showCreateDm = signal(false);
 export const showCreateCategory = signal(false);
-export const showForwardDialog = signal<
-  { open: boolean; message: Message | null }
->({
+export const showForwardDialog = signal<{
+  open: boolean;
+  message: Message | null;
+}>({
   open: false,
   message: null,
 });
@@ -67,7 +69,8 @@ export function pushWsMessageEvent(
     ...wsMessageEvents.value,
     { seq: ++wsMessageSeq, type, payload },
   ];
-  wsMessageEvents.value = next.length > WS_MESSAGE_EVENTS_MAX
-    ? next.slice(-WS_MESSAGE_EVENTS_MAX)
-    : next;
+  wsMessageEvents.value =
+    next.length > WS_MESSAGE_EVENTS_MAX
+      ? next.slice(-WS_MESSAGE_EVENTS_MAX)
+      : next;
 }

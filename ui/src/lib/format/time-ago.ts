@@ -12,9 +12,7 @@ function toDate(date: Date | string): Date {
  * Long-format relative time: "just now", "5 minutes ago", "3 hours ago",
  * "2 days ago", "1 month ago", "1 year ago".
  */
-export function timeAgo(
-  date: Date | string,
-): string {
+export function timeAgo(date: Date | string): string {
   const d = toDate(date);
   const seconds = Math.floor((Date.now() - d.getTime()) / 1000);
   if (seconds < SECONDS_MINUTE) return "just now";

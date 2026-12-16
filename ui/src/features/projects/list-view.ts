@@ -439,9 +439,11 @@ export class PlumeListView extends LitElement {
         case "title":
           return dir * (a.title ?? "").localeCompare(b.title ?? "");
         case "priority":
-          return dir *
+          return (
+            dir *
             ((PRIORITY_RANK[a.priority ?? "none"] ?? 0) -
-              (PRIORITY_RANK[b.priority ?? "none"] ?? 0));
+              (PRIORITY_RANK[b.priority ?? "none"] ?? 0))
+          );
         case "due_at": {
           const ad = a.due_at ? new Date(a.due_at).getTime() : null;
           const bd = b.due_at ? new Date(b.due_at).getTime() : null;
@@ -451,10 +453,12 @@ export class PlumeListView extends LitElement {
           return dir * (ad - bd);
         }
         case "status":
-          return dir *
+          return (
+            dir *
             (statusName.get(a.status_id) ?? "").localeCompare(
               statusName.get(b.status_id) ?? "",
-            );
+            )
+          );
         default:
           return 0;
       }
@@ -463,9 +467,8 @@ export class PlumeListView extends LitElement {
   }
 
   private _handleSort(field: SortField) {
-    const dir: SortDir = field === this.sortField && this.sortDir === "asc"
-      ? "desc"
-      : "asc";
+    const dir: SortDir =
+      field === this.sortField && this.sortDir === "asc" ? "desc" : "asc";
     this.dispatchEvent(
       new CustomEvent("sort-change", {
         detail: { field, dir },
@@ -477,17 +480,11 @@ export class PlumeListView extends LitElement {
 
   private _sortIcon(field: SortField) {
     if (this.sortField !== field) {
-      return html`
-        <plume-icon name="arrow-up-down" size="12"></plume-icon>
-      `;
+      return html` <plume-icon name="arrow-up-down" size="12"></plume-icon> `;
     }
     return this.sortDir === "asc"
-      ? html`
-        <plume-icon name="arrow-up" size="12"></plume-icon>
-      `
-      : html`
-        <plume-icon name="arrow-down" size="12"></plume-icon>
-      `;
+      ? html` <plume-icon name="arrow-up" size="12"></plume-icon> `
+      : html` <plume-icon name="arrow-down" size="12"></plume-icon> `;
   }
 
   private _onRowClick(t: DtoTaskResponse) {
@@ -513,9 +510,9 @@ export class PlumeListView extends LitElement {
   /** Close the enclosing single-select popover after a choice (Radix closes
    * on select; plume-popover stays open by default, so we close it). */
   private _closeSelect(e: Event) {
-    const pop = (e.target as HTMLElement | null)?.closest("plume-popover") as
-      | ({ open: boolean })
-      | null;
+    const pop = (e.target as HTMLElement | null)?.closest("plume-popover") as {
+      open: boolean;
+    } | null;
     if (pop) pop.open = false;
   }
 
@@ -529,7 +526,11 @@ export class PlumeListView extends LitElement {
 
   private _toggleSelectAll(checked: boolean): void {
     this._selectedIds = checked
-      ? new Set(this._sorted().map((t) => t.id ?? "").filter(Boolean))
+      ? new Set(
+          this._sorted()
+            .map((t) => t.id ?? "")
+            .filter(Boolean),
+        )
       : new Set();
   }
 
@@ -539,8 +540,10 @@ export class PlumeListView extends LitElement {
 
   private get _allSelected(): boolean {
     const sorted = this._sorted();
-    return sorted.length > 0 &&
-      sorted.every((t) => this._selectedIds.has(t.id ?? ""));
+    return (
+      sorted.length > 0 &&
+      sorted.every((t) => this._selectedIds.has(t.id ?? ""))
+    );
   }
 
   private async _bulkUpdate(
@@ -575,20 +578,23 @@ export class PlumeListView extends LitElement {
       <plume-popover>
         <button slot="trigger" class="sel-trigger" type="button">
           <span class="label">
-            ${current
-              ? html`
-                <span class="dot" style="background:${current.color}"></span>
-                <span class="truncate">${current.name}</span>
-              `
-              : html`
-                <span class="placeholder">${msg("Select…")}</span>
-              `}
+            ${
+              current
+                ? html`
+                    <span
+                      class="dot"
+                      style="background:${current.color}"
+                    ></span>
+                    <span class="truncate">${current.name}</span>
+                  `
+                : html` <span class="placeholder">${msg("Select…")}</span> `
+            }
           </span>
           <plume-icon name="chevron-down" size="12"></plume-icon>
         </button>
         <div slot="content" class="pop">
-          ${this.statuses.map((s) =>
-            html`
+          ${this.statuses.map(
+            (s) => html`
               <button
                 class="opt"
                 type="button"
@@ -600,13 +606,19 @@ export class PlumeListView extends LitElement {
               >
                 <span class="dot" style="background:${s.color}"></span>
                 <span class="name">${s.name}</span>
-                ${s.id === t.status_id
-                  ? html`
-                    <plume-icon class="check" name="check" size="14"></plume-icon>
-                  `
-                  : nothing}
+                ${
+                  s.id === t.status_id
+                    ? html`
+                        <plume-icon
+                          class="check"
+                          name="check"
+                          size="14"
+                        ></plume-icon>
+                      `
+                    : nothing
+                }
               </button>
-            `
+            `,
           )}
         </div>
       </plume-popover>
@@ -620,20 +632,27 @@ export class PlumeListView extends LitElement {
       <plume-popover>
         <button slot="trigger" class="sel-trigger" type="button">
           <span class="label">
-            ${value && value !== "none"
-              ? html`
-                <span class="dot" style="background:${current?.color}"></span>
-                <span style="color:${current?.color}">${current?.label}</span>
-              `
-              : html`
-                <span class="placeholder">${msg("Set priority")}</span>
-              `}
+            ${
+              value && value !== "none"
+                ? html`
+                    <span
+                      class="dot"
+                      style="background:${current?.color}"
+                    ></span>
+                    <span style="color:${current?.color}"
+                      >${current?.label}</span
+                    >
+                  `
+                : html`
+                    <span class="placeholder">${msg("Set priority")}</span>
+                  `
+            }
           </span>
           <plume-icon name="chevron-down" size="12"></plume-icon>
         </button>
         <div slot="content" class="pop">
-          ${PRIORITIES.map((p) =>
-            html`
+          ${PRIORITIES.map(
+            (p) => html`
               <button
                 class="opt"
                 type="button"
@@ -645,13 +664,19 @@ export class PlumeListView extends LitElement {
               >
                 <span class="swatch" style="background:${p.color}"></span>
                 <span class="name" style="color:${p.color}">${p.label}</span>
-                ${p.value === value
-                  ? html`
-                    <plume-icon class="check" name="check" size="14"></plume-icon>
-                  `
-                  : nothing}
+                ${
+                  p.value === value
+                    ? html`
+                        <plume-icon
+                          class="check"
+                          name="check"
+                          size="14"
+                        ></plume-icon>
+                      `
+                    : nothing
+                }
               </button>
-            `
+            `,
           )}
         </div>
       </plume-popover>
@@ -663,51 +688,75 @@ export class PlumeListView extends LitElement {
       <div class="bulk-bar">
         <div class="bulk-info">
           <span class="bulk-count">${selectedCount} selected</span>
-          <button class="bulk-link" type="button"
-            @click="${() =>
-              this._toggleSelectAll(true)}">Select all (${totalCount})</button>
-          <button class="bulk-link" type="button" @click="${() =>
-            this._clearSelection()}">Clear</button>
+          <button
+            class="bulk-link"
+            type="button"
+            @click="${() => this._toggleSelectAll(true)}"
+          >
+            Select all (${totalCount})
+          </button>
+          <button
+            class="bulk-link"
+            type="button"
+            @click="${() => this._clearSelection()}"
+          >
+            Clear
+          </button>
         </div>
         <div class="bulk-actions">
           <plume-popover>
-            <button slot="trigger" class="bulk-btn" type="button"
-              ?disabled="${this._bulkBusy}">
+            <button
+              slot="trigger"
+              class="bulk-btn"
+              type="button"
+              ?disabled="${this._bulkBusy}"
+            >
               Status <plume-icon name="chevron-down" size="12"></plume-icon>
             </button>
             <div slot="content" class="pop">
               ${this.statuses.map(
-                (s) =>
-                  html`
-                    <button class="opt" type="button" @click="${(e: Event) => {
+                (s) => html`
+                  <button
+                    class="opt"
+                    type="button"
+                    @click="${(e: Event) => {
                       this._closeSelect(e);
                       this._bulkSetStatus(s.id ?? "");
-                    }}">
-                      <span class="dot" style="background:${s.color}"></span>
-                      <span class="name">${s.name}</span>
-                    </button>
-                  `,
+                    }}"
+                  >
+                    <span class="dot" style="background:${s.color}"></span>
+                    <span class="name">${s.name}</span>
+                  </button>
+                `,
               )}
             </div>
           </plume-popover>
           <plume-popover>
-            <button slot="trigger" class="bulk-btn" type="button"
-              ?disabled="${this._bulkBusy}">
+            <button
+              slot="trigger"
+              class="bulk-btn"
+              type="button"
+              ?disabled="${this._bulkBusy}"
+            >
               Priority <plume-icon name="chevron-down" size="12"></plume-icon>
             </button>
             <div slot="content" class="pop">
               ${PRIORITIES.map(
-                (p) =>
-                  html`
-                    <button class="opt" type="button" @click="${(e: Event) => {
+                (p) => html`
+                  <button
+                    class="opt"
+                    type="button"
+                    @click="${(e: Event) => {
                       this._closeSelect(e);
                       this._bulkSetPriority(p.value);
-                    }}">
-                      <span class="swatch" style="background:${p.color}"></span>
-                      <span class="name" style="color:${p.color}">${p
-                        .label}</span>
-                    </button>
-                  `,
+                    }}"
+                  >
+                    <span class="swatch" style="background:${p.color}"></span>
+                    <span class="name" style="color:${p.color}"
+                      >${p.label}</span
+                    >
+                  </button>
+                `,
               )}
             </div>
           </plume-popover>
@@ -719,9 +768,7 @@ export class PlumeListView extends LitElement {
   protected render() {
     if (this.tasks.length === 0) {
       return html`
-        <div class="empty">
-          No tasks yet. Create one from the Board view.
-        </div>
+        <div class="empty">No tasks yet. Create one from the Board view.</div>
       `;
     }
 
@@ -729,9 +776,11 @@ export class PlumeListView extends LitElement {
     const selectedCount = this._selectedIds.size;
 
     return html`
-      ${selectedCount > 0
-        ? this._renderBulkBar(selectedCount, sorted.length)
-        : nothing}
+      ${
+        selectedCount > 0
+          ? this._renderBulkBar(selectedCount, sorted.length)
+          : nothing
+      }
       <div class="wrap">
         <table>
           <thead>
@@ -747,18 +796,18 @@ export class PlumeListView extends LitElement {
                   aria-label=${msg("Select all tasks")}
                 />
               </th>
-              ${HEADERS.map((h) =>
-                html`
+              ${HEADERS.map(
+                (h) => html`
                   <th @click="${() => this._handleSort(h.field)}">
                     <span
-                      class="th-inner ${this.sortField === h.field
-                        ? "active"
-                        : ""}"
+                      class="th-inner ${
+                        this.sortField === h.field ? "active" : ""
+                      }"
                     >
                       ${h.label} ${this._sortIcon(h.field)}
                     </span>
                   </th>
-                `
+                `,
               )}
             </tr>
           </thead>
@@ -770,13 +819,15 @@ export class PlumeListView extends LitElement {
               const isSubtask = !!t.parent_task_id;
               return html`
                 <tr
-                  class="${selected ? "selected" : ""}${isSubtask
-                    ? " is-subtask"
-                    : ""}"
+                  class="${selected ? "selected" : ""}${
+                    isSubtask ? " is-subtask" : ""
+                  }"
                   @click="${() => this._onRowClick(t)}"
                 >
-                  <td class="cell-check" @click="${(e: Event) =>
-                    e.stopPropagation()}">
+                  <td
+                    class="cell-check"
+                    @click="${(e: Event) => e.stopPropagation()}"
+                  >
                     <input
                       type="checkbox"
                       .checked="${selected}"
@@ -789,48 +840,57 @@ export class PlumeListView extends LitElement {
                     />
                   </td>
                   <td class="col-title">
-                    <div class="col-title-content${isSubtask
-                      ? " is-subtask"
-                      : ""}">
-                      ${isSubtask
-                        ? html`<span class="col-subtask-arrow">↳</span>`
-                        : nothing}
+                    <div
+                      class="col-title-content${isSubtask ? " is-subtask" : ""}"
+                    >
+                      ${
+                        isSubtask
+                          ? html`<span class="col-subtask-arrow">↳</span>`
+                          : nothing
+                      }
                       <span class="col-title-text">${t.title}</span>
-                      ${(t.labels ?? []).length > 0
-                        ? html`
-                          <span class="col-title-labels">
-                            ${(t.labels ?? []).slice(0, 3).map(
-                              (l) =>
-                                html`
-                                  <plume-label-chip
-                                    .label="${l}"
-                                    compact
-                                  ></plume-label-chip>
-                                `,
-                            )}
-                          </span>
-                        `
-                        : nothing}
+                      ${
+                        (t.labels ?? []).length > 0
+                          ? html`
+                              <span class="col-title-labels">
+                                ${(t.labels ?? [])
+                                  .slice(0, 3)
+                                  .map(
+                                    (l) => html`
+                                      <plume-label-chip
+                                        .label="${l}"
+                                        compact
+                                      ></plume-label-chip>
+                                    `,
+                                  )}
+                              </span>
+                            `
+                          : nothing
+                      }
                     </div>
                   </td>
-                  <td class="cell-stop" @click="${(e: Event) =>
-                    e.stopPropagation()}">
+                  <td
+                    class="cell-stop"
+                    @click="${(e: Event) => e.stopPropagation()}"
+                  >
                     ${this._renderStatusSelect(t)}
                   </td>
-                  <td class="cell-stop" @click="${(e: Event) =>
-                    e.stopPropagation()}">
+                  <td
+                    class="cell-stop"
+                    @click="${(e: Event) => e.stopPropagation()}"
+                  >
                     ${this._renderPrioritySelect(t)}
                   </td>
                   <td>
-                    ${dueDate
-                      ? html`
-                        <span class="due ${isOverdue ? "overdue" : ""}">
-                          ${fmtDate(dueDate)}
-                        </span>
-                      `
-                      : html`
-                        <span class="due">—</span>
-                      `}
+                    ${
+                      dueDate
+                        ? html`
+                            <span class="due ${isOverdue ? "overdue" : ""}">
+                              ${fmtDate(dueDate)}
+                            </span>
+                          `
+                        : html` <span class="due">—</span> `
+                    }
                   </td>
                 </tr>
               `;

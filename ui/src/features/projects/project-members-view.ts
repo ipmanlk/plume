@@ -403,8 +403,7 @@ export class PlumeProjectMembersView extends LitElement {
         path: { id: this.projectId },
         throwOnError: true,
       });
-      this._members = data.items ??
-        [];
+      this._members = data.items ?? [];
     } catch {
       this._members = [];
     } finally {
@@ -486,15 +485,15 @@ export class PlumeProjectMembersView extends LitElement {
           path: { id: this.projectId },
           body: { user_id: uid, role: this._addRole },
           throwOnError: true,
-        })
+        }),
       ),
     );
 
-    const failed = this._selectedIds.filter((_, i) =>
-      results[i].status === "rejected"
+    const failed = this._selectedIds.filter(
+      (_, i) => results[i].status === "rejected",
     );
-    const succeeded = this._selectedIds.filter((_, i) =>
-      results[i].status === "fulfilled"
+    const succeeded = this._selectedIds.filter(
+      (_, i) => results[i].status === "fulfilled",
     );
 
     this._adding = false;
@@ -506,11 +505,12 @@ export class PlumeProjectMembersView extends LitElement {
     if (failed.length > 0) {
       // Keep only the failed selections so the user can retry / inspect.
       this._selectedIds = failed;
-      this._addError = succeeded.length > 0
-        ? `Added ${succeeded.length}, but ${failed.length} failed. They may already be members.`
-        : `Failed to add ${failed.length} member${
-          failed.length > 1 ? "s" : ""
-        }. They may already be members.`;
+      this._addError =
+        succeeded.length > 0
+          ? `Added ${succeeded.length}, but ${failed.length} failed. They may already be members.`
+          : `Failed to add ${failed.length} member${
+              failed.length > 1 ? "s" : ""
+            }. They may already be members.`;
     } else {
       this._addDialogOpen = false;
       this._selectedIds = [];
@@ -544,9 +544,10 @@ export class PlumeProjectMembersView extends LitElement {
       this._removeConfirmId = null;
       await this.#load();
     } catch (err) {
-      this._removeError = err instanceof Error
-        ? err.message
-        : msg("Failed to remove member. Please try again.");
+      this._removeError =
+        err instanceof Error
+          ? err.message
+          : msg("Failed to remove member. Please try again.");
     } finally {
       this._actingOn = null;
     }
@@ -576,14 +577,14 @@ export class PlumeProjectMembersView extends LitElement {
     if (this._loading) {
       return html`
         <div class="pmv-loading">
-          ${[1, 2, 3, 4, 5].map(() =>
-            html`
+          ${[1, 2, 3, 4, 5].map(
+            () => html`
               <div class="pmv-sk-row">
                 <div class="pmv-sk-avatar skeleton-shimmer"></div>
                 <div class="pmv-sk-name skeleton-shimmer"></div>
                 <div class="pmv-sk-role skeleton-shimmer"></div>
               </div>
-            `
+            `,
           )}
         </div>
       `;
@@ -596,36 +597,47 @@ export class PlumeProjectMembersView extends LitElement {
         <span class="pmv-count">
           ${count} member${count === 1 ? "" : "s"}
         </span>
-        ${this.canManage
-          ? html`
-            <plume-button size="sm" type="button" @click="${this
-              .#openAddDialog}">
-              <plume-icon name="plus" size="14"></plume-icon>
-              Add member
-            </plume-button>
-          `
-          : nothing}
+        ${
+          this.canManage
+            ? html`
+                <plume-button
+                  size="sm"
+                  type="button"
+                  @click="${this.#openAddDialog}"
+                >
+                  <plume-icon name="plus" size="14"></plume-icon>
+                  Add member
+                </plume-button>
+              `
+            : nothing
+        }
       </div>
 
-      ${this._members.length === 0
-        ? html`
-          <div class="empty">
-            <plume-icon class="empty-icon" name="users" size="32"></plume-icon>
-            <span class="empty-text">${msg("No members found.")}</span>
-          </div>
-        `
-        : html`
-          <div class="table">
-            <div class="table-header cols-member">
-              <span>${msg("Member")}</span>
-              <span>${msg("Role")}</span>
-              <span class="cols-actions-right">${msg("Actions")}</span>
-            </div>
-            <div class="table-body">
-              ${this._members.map((m) => this.#renderMemberRow(m))}
-            </div>
-          </div>
-        `}
+      ${
+        this._members.length === 0
+          ? html`
+              <div class="empty">
+                <plume-icon
+                  class="empty-icon"
+                  name="users"
+                  size="32"
+                ></plume-icon>
+                <span class="empty-text">${msg("No members found.")}</span>
+              </div>
+            `
+          : html`
+              <div class="table">
+                <div class="table-header cols-member">
+                  <span>${msg("Member")}</span>
+                  <span>${msg("Role")}</span>
+                  <span class="cols-actions-right">${msg("Actions")}</span>
+                </div>
+                <div class="table-body">
+                  ${this._members.map((m) => this.#renderMemberRow(m))}
+                </div>
+              </div>
+            `
+      }
 
       <!-- Add-dialog -->
       <plume-dialog
@@ -647,9 +659,9 @@ export class PlumeProjectMembersView extends LitElement {
           ></plume-input>
 
           <div class="add-role-row">
-            <label class="add-role-label" for="pmv-add-role">${msg(
-              "Project role",
-            )}</label>
+            <label class="add-role-label" for="pmv-add-role"
+              >${msg("Project role")}</label
+            >
             <plume-select
               id="pmv-add-role"
               class="add-role-select"
@@ -657,73 +669,80 @@ export class PlumeProjectMembersView extends LitElement {
               .value="${this._addRole}"
               @change="${(e: CustomEvent) => {
                 this._addRole = e.detail as
-                  | "admin"
-                  | "member"
-                  | "viewer"
-                  | "guest";
+                  "admin" | "member" | "viewer" | "guest";
               }}"
             ></plume-select>
           </div>
 
           <div class="user-list">
             <div class="user-list-inner">
-              ${this._searchLoading
-                ? html`
-                  <div class="hint">
-                    <plume-spinner size="16"></plume-spinner>
-                  </div>
-                `
-                : this.#addableUsers.length === 0
-                ? html`
-                  <div class="hint">${msg("No users to add.")}</div>
-                `
-                : this.#addableUsers.map((u) => {
-                  const uid = u.id ?? "";
-                  const selected = this._selectedIds.includes(uid);
-                  const initial = (u.name ?? "?").charAt(0).toUpperCase();
-                  return html`
-                    <button
-                      type="button"
-                      class="user-row ${selected ? "selected" : ""}"
-                      @click="${() => this.#toggleUser(uid)}"
-                    >
-                      <plume-avatar size="sm">${initial}</plume-avatar>
-                      <div class="user-info">
-                        <div class="user-name">
-                          ${u.name ?? "Unknown"}
-                        </div>
-                        ${u.email
-                          ? html`
-                            <div class="user-email">${u.email}</div>
-                          `
-                          : nothing}
+              ${
+                this._searchLoading
+                  ? html`
+                      <div class="hint">
+                        <plume-spinner size="16"></plume-spinner>
                       </div>
-                      <span
-                        class="check-box ${selected ? "checked" : ""}"
-                      >
-                        ${selected
-                          ? html`
-                            <plume-icon name="check" size="10"></plume-icon>
-                          `
-                          : nothing}
-                      </span>
-                    </button>
-                  `;
-                })}
+                    `
+                  : this.#addableUsers.length === 0
+                    ? html` <div class="hint">${msg("No users to add.")}</div> `
+                    : this.#addableUsers.map((u) => {
+                        const uid = u.id ?? "";
+                        const selected = this._selectedIds.includes(uid);
+                        const initial = (u.name ?? "?").charAt(0).toUpperCase();
+                        return html`
+                          <button
+                            type="button"
+                            class="user-row ${selected ? "selected" : ""}"
+                            @click="${() => this.#toggleUser(uid)}"
+                          >
+                            <plume-avatar size="sm">${initial}</plume-avatar>
+                            <div class="user-info">
+                              <div class="user-name">
+                                ${u.name ?? "Unknown"}
+                              </div>
+                              ${
+                                u.email
+                                  ? html`
+                                      <div class="user-email">${u.email}</div>
+                                    `
+                                  : nothing
+                              }
+                            </div>
+                            <span
+                              class="check-box ${selected ? "checked" : ""}"
+                            >
+                              ${
+                                selected
+                                  ? html`
+                                      <plume-icon
+                                        name="check"
+                                        size="10"
+                                      ></plume-icon>
+                                    `
+                                  : nothing
+                              }
+                            </span>
+                          </button>
+                        `;
+                      })
+              }
             </div>
           </div>
 
-          ${this._selectedIds.length > 0
-            ? html`
-              <p class="selection-info">
-                ${this._selectedIds.length} selected
-              </p>
-            `
-            : nothing} ${this._addError
-            ? html`
-              <p class="error">${this._addError}</p>
-            `
-            : nothing}
+          ${
+            this._selectedIds.length > 0
+              ? html`
+                  <p class="selection-info">
+                    ${this._selectedIds.length} selected
+                  </p>
+                `
+              : nothing
+          }
+          ${
+            this._addError
+              ? html` <p class="error">${this._addError}</p> `
+              : nothing
+          }
         </div>
         <div slot="footer" class="add-footer">
           <plume-button
@@ -740,59 +759,67 @@ export class PlumeProjectMembersView extends LitElement {
             ?disabled="${this._adding || this._selectedIds.length === 0}"
             @click="${this.#addSelected}"
           >
-            ${this._adding
-              ? "Adding…"
-              : `Add selected (${this._selectedIds.length})`}
+            ${
+              this._adding
+                ? "Adding…"
+                : `Add selected (${this._selectedIds.length})`
+            }
           </plume-button>
         </div>
       </plume-dialog>
 
       <!-- Remove-dialog -->
-      ${this._removeConfirmId
-        ? html`
-          <plume-dialog
-            style="--dialog-w:24rem"
-            .open="${true}"
-            heading=${msg("Remove member")}
-            @close="${this.#cancelRemove}"
-          >
-            <p style="font-size:var(--text-sm);margin:0">
-              Are you sure you want to remove
-              <strong>${this._removeConfirmName}</strong>
-              from this project?
-            </p>
-            ${this._removeError
-              ? html`
-                <p class="error" style="margin-top:var(--space-2)">
-                  ${this._removeError}
+      ${
+        this._removeConfirmId
+          ? html`
+              <plume-dialog
+                style="--dialog-w:24rem"
+                .open="${true}"
+                heading=${msg("Remove member")}
+                @close="${this.#cancelRemove}"
+              >
+                <p style="font-size:var(--text-sm);margin:0">
+                  Are you sure you want to remove
+                  <strong>${this._removeConfirmName}</strong>
+                  from this project?
                 </p>
-              `
-              : nothing}
-            <div
-              slot="footer"
-              style="display:flex;justify-content:flex-end;gap:var(--space-2);width:100%"
-            >
-              <plume-button
-                variant="ghost"
-                type="button"
-                @click="${this.#cancelRemove}"
-              >
-                Cancel
-              </plume-button>
-              <plume-button
-                variant="destructive"
-                type="button"
-                ?disabled="${this._actingOn === this._removeConfirmId}"
-                @click="${this.#executeRemoveMember}"
-              >
-                ${this._actingOn === this._removeConfirmId
-                  ? "Removing…"
-                  : "Remove"}
-              </plume-button>
-            </div>
-          </plume-dialog>
-        `
-        : nothing}
+                ${
+                  this._removeError
+                    ? html`
+                        <p class="error" style="margin-top:var(--space-2)">
+                          ${this._removeError}
+                        </p>
+                      `
+                    : nothing
+                }
+                <div
+                  slot="footer"
+                  style="display:flex;justify-content:flex-end;gap:var(--space-2);width:100%"
+                >
+                  <plume-button
+                    variant="ghost"
+                    type="button"
+                    @click="${this.#cancelRemove}"
+                  >
+                    Cancel
+                  </plume-button>
+                  <plume-button
+                    variant="destructive"
+                    type="button"
+                    ?disabled="${this._actingOn === this._removeConfirmId}"
+                    @click="${this.#executeRemoveMember}"
+                  >
+                    ${
+                      this._actingOn === this._removeConfirmId
+                        ? "Removing…"
+                        : "Remove"
+                    }
+                  </plume-button>
+                </div>
+              </plume-dialog>
+            `
+          : nothing
+      }
     `;
   }
 
@@ -812,60 +839,62 @@ export class PlumeProjectMembersView extends LitElement {
           </plume-avatar>
           <div class="member-info">
             <div class="member-name">${name}</div>
-            ${email
-              ? html`
-                <div class="member-email">${email}</div>
-              `
-              : nothing}
+            ${
+              email ? html` <div class="member-email">${email}</div> ` : nothing
+            }
           </div>
         </div>
         <div>
-          ${isEditing
-            ? html`
-              <plume-select
-                class="role-select"
-                .options="${getROLE_OPTIONS()}"
-                .value="${role}"
-                @change="${(e: CustomEvent) => {
-                  this.#updateRole(id, e.detail as string);
-                }}"
-              ></plume-select>
-            `
-            : html`
-              <plume-role-badge .role="${role}"></plume-role-badge>
-            `}
+          ${
+            isEditing
+              ? html`
+                  <plume-select
+                    class="role-select"
+                    .options="${getROLE_OPTIONS()}"
+                    .value="${role}"
+                    @change="${(e: CustomEvent) => {
+                      this.#updateRole(id, e.detail as string);
+                    }}"
+                  ></plume-select>
+                `
+              : html` <plume-role-badge .role="${role}"></plume-role-badge> `
+          }
         </div>
         <div class="actions">
-          ${this.canManage && (m.role_overridable ?? false)
-            ? html`
-              ${!isEditing
-                ? html`
+          ${
+            this.canManage && (m.role_overridable ?? false)
+              ? html`
+                  ${
+                    !isEditing
+                      ? html`
+                          <button
+                            class="icon-btn"
+                            type="button"
+                            aria-label=${msg("Change role")}
+                            title=${msg("Change role")}
+                            ?disabled="${isBusy}"
+                            @click="${() => {
+                              this._editingRole = id;
+                            }}"
+                          >
+                            <plume-icon name="pencil" size="14"></plume-icon>
+                          </button>
+                        `
+                      : nothing
+                  }
                   <button
-                    class="icon-btn"
+                    class="icon-btn destructive"
                     type="button"
-                    aria-label=${msg("Change role")}
-                    title=${msg("Change role")}
+                    aria-label=${msg("Remove member")}
+                    title=${msg("Remove member")}
                     ?disabled="${isBusy}"
-                    @click="${() => {
-                      this._editingRole = id;
-                    }}"
+                    @click="${() => this.#confirmRemoveMember(id, name)}"
                   >
-                    <plume-icon name="pencil" size="14"></plume-icon>
+                    <plume-icon name="x" size="14"></plume-icon>
                   </button>
                 `
-                : nothing}
-              <button
-                class="icon-btn destructive"
-                type="button"
-                aria-label=${msg("Remove member")}
-                title=${msg("Remove member")}
-                ?disabled="${isBusy}"
-                @click="${() => this.#confirmRemoveMember(id, name)}"
-              >
-                <plume-icon name="x" size="14"></plume-icon>
-              </button>
-            `
-            : nothing}
+              : nothing
+          }
         </div>
       </div>
     `;

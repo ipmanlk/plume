@@ -153,9 +153,8 @@ export class PlumeCreateChannelDialog extends LitElement {
       showCreateChannel.value = { open: false, categoryId: null };
       this.#reset();
     } catch (err: unknown) {
-      this._error = err instanceof Error
-        ? err.message
-        : msg("Failed to create channel.");
+      this._error =
+        err instanceof Error ? err.message : msg("Failed to create channel.");
     } finally {
       this._creating = false;
     }
@@ -163,10 +162,12 @@ export class PlumeCreateChannelDialog extends LitElement {
 
   #renderProjectPicker() {
     const allProjects = projects.value;
-    const options = allProjects.projects.map((p) => ({
-      value: p.id || "",
-      label: p.name || "",
-    })).filter((o) => o.value);
+    const options = allProjects.projects
+      .map((p) => ({
+        value: p.id || "",
+        label: p.name || "",
+      }))
+      .filter((o) => o.value);
 
     return html`
       <div>
@@ -205,9 +206,9 @@ export class PlumeCreateChannelDialog extends LitElement {
             >
               <plume-icon name="hash" size="16"></plume-icon>
               <span class="kind-btn-name">${msg("Text")}</span>
-              <span class="kind-btn-desc">${msg(
-                "Send messages, images, files",
-              )}</span>
+              <span class="kind-btn-desc"
+                >${msg("Send messages, images, files")}</span
+              >
             </button>
             <button
               type="button"
@@ -218,9 +219,9 @@ export class PlumeCreateChannelDialog extends LitElement {
             >
               <plume-icon name="volume-2" size="16"></plume-icon>
               <span class="kind-btn-name">${msg("Voice")}</span>
-              <span class="kind-btn-desc">${msg(
-                "Voice chat with participants",
-              )}</span>
+              <span class="kind-btn-desc"
+                >${msg("Voice chat with participants")}</span
+              >
             </button>
           </div>
 
@@ -237,24 +238,22 @@ export class PlumeCreateChannelDialog extends LitElement {
             Lowercase, hyphens for spaces. Example: <code>team-updates</code>
           </p>
 
-          ${this.#renderProjectPicker()} ${categoryId
-            ? html`
-              <p class="hint">Will be created in the selected category.</p>
-            `
-            : html`
-              <p class="hint">No category selected. Channel will be uncategorized.</p>
-            `} ${this._error
-            ? html`
-              <p class="error">${this._error}</p>
-            `
-            : ""}
+          ${this.#renderProjectPicker()}
+          ${
+            categoryId
+              ? html`
+                  <p class="hint">Will be created in the selected category.</p>
+                `
+              : html`
+                  <p class="hint">
+                    No category selected. Channel will be uncategorized.
+                  </p>
+                `
+          }
+          ${this._error ? html` <p class="error">${this._error}</p> ` : ""}
         </div>
         <div slot="footer" class="footer">
-          <plume-button
-            variant="ghost"
-            type="button"
-            @click="${this.#onClose}"
-          >
+          <plume-button variant="ghost" type="button" @click="${this.#onClose}">
             Cancel
           </plume-button>
           <plume-button

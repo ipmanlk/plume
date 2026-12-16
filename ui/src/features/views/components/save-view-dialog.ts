@@ -229,24 +229,22 @@ export class PlumeSaveViewDialog extends LitElement {
         </div>
 
         <div slot="footer" class="footer-actions">
-          ${isEdit
-            ? html`
-              <plume-button
-                class="delete-btn"
-                variant="destructive"
-                size="sm"
-                ?disabled="${this._saving}"
-                @click="${this._delete}"
-              >
-                ${msg("Delete")}
-              </plume-button>
-            `
-            : nothing}
-          <plume-button
-            variant="outline"
-            size="sm"
-            @click="${this._onClose}"
-          >
+          ${
+            isEdit
+              ? html`
+                  <plume-button
+                    class="delete-btn"
+                    variant="destructive"
+                    size="sm"
+                    ?disabled="${this._saving}"
+                    @click="${this._delete}"
+                  >
+                    ${msg("Delete")}
+                  </plume-button>
+                `
+              : nothing
+          }
+          <plume-button variant="outline" size="sm" @click="${this._onClose}">
             ${msg("Cancel")}
           </plume-button>
           <plume-button

@@ -278,9 +278,7 @@ export class PlumeChatEditor extends LitElement {
     md = md + token + " ";
 
     el.replaceChildren();
-    el.appendChild(
-      buildDomFragment(md, (t, i) => this.#resolve(t, i)),
-    );
+    el.appendChild(buildDomFragment(md, (t, i) => this.#resolve(t, i)));
 
     placeCursorAtEnd(el);
     this.#emitChange();
@@ -347,8 +345,8 @@ export class PlumeChatEditor extends LitElement {
   #onKeydown(e: KeyboardEvent): void {
     // Backspace / Delete: delete whole chip if cursor is at chip boundary
     if (e.key === "Backspace" || e.key === "Delete") {
-      const chip = getChipAtCursor(this._editor) ??
-        getLastChipBeforeCursor(this._editor);
+      const chip =
+        getChipAtCursor(this._editor) ?? getLastChipBeforeCursor(this._editor);
       if (chip) {
         e.preventDefault();
         const next = chip.nextSibling;

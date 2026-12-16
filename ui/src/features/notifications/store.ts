@@ -29,9 +29,7 @@ export const unreadCount = signal<number>(0);
 
 // Actions
 /** Fetch the first page of notifications. */
-export async function fetchNotifications(
-  unreadOnly?: boolean,
-): Promise<void> {
+export async function fetchNotifications(unreadOnly?: boolean): Promise<void> {
   notifications.value = { ...initial, isLoading: true };
   try {
     const params: Record<string, string> = { limit: "20" };
@@ -79,11 +77,13 @@ export async function fetchMoreNotifications(
 export async function markNotificationRead(id: string): Promise<void> {
   try {
     await patchNotificationsByIdRead({ path: { id } });
-  } catch { /* optimistically proceed */ }
+  } catch {
+    /* optimistically proceed */
+  }
   const s = notifications.value;
   notifications.value = {
     ...s,
-    items: s.items.map((n) => n.id === id ? { ...n, is_read: true } : n),
+    items: s.items.map((n) => (n.id === id ? { ...n, is_read: true } : n)),
   };
   unreadCount.value = Math.max(0, unreadCount.value - 1);
 }
@@ -92,7 +92,9 @@ export async function markNotificationRead(id: string): Promise<void> {
 export async function markAllNotificationsRead(): Promise<void> {
   try {
     await patchNotificationsReadAll();
-  } catch { /* optimistically proceed */ }
+  } catch {
+    /* optimistically proceed */
+  }
   const s = notifications.value;
   notifications.value = {
     ...s,
@@ -106,7 +108,9 @@ export async function fetchUnreadCount(): Promise<void> {
   try {
     const { data } = await getNotificationsUnreadCount();
     unreadCount.value = (data as { count?: number })?.count ?? 0;
-  } catch { /* ignore */ }
+  } catch {
+    /* ignore */
+  }
 }
 
 /**
@@ -117,9 +121,7 @@ export async function fetchUnreadCount(): Promise<void> {
  * fetch will pick it up). This is the wiring that makes the bell react
  * live to mentions, assignments, and comments.
  */
-export function handleNotificationEvent(
-  notif: DtoNotificationResponse,
-): void {
+export function handleNotificationEvent(notif: DtoNotificationResponse): void {
   // Bump the unread badge.
   if (!notif.is_read) {
     unreadCount.value = unreadCount.value + 1;

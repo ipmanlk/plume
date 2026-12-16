@@ -147,18 +147,19 @@ export class PlumeNavList extends LitElement {
     const collapsed = !sidebarOpen.value && !sidebarIsMobile.value;
     return html`
       <div class="group">
-        ${this.label
-          ? html`
-            <div class="group-label">${this.label}</div>
-          `
-          : ""}
+        ${
+          this.label ? html` <div class="group-label">${this.label}</div> ` : ""
+        }
         <div class="menu">
           ${this.items.map((item) => {
             const active = isActive(path, item.url);
             // Inbox shows the live unread count.
-            const badge = item.url === "/inbox"
-              ? (unreadCount.value > 0 ? unreadCount.value : undefined)
-              : item.badge;
+            const badge =
+              item.url === "/inbox"
+                ? unreadCount.value > 0
+                  ? unreadCount.value
+                  : undefined
+                : item.badge;
             const preloadProjectDetail = () => {
               import("../../features/projects/project-detail-page.ts");
             };
@@ -171,30 +172,30 @@ export class PlumeNavList extends LitElement {
                   navigate(item.url);
                 }}"
                 href="${item.url}"
-                @mouseenter="${isProjectsLink
-                  ? preloadProjectDetail
-                  : undefined}"
+                @mouseenter="${
+                  isProjectsLink ? preloadProjectDetail : undefined
+                }"
                 @focus="${isProjectsLink ? preloadProjectDetail : undefined}"
               >
                 <plume-icon name="${item.icon}" size="16"></plume-icon>
                 <span class="text">${item.title}</span>
-                ${badge != null
-                  ? html`
-                    <span class="badge">${badge}</span>
-                  `
-                  : ""}
+                ${
+                  badge != null
+                    ? html` <span class="badge">${badge}</span> `
+                    : ""
+                }
               </a>
             `;
             return collapsed
               ? html`
-                <plume-tooltip
-                  text="${item.title}"
-                  side="right"
-                  .hidden="${!collapsed}"
-                >
-                  ${link}
-                </plume-tooltip>
-              `
+                  <plume-tooltip
+                    text="${item.title}"
+                    side="right"
+                    .hidden="${!collapsed}"
+                  >
+                    ${link}
+                  </plume-tooltip>
+                `
               : link;
           })}
         </div>

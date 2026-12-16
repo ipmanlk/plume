@@ -23,12 +23,7 @@ function getPaletteGroups(): PaletteGroup[] {
     {
       id: "plume",
       label: "Plume",
-      presetIds: [
-        "light",
-        "paper",
-        "dark",
-        "noir",
-      ],
+      presetIds: ["light", "paper", "dark", "noir"],
     },
     { id: "github-dark", label: "GitHub", presetIds: ["github-dark"] },
     {
@@ -235,9 +230,11 @@ export class PlumeThemeSwitcher extends LitElement {
     this._panel.style.left = `${Math.max(8, rect.left + rect.width - 200)}px`;
   }
 
-  private _applyAttrs(
-    preset: { palette: string; mode: string; color: string },
-  ): void {
+  private _applyAttrs(preset: {
+    palette: string;
+    mode: string;
+    color: string;
+  }): void {
     document.documentElement.dataset.palette = preset.palette;
     document.documentElement.dataset.theme = preset.mode;
     document.documentElement.dataset.color = preset.color;
@@ -320,11 +317,17 @@ export class PlumeThemeSwitcher extends LitElement {
           title="${msg("Preview theme")}"
         ></span>
         <span class="preset-label">${preset.label}</span>
-        ${active
-          ? html`
-            <plume-icon class="preset-check" name="check" size="14"></plume-icon>
-          `
-          : nothing}
+        ${
+          active
+            ? html`
+                <plume-icon
+                  class="preset-check"
+                  name="check"
+                  size="14"
+                ></plume-icon>
+              `
+            : nothing
+        }
       </button>
     `;
   }
@@ -342,25 +345,31 @@ export class PlumeThemeSwitcher extends LitElement {
         title="${msg("Switch theme")}"
       >
         <plume-icon name="${icon}" size="18"></plume-icon>
-        ${current
-          ? html`
-            <span class="trigger-dot" style="background:${current
-              .colorHex}"></span>
-          `
-          : nothing}
-      </button>
-      ${this._open
-        ? html`
-          <div class="panel">
-            ${getPaletteGroups().map((g) =>
-              html`
-                <div class="group-label">${g.label}</div>
-                ${g.presetIds.map((id) => this._renderPreset(id))}
+        ${
+          current
+            ? html`
+                <span
+                  class="trigger-dot"
+                  style="background:${current.colorHex}"
+                ></span>
               `
-            )}
-          </div>
-        `
-        : ""}
+            : nothing
+        }
+      </button>
+      ${
+        this._open
+          ? html`
+              <div class="panel">
+                ${getPaletteGroups().map(
+                  (g) => html`
+                    <div class="group-label">${g.label}</div>
+                    ${g.presetIds.map((id) => this._renderPreset(id))}
+                  `,
+                )}
+              </div>
+            `
+          : ""
+      }
     `;
   }
 }

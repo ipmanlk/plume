@@ -259,7 +259,7 @@ export class PlumeChatLayout extends LitElement {
 
   #bumpUnread(convId: string) {
     conversationList.value = conversationList.value.map((c) =>
-      c.id === convId ? { ...c, unread_count: (c.unread_count ?? 0) + 1 } : c
+      c.id === convId ? { ...c, unread_count: (c.unread_count ?? 0) + 1 } : c,
     );
   }
 
@@ -267,7 +267,7 @@ export class PlumeChatLayout extends LitElement {
     conversationList.value = conversationList.value.map((c) =>
       c.id === convId && (c.unread_count ?? 0) > 0
         ? { ...c, unread_count: 0 }
-        : c
+        : c,
     );
   }
 
@@ -343,17 +343,20 @@ export class PlumeChatLayout extends LitElement {
             if (!current.find((t) => t.user_id === p.user_id)) {
               typingUsers.value = {
                 ...typingUsers.value,
-                [activeId]: [...current, {
-                  user_id: p.user_id,
-                  ts: Date.now(),
-                }],
+                [activeId]: [
+                  ...current,
+                  {
+                    user_id: p.user_id,
+                    ts: Date.now(),
+                  },
+                ],
               };
             } else {
               // Refresh timestamp so expiry is sliding
               typingUsers.value = {
                 ...typingUsers.value,
                 [activeId]: current.map((t) =>
-                  t.user_id === p.user_id ? { ...t, ts: Date.now() } : t
+                  t.user_id === p.user_id ? { ...t, ts: Date.now() } : t,
                 ),
               };
             }
@@ -417,11 +420,14 @@ export class PlumeChatLayout extends LitElement {
     const conv = activeConversation.value;
     if (!conv?.id || conv.id === this.#prevPermissionsConvId) return;
     this.#prevPermissionsConvId = conv.id;
-    chatApi.myPermissions(conv.id).then((perms) => {
-      channelPermissions.value = perms;
-    }).catch(() => {
-      channelPermissions.value = null;
-    });
+    chatApi
+      .myPermissions(conv.id)
+      .then((perms) => {
+        channelPermissions.value = perms;
+      })
+      .catch(() => {
+        channelPermissions.value = null;
+      });
   }
 
   disconnectedCallback(): void {
@@ -461,34 +467,34 @@ export class PlumeChatLayout extends LitElement {
 
     return html`
       <style>
-      ${CL_STYLES}
+        ${CL_STYLES}
       </style>
-      ${this.mode === "workspace"
-        ? html`
-          <plume-workspace-sidebar></plume-workspace-sidebar>
-        `
-        : html`
-          <plume-dm-sidebar></plume-dm-sidebar>
-        `}
+      ${
+        this.mode === "workspace"
+          ? html` <plume-workspace-sidebar></plume-workspace-sidebar> `
+          : html` <plume-dm-sidebar></plume-dm-sidebar> `
+      }
       <div class="cl-main">
         <plume-chat-area></plume-chat-area>
-        ${settingsOpen && (settingsConvId.value || activeConv)
-          ? html`
-            <plume-channel-settings-panel
-              .conversationId="${settingsConvId.value ?? activeConv?.id ?? ""}"
-            ></plume-channel-settings-panel>
-          `
-          : membersOpen && activeConv
-          ? html`
-            <plume-member-list-panel
-              conversationId="${activeConv.id}"
-              .presence="${presence.value}"
-              @close="${() => {
-                showMemberList.value = false;
-              }}"
-            ></plume-member-list-panel>
-          `
-          : ""}
+        ${
+          settingsOpen && (settingsConvId.value || activeConv)
+            ? html`
+                <plume-channel-settings-panel
+                  .conversationId="${settingsConvId.value ?? activeConv?.id ?? ""}"
+                ></plume-channel-settings-panel>
+              `
+            : membersOpen && activeConv
+              ? html`
+                  <plume-member-list-panel
+                    conversationId="${activeConv.id}"
+                    .presence="${presence.value}"
+                    @close="${() => {
+                      showMemberList.value = false;
+                    }}"
+                  ></plume-member-list-panel>
+                `
+              : ""
+        }
       </div>
 
       <plume-create-category-dialog></plume-create-category-dialog>

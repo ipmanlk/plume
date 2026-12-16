@@ -54,9 +54,9 @@ export class PlumeField extends LitElement {
   #onSlotChange(e: Event) {
     const slot = e.target as HTMLSlotElement;
     const els = slot.assignedElements();
-    const first = els.find((el) => el.hasAttribute("name")) as
-      | HTMLElement
-      | null;
+    const first = els.find((el) =>
+      el.hasAttribute("name"),
+    ) as HTMLElement | null;
     if (first && first.id) {
       this._for = first.id;
     }
@@ -64,8 +64,9 @@ export class PlumeField extends LitElement {
 
   protected render() {
     return html`
-      <label for="${this._for}" @click="${this.#onLabelClick}">${this
-        .label}</label>
+      <label for="${this._for}" @click="${this.#onLabelClick}"
+        >${this.label}</label
+      >
       <slot @slotchange="${this.#onSlotChange}"></slot>
       <div class="error">${this.error}</div>
     `;

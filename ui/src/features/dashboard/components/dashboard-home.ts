@@ -314,16 +314,16 @@ export class PlumeDashboardHome extends LitElement {
   }
 
   protected render() {
-    const sectionTypes = this.sections
-      .map((s) => s.type ?? "")
-      .filter(Boolean);
+    const sectionTypes = this.sections.map((s) => s.type ?? "").filter(Boolean);
 
     return html`
-      ${this.showCustomize || this.showNew
-        ? html`
-          <div class="backdrop" @click="${this.#onBackdropClick}"></div>
-        `
-        : ""}
+      ${
+        this.showCustomize || this.showNew
+          ? html`
+              <div class="backdrop" @click="${this.#onBackdropClick}"></div>
+            `
+          : ""
+      }
 
       <div class="page-head">
         <div>
@@ -332,145 +332,174 @@ export class PlumeDashboardHome extends LitElement {
         </div>
         <div class="actions">
           <div style="position:relative">
-            <plume-button size="sm" @click="${() => {
-              this.showNew = !this.showNew;
-              this.showCustomize = false;
-            }}">
+            <plume-button
+              size="sm"
+              @click="${() => {
+                this.showNew = !this.showNew;
+                this.showCustomize = false;
+              }}"
+            >
               <plume-icon name="plus" size="16"></plume-icon>
               ${msg("New")}
             </plume-button>
-            ${this.showNew
-              ? html`
-                <div class="new-dropdown">
-                  <button
-                    @click="${() => {
-                      this.showNew = false;
-                      navigate("/projects");
-                    }}"
-                  >
-                    <plume-icon name="folder" size="16"></plume-icon>
-                    ${msg("New project")}
-                  </button>
-                  <button
-                    @click="${() => {
-                      this.showNew = false;
-                      navigate("/my-tasks");
-                    }}"
-                  >
-                    <plume-icon name="check-square" size="16"></plume-icon>
-                    ${msg("New task")}
-                  </button>
-                  <button
-                    @click="${() => {
-                      this.showNew = false;
-                      navigate("/messages");
-                    }}"
-                  >
-                    <plume-icon name="message-square" size="16"></plume-icon>
-                    ${msg("New message")}
-                  </button>
-                </div>
-              `
-              : ""}
+            ${
+              this.showNew
+                ? html`
+                    <div class="new-dropdown">
+                      <button
+                        @click="${() => {
+                          this.showNew = false;
+                          navigate("/projects");
+                        }}"
+                      >
+                        <plume-icon name="folder" size="16"></plume-icon>
+                        ${msg("New project")}
+                      </button>
+                      <button
+                        @click="${() => {
+                          this.showNew = false;
+                          navigate("/my-tasks");
+                        }}"
+                      >
+                        <plume-icon name="check-square" size="16"></plume-icon>
+                        ${msg("New task")}
+                      </button>
+                      <button
+                        @click="${() => {
+                          this.showNew = false;
+                          navigate("/messages");
+                        }}"
+                      >
+                        <plume-icon
+                          name="message-square"
+                          size="16"
+                        ></plume-icon>
+                        ${msg("New message")}
+                      </button>
+                    </div>
+                  `
+                : ""
+            }
           </div>
           <div style="position:relative">
-            <plume-button variant="outline" size="sm" @click="${() => {
-              this.showCustomize = !this.showCustomize;
-              this.showNew = false;
-            }}">
+            <plume-button
+              variant="outline"
+              size="sm"
+              @click="${() => {
+                this.showCustomize = !this.showCustomize;
+                this.showNew = false;
+              }}"
+            >
               <plume-icon name="settings-2" size="16"></plume-icon>
               ${msg("Customize")}
             </plume-button>
-            ${this.showCustomize
-              ? html`
-                <div class="customize-panel">
-                  <div class="panel-title">${msg("Dashboard sections")}</div>
-                  ${SECTION_TYPES.map((type) => {
-                    const meta = getSECTION_META()[type] ?? {
-                      label: type,
-                      description: "",
-                    };
-                    const checked = sectionTypes.includes(type);
-                    return html`
-                      <button
-                        class="item"
-                        @click="${() => this.#toggleSection(type)}"
-                      >
-                        <plume-icon
-                          name="check"
-                          size="16"
-                          style="opacity:${checked ? 1 : 0};flex-shrink:0"
-                        ></plume-icon>
-                        <div class="item-label">
-                          <span>${meta.label}</span>
-                          <span class="item-desc">${meta.description}</span>
-                        </div>
-                      </button>
-                    `;
-                  })}
-                </div>
-              `
-              : ""}
+            ${
+              this.showCustomize
+                ? html`
+                    <div class="customize-panel">
+                      <div class="panel-title">
+                        ${msg("Dashboard sections")}
+                      </div>
+                      ${SECTION_TYPES.map((type) => {
+                        const meta = getSECTION_META()[type] ?? {
+                          label: type,
+                          description: "",
+                        };
+                        const checked = sectionTypes.includes(type);
+                        return html`
+                          <button
+                            class="item"
+                            @click="${() => this.#toggleSection(type)}"
+                          >
+                            <plume-icon
+                              name="check"
+                              size="16"
+                              style="opacity:${checked ? 1 : 0};flex-shrink:0"
+                            ></plume-icon>
+                            <div class="item-label">
+                              <span>${meta.label}</span>
+                              <span class="item-desc">${meta.description}</span>
+                            </div>
+                          </button>
+                        `;
+                      })}
+                    </div>
+                  `
+                : ""
+            }
           </div>
         </div>
       </div>
 
       <div class="page-content">
-        ${this.isLoading
-          ? html`
-            <div class="sections">
-              ${SECTION_TYPES.slice(0, 2).map(
-                (_t) =>
-                  html`
-                    <plume-card class="skel-card">
-                      <div class="skel-line skel-title skeleton-shimmer"></div>
-                      <div class="skel-line skel-row-full skeleton-shimmer"></div>
-                      <div class="skel-line skel-row-75 skeleton-shimmer"></div>
-                      <div class="skel-line skel-row-50 skeleton-shimmer"></div>
-                    </plume-card>
-                  `,
-              )}
-            </div>
-          `
-          : this.sections.length === 0
-          ? html`
-            <div class="sections">
-              <div class="empty-state">
-                <div class="label">${msg("All sections hidden")}</div>
-                <div class="sublabel">${msg(
-                  'Click "Customize" to add sections back to your dashboard.',
-                )}</div>
-              </div>
-            </div>
-          `
-          : html`
-            <div class="sections">
-              ${this.sections.map((s) => {
-                const type = s.type ?? "";
-                if (
-                  !s.data ||
-                  (Array.isArray(s.data) && s.data.length === 0)
-                ) {
-                  const label = getSECTION_META()[type]?.label ?? type;
-                  const iconName = SECTION_ICONS[type] ?? "inbox";
-                  return html`
+        ${
+          this.isLoading
+            ? html`
+                <div class="sections">
+                  ${SECTION_TYPES.slice(0, 2).map(
+                    (_t) => html`
+                      <plume-card class="skel-card">
+                        <div
+                          class="skel-line skel-title skeleton-shimmer"
+                        ></div>
+                        <div
+                          class="skel-line skel-row-full skeleton-shimmer"
+                        ></div>
+                        <div
+                          class="skel-line skel-row-75 skeleton-shimmer"
+                        ></div>
+                        <div
+                          class="skel-line skel-row-50 skeleton-shimmer"
+                        ></div>
+                      </plume-card>
+                    `,
+                  )}
+                </div>
+              `
+            : this.sections.length === 0
+              ? html`
+                  <div class="sections">
                     <div class="empty-state">
-                      <div class="icon-wrap">
-                        <plume-icon
-                          name="${iconName}"
-                          size="20"
-                          style="color:var(--muted-foreground)"
-                        ></plume-icon>
+                      <div class="label">${msg("All sections hidden")}</div>
+                      <div class="sublabel">
+                        ${msg(
+                          'Click "Customize" to add sections back to your dashboard.',
+                        )}
                       </div>
-                      <div class="label">${label}</div>
-                      <div class="sublabel">${msg("Nothing to show yet.")}</div>
                     </div>
-                  `;
-                }
-                return this.#renderSection(s);
-              })}
-            </div>
-          `}
+                  </div>
+                `
+              : html`
+                  <div class="sections">
+                    ${this.sections.map((s) => {
+                      const type = s.type ?? "";
+                      if (
+                        !s.data ||
+                        (Array.isArray(s.data) && s.data.length === 0)
+                      ) {
+                        const label = getSECTION_META()[type]?.label ?? type;
+                        const iconName = SECTION_ICONS[type] ?? "inbox";
+                        return html`
+                          <div class="empty-state">
+                            <div class="icon-wrap">
+                              <plume-icon
+                                name="${iconName}"
+                                size="20"
+                                style="color:var(--muted-foreground)"
+                              ></plume-icon>
+                            </div>
+                            <div class="label">${label}</div>
+                            <div class="sublabel">
+                              ${msg("Nothing to show yet.")}
+                            </div>
+                          </div>
+                        `;
+                      }
+                      return this.#renderSection(s);
+                    })}
+                  </div>
+                `
+        }
       </div>
     `;
   }
@@ -487,9 +516,7 @@ export class PlumeDashboardHome extends LitElement {
         `;
       case "activity":
         return html`
-          <plume-activity-section
-            .data="${s.data}"
-          ></plume-activity-section>
+          <plume-activity-section .data="${s.data}"></plume-activity-section>
         `;
       case "stats":
         return html`
@@ -497,13 +524,10 @@ export class PlumeDashboardHome extends LitElement {
         `;
       case "projects":
         return html`
-          <plume-projects-section
-            .data="${s.data}"
-          ></plume-projects-section>
+          <plume-projects-section .data="${s.data}"></plume-projects-section>
         `;
       default:
-        return html`
-        `;
+        return html``;
     }
   }
 }

@@ -166,8 +166,7 @@ export class PlumeNavViews extends LitElement {
               ? `/projects/${v.project_slug}?view=${v.id}`
               : `/views/${v.id}`;
             const active = isProjectView
-              ? path === `/projects/${v.project_slug}` &&
-                currentViewId === v.id
+              ? path === `/projects/${v.project_slug}` && currentViewId === v.id
               : path === href;
             const icon = v.layout === "board" ? "layout-grid" : "list";
 
@@ -200,9 +199,10 @@ export class PlumeNavViews extends LitElement {
             `;
             return collapsed
               ? html`
-                <plume-tooltip text="${v
-                  .name}" side="right">${row}</plume-tooltip>
-              `
+                  <plume-tooltip text="${v.name}" side="right"
+                    >${row}</plume-tooltip
+                  >
+                `
               : row;
           })}
         </div>

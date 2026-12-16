@@ -59,21 +59,21 @@ export class PlumeSkeleton extends LitElement {
 
   render() {
     const items = Array.from({ length: this.count }, (_, i) => i);
-    const cls = this.variant === "avatar"
-      ? "skel skel-avatar"
-      : this.variant === "card"
-      ? "skel skel-card"
-      : "skel";
+    const cls =
+      this.variant === "avatar"
+        ? "skel skel-avatar"
+        : this.variant === "card"
+          ? "skel skel-card"
+          : "skel";
     return html`
       <div class="skel-wrap">
         ${items.map(
-          () =>
-            html`
-              <div
-                class="${cls}"
-                style="width:${this.width};height:${this.height}"
-              ></div>
-            `,
+          () => html`
+            <div
+              class="${cls}"
+              style="width:${this.width};height:${this.height}"
+            ></div>
+          `,
         )}
       </div>
     `;

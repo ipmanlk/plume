@@ -333,7 +333,8 @@ export class PlumeViewDetailPage extends LitElement {
             low: 3,
             none: 4,
           };
-          cmp = (ranks[a.priority ?? "none"] ?? 4) -
+          cmp =
+            (ranks[a.priority ?? "none"] ?? 4) -
             (ranks[b.priority ?? "none"] ?? 4);
           break;
         }
@@ -352,7 +353,8 @@ export class PlumeViewDetailPage extends LitElement {
           break;
         case "updated_at":
         default:
-          cmp = new Date(a.updated_at ?? 0).getTime() -
+          cmp =
+            new Date(a.updated_at ?? 0).getTime() -
             new Date(b.updated_at ?? 0).getTime();
           break;
       }
@@ -380,8 +382,11 @@ export class PlumeViewDetailPage extends LitElement {
   private _renderSortIcon(field: SortField): ReturnType<typeof html> {
     if (this._sortField !== field) {
       return html`
-        <plume-icon name="arrow-up-down" size="12"
-          class="sort-icon-inactive"></plume-icon>
+        <plume-icon
+          name="arrow-up-down"
+          size="12"
+          class="sort-icon-inactive"
+        ></plume-icon>
       `;
     }
     return html`
@@ -425,15 +430,15 @@ export class PlumeViewDetailPage extends LitElement {
   private _renderTaskRow(task: DtoTaskListResponse): ReturnType<typeof html> {
     const dueDate = task.due_at
       ? new Date(task.due_at).toLocaleDateString(getLocale(), {
-        month: "short",
-        day: "numeric",
-      })
+          month: "short",
+          day: "numeric",
+        })
       : "—";
     const updated = task.updated_at
       ? new Date(task.updated_at).toLocaleDateString(getLocale(), {
-        month: "short",
-        day: "numeric",
-      })
+          month: "short",
+          day: "numeric",
+        })
       : "—";
 
     const priorityColors: Record<string, string> = {
@@ -505,9 +510,10 @@ export class PlumeViewDetailPage extends LitElement {
               size="18"
             ></plume-icon>
             <h1>${this._view.name}</h1>
-            <span class="count">${sortedTasks.length} ${sortedTasks.length === 1
-              ? msg("task")
-              : msg("tasks")}</span>
+            <span class="count"
+              >${sortedTasks.length}
+              ${sortedTasks.length === 1 ? msg("task") : msg("tasks")}</span
+            >
 
             <plume-popover placement="bottom-end">
               <button slot="trigger" class="kbd-btn" title="${msg("Actions")}">
@@ -532,58 +538,63 @@ export class PlumeViewDetailPage extends LitElement {
             </plume-popover>
           </div>
 
-          ${activeFilters.length > 0
-            ? html`
-              <div class="filters-bar">
-                ${activeFilters.map(
-                  ([k, v]) =>
-                    html`
-                      <span class="filter-tag"><span class="key">${humanizeKey(
-                        k,
-                      )}:</span>
-                        ${humanizeValue(k, v)}</span>
-                    `,
-                )}
-              </div>
-            `
-            : null}
+          ${
+            activeFilters.length > 0
+              ? html`
+                  <div class="filters-bar">
+                    ${activeFilters.map(
+                      ([k, v]) => html`
+                        <span class="filter-tag"
+                          ><span class="key">${humanizeKey(k)}:</span>
+                          ${humanizeValue(k, v)}</span
+                        >
+                      `,
+                    )}
+                  </div>
+                `
+              : null
+          }
 
           <div class="content">
-            ${sortedTasks.length === 0
-              ? html`
-                <div class="empty">${msg(
-                  "No tasks match this view's filters.",
-                )}</div>
-              `
-              : html`
-                <div class="table">
-                  ${this._renderHeader()}
-                  <div class="table-body">
-                    ${sortedTasks.map((task) => this._renderTaskRow(task))}
-                  </div>
-                </div>
-              `}
+            ${
+              sortedTasks.length === 0
+                ? html`
+                    <div class="empty">
+                      ${msg("No tasks match this view's filters.")}
+                    </div>
+                  `
+                : html`
+                    <div class="table">
+                      ${this._renderHeader()}
+                      <div class="table-body">
+                        ${sortedTasks.map((task) => this._renderTaskRow(task))}
+                      </div>
+                    </div>
+                  `
+            }
           </div>
         </div>
       </plume-app-layout>
 
-      ${this._view
-        ? html`
-          <plume-save-view-dialog
-            .open="${this._showEditDialog}"
-            .viewId="${this._view.id}"
-            .viewName="${this._view.name}"
-            .viewLayout="${this._view.layout}"
-            .existingFilters="${this._view.filters}"
-            @close="${() => (this._showEditDialog = false)}"
-            @view-updated="${() => {
-              this._showEditDialog = false;
-              void this._loadView();
-            }}"
-            @view-deleted="${() => navigate("/views")}"
-          ></plume-save-view-dialog>
-        `
-        : null}
+      ${
+        this._view
+          ? html`
+              <plume-save-view-dialog
+                .open="${this._showEditDialog}"
+                .viewId="${this._view.id}"
+                .viewName="${this._view.name}"
+                .viewLayout="${this._view.layout}"
+                .existingFilters="${this._view.filters}"
+                @close="${() => (this._showEditDialog = false)}"
+                @view-updated="${() => {
+                  this._showEditDialog = false;
+                  void this._loadView();
+                }}"
+                @view-deleted="${() => navigate("/views")}"
+              ></plume-save-view-dialog>
+            `
+          : null
+      }
     `;
   }
 }

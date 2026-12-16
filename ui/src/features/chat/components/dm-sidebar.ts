@@ -317,16 +317,15 @@ export class PlumeDmSidebar extends LitElement {
     try {
       const updated = await chatApi.updateConversation(conv.id, { name });
       conversationList.value = conversationList.value.map((c) =>
-        c.id === conv.id ? { ...c, ...updated } : c
+        c.id === conv.id ? { ...c, ...updated } : c,
       );
       if (activeConversation.value?.id === conv.id) {
         activeConversation.value = { ...activeConversation.value, ...updated };
       }
       this._closeRename();
     } catch (err: unknown) {
-      this._error = err instanceof Error
-        ? err.message
-        : msg("Failed to rename.");
+      this._error =
+        err instanceof Error ? err.message : msg("Failed to rename.");
     } finally {
       this._saving = false;
     }
@@ -336,13 +335,12 @@ export class PlumeDmSidebar extends LitElement {
     const convs = conversationList.value;
     const activeId = activeConversation.value?.id;
 
-    const dmConvs = convs.filter((c) =>
-      c.type === "direct" || c.type === "group"
-    )
+    const dmConvs = convs
+      .filter((c) => c.type === "direct" || c.type === "group")
       .sort((a, b) =>
         (b.last_message?.created_at || b.created_at).localeCompare(
           a.last_message?.created_at || a.created_at,
-        )
+        ),
       );
 
     return html`
@@ -360,97 +358,122 @@ export class PlumeDmSidebar extends LitElement {
 
       <div class="scroll-area">
         <div class="section-label">Messages</div>
-        ${dmConvs.length === 0
-          ? html`
-            <div class="empty-hint">No conversations yet. Start a new message!</div>
-          `
-          : dmConvs.map(
-            (conv) =>
-              html`
-                <div class="dm-row">
-                  <button
-                    class="dm-item"
-                    ?data-active="${activeId === conv.id}"
-                    @click="${() => this._selectConv(conv)}"
-                  >
-                    <span class="presence-dot ${this._getStatus(
-                      conv.partner_user_id || "",
-                    )}"></span>
-                    <span class="dm-name">${getDmName(conv)}</span>
-                    ${conv.unread_count > 0
-                      ? html`
-                        <span class="dm-badge">${conv.unread_count > 99
-                          ? "99+"
-                          : conv.unread_count}</span>
-                      `
-                      : ""}
-                  </button>
-                  <button
-                    type="button"
-                    class="dm-more-btn ${this._menuConvId === conv.id
-                      ? "open"
-                      : ""}"
-                    aria-label=${msg("Conversation actions")}
-                    @click="${(e: Event) => this._toggleMenu(e, conv.id)}"
-                  >
-                    <plume-icon name="more-vertical" size="14"></plume-icon>
-                  </button>
-                  ${this._menuConvId === conv.id
-                    ? html`
-                      <div class="dm-menu">
-                        <button class="dm-menu-item" @click="${() =>
-                          this._openRename(conv)}">
-                          <plume-icon name="pencil" size="14"></plume-icon>
-                          Rename
-                        </button>
-                      </div>
-                    `
-                    : nothing}
+        ${
+          dmConvs.length === 0
+            ? html`
+                <div class="empty-hint">
+                  No conversations yet. Start a new message!
                 </div>
-              `,
-          )}
+              `
+            : dmConvs.map(
+                (conv) => html`
+                  <div class="dm-row">
+                    <button
+                      class="dm-item"
+                      ?data-active="${activeId === conv.id}"
+                      @click="${() => this._selectConv(conv)}"
+                    >
+                      <span
+                        class="presence-dot ${this._getStatus(
+                          conv.partner_user_id || "",
+                        )}"
+                      ></span>
+                      <span class="dm-name">${getDmName(conv)}</span>
+                      ${
+                        conv.unread_count > 0
+                          ? html`
+                              <span class="dm-badge"
+                                >${
+                                  conv.unread_count > 99
+                                    ? "99+"
+                                    : conv.unread_count
+                                }</span
+                              >
+                            `
+                          : ""
+                      }
+                    </button>
+                    <button
+                      type="button"
+                      class="dm-more-btn ${
+                        this._menuConvId === conv.id ? "open" : ""
+                      }"
+                      aria-label=${msg("Conversation actions")}
+                      @click="${(e: Event) => this._toggleMenu(e, conv.id)}"
+                    >
+                      <plume-icon name="more-vertical" size="14"></plume-icon>
+                    </button>
+                    ${
+                      this._menuConvId === conv.id
+                        ? html`
+                            <div class="dm-menu">
+                              <button
+                                class="dm-menu-item"
+                                @click="${() => this._openRename(conv)}"
+                              >
+                                <plume-icon
+                                  name="pencil"
+                                  size="14"
+                                ></plume-icon>
+                                Rename
+                              </button>
+                            </div>
+                          `
+                        : nothing
+                    }
+                  </div>
+                `,
+              )
+        }
       </div>
 
-      ${this._renameConv
-        ? html`
-          <plume-dialog
-            style="--dialog-w:24rem"
-            .open="${true}"
-            heading="Rename conversation"
-            @close="${this._closeRename}"
-          >
-            <div class="ds-dlg-body">
-              <plume-input
-                placeholder=${msg("Conversation name")}
-                .value="${this._renameValue}"
-                maxlength="100"
-                autofocus
-                @input="${(e: Event) => {
-                  this._renameValue = (e.target as HTMLInputElement).value;
-                }}"
-              ></plume-input>
-              ${this._error
-                ? html`
-                  <p class="ds-error">${this._error}</p>
-                `
-                : nothing}
-            </div>
-            <div
-              slot="footer"
-              style="display:flex;justify-content:flex-end;gap:var(--space-2);width:100%"
-            >
-              <plume-button variant="ghost" type="button" @click="${this
-                ._closeRename}">
-                Cancel
-              </plume-button>
-              <plume-button ?disabled="${this._saving ||
-                !this._renameValue.trim()}" @click="${this._onRenameSubmit}">
-                ${this._saving ? "Saving..." : "Save"}
-              </plume-button>
-            </div>
-          </plume-dialog>
-        `
-        : nothing}
+      ${
+        this._renameConv
+          ? html`
+              <plume-dialog
+                style="--dialog-w:24rem"
+                .open="${true}"
+                heading="Rename conversation"
+                @close="${this._closeRename}"
+              >
+                <div class="ds-dlg-body">
+                  <plume-input
+                    placeholder=${msg("Conversation name")}
+                    .value="${this._renameValue}"
+                    maxlength="100"
+                    autofocus
+                    @input="${(e: Event) => {
+                      this._renameValue = (e.target as HTMLInputElement).value;
+                    }}"
+                  ></plume-input>
+                  ${
+                    this._error
+                      ? html` <p class="ds-error">${this._error}</p> `
+                      : nothing
+                  }
+                </div>
+                <div
+                  slot="footer"
+                  style="display:flex;justify-content:flex-end;gap:var(--space-2);width:100%"
+                >
+                  <plume-button
+                    variant="ghost"
+                    type="button"
+                    @click="${this._closeRename}"
+                  >
+                    Cancel
+                  </plume-button>
+                  <plume-button
+                    ?disabled="${this._saving || !this._renameValue.trim()}"
+                    @click="${this._onRenameSubmit}"
+                  >
+                    ${this._saving ? "Saving..." : "Save"}
+                  </plume-button>
+                </div>
+              </plume-dialog>
+            `
+          : nothing
+      }
     `;
   }
 }

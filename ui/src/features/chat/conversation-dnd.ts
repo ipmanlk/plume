@@ -45,14 +45,10 @@ function siblingsFor(
 }
 
 /** Compute a new position_key for inserting at `gapIndex` among `siblings`. */
-function keyForGap(
-  siblings: Conversation[],
-  gapIndex: number,
-): string {
+function keyForGap(siblings: Conversation[], gapIndex: number): string {
   const prev = gapIndex > 0 ? siblings[gapIndex - 1].position_key : null;
-  const next = gapIndex < siblings.length
-    ? siblings[gapIndex].position_key
-    : null;
+  const next =
+    gapIndex < siblings.length ? siblings[gapIndex].position_key : null;
   return generateKeyBetween(prev, next);
 }
 
@@ -65,10 +61,12 @@ function computeCatGap(
     container.querySelectorAll<HTMLElement>(".ws-category"),
   );
   const filtered = excludeId
-    ? rows.filter((el) =>
-      el.querySelector(".ws-cat-header")?.getAttribute("data-category-id") !==
-        excludeId
-    )
+    ? rows.filter(
+        (el) =>
+          el
+            .querySelector(".ws-cat-header")
+            ?.getAttribute("data-category-id") !== excludeId,
+      )
     : rows;
   if (filtered.length === 0) return 0;
   for (const r of filtered) {
@@ -90,10 +88,12 @@ function computeCatGapY(
     container.querySelectorAll<HTMLElement>(".ws-category"),
   );
   const filtered = excludeId
-    ? rows.filter((el) =>
-      el.querySelector(".ws-cat-header")?.getAttribute("data-category-id") !==
-        excludeId
-    )
+    ? rows.filter(
+        (el) =>
+          el
+            .querySelector(".ws-cat-header")
+            ?.getAttribute("data-category-id") !== excludeId,
+      )
     : rows;
   if (filtered.length === 0) return 0;
   if (gapIndex === 0) {
@@ -121,7 +121,7 @@ async function persistMove(
   conversationList.value = prevList.map((c) =>
     c.id === src.id
       ? { ...c, parent_id: destParentId, position_key: newKey }
-      : c
+      : c,
   );
   try {
     await chatApi.updatePosition(src.id, {

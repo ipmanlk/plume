@@ -391,11 +391,7 @@ export class PlumeProjectDetailPage extends LitElement {
       this._layout = layoutParam;
     }
     const sortParam = url.searchParams.get("sort") as
-      | "title"
-      | "status"
-      | "priority"
-      | "due_at"
-      | null;
+      "title" | "status" | "priority" | "due_at" | null;
     if (sortParam) this._sortField = sortParam;
     const dirParam = url.searchParams.get("dir") as "asc" | "desc" | null;
     if (dirParam) this._sortDir = dirParam;
@@ -629,10 +625,7 @@ export class PlumeProjectDetailPage extends LitElement {
 
   #onSortChange(e: CustomEvent<{ field: string; dir: string }>) {
     this._sortField = e.detail.field as
-      | "title"
-      | "status"
-      | "priority"
-      | "due_at";
+      "title" | "status" | "priority" | "due_at";
     this._sortDir = e.detail.dir as "asc" | "desc";
     const url = new URL(window.location.href);
     url.searchParams.set("sort", this._sortField);
@@ -726,7 +719,7 @@ export class PlumeProjectDetailPage extends LitElement {
       if (this._filters.label_ids.length > 0) {
         const taskLabelIds = new Set((t.labels ?? []).map((l) => l.id));
         const hasAll = this._filters.label_ids.every((id) =>
-          taskLabelIds.has(id)
+          taskLabelIds.has(id),
         );
         if (!hasAll) return false;
       }
@@ -818,8 +811,8 @@ export class PlumeProjectDetailPage extends LitElement {
     if (!activeView) return;
     const url = new URL(window.location.href);
     const currentFilters = urlToViewFilters(url);
-    const newLayout = (url.searchParams.get("layout") as "board" | "list") ??
-      activeView.layout;
+    const newLayout =
+      (url.searchParams.get("layout") as "board" | "list") ?? activeView.layout;
     await updateView(activeView.id, {
       name: activeView.name,
       layout: newLayout,
@@ -833,9 +826,7 @@ export class PlumeProjectDetailPage extends LitElement {
     const view = e.detail as SavedView;
     if (view?.id) {
       this._showSaveViewDialog = false;
-      void this._fetchProjectViews(
-        this.#loadedProjectId ?? "",
-      );
+      void this._fetchProjectViews(this.#loadedProjectId ?? "");
       this.#handleViewTabClick(view.id);
     }
   }
@@ -846,30 +837,31 @@ export class PlumeProjectDetailPage extends LitElement {
     if (isLoading || !project) {
       return html`
         <style>
-        ${PDP_STYLES}
+          ${PDP_STYLES}
         </style>
         <plume-app-layout>
           <div class="pdp-empty page-enter">
-            ${isLoading
-              ? html`
-                <plume-spinner></plume-spinner>
-              `
-              : html`
-                <p>Project not found</p>
-                <plume-button
-                  variant="outline"
-                  size="sm"
-                  @click="${() => navigate("/projects")}"
-                >
-                  Back to projects
-                </plume-button>
-              `}
+            ${
+              isLoading
+                ? html` <plume-spinner></plume-spinner> `
+                : html`
+                    <p>Project not found</p>
+                    <plume-button
+                      variant="outline"
+                      size="sm"
+                      @click="${() => navigate("/projects")}"
+                    >
+                      Back to projects
+                    </plume-button>
+                  `
+            }
           </div>
         </plume-app-layout>
       `;
     }
 
-    const canManage = hasProjectPermission(ProjectPermission.ProjectManage) ||
+    const canManage =
+      hasProjectPermission(ProjectPermission.ProjectManage) ||
       hasProjectPermission(ProjectPermission.ProjectStatusManage) ||
       hasProjectPermission(ProjectPermission.ProjectCycleManage);
     const canManageMembers = hasProjectPermission(
@@ -881,8 +873,8 @@ export class PlumeProjectDetailPage extends LitElement {
     const grouped = tasksByStatus(filteredTasks);
 
     // Views integration
-    const activeView = this._projectViews.find((v) => v.id === this._viewId) ??
-      null;
+    const activeView =
+      this._projectViews.find((v) => v.id === this._viewId) ?? null;
     const surl = new URL(window.location.href);
     const currentFilters = urlToViewFilters(surl);
     const effectiveLayout: Layout = activeView
@@ -893,12 +885,12 @@ export class PlumeProjectDetailPage extends LitElement {
       ? !filtersEqual(currentFilters, activeView.filters) ||
         this._layout !== activeView.layout
       : !!(
-        this._filters.search ||
-        this._filters.priority ||
-        this._filters.status_id ||
-        this._filters.assignee_id ||
-        this._cycleFilter
-      );
+          this._filters.search ||
+          this._filters.priority ||
+          this._filters.status_id ||
+          this._filters.assignee_id ||
+          this._cycleFilter
+        );
 
     const tabs: { id: string; label: string; isView?: boolean }[] = [
       { id: "board", label: msg("Board") },
@@ -915,7 +907,7 @@ export class PlumeProjectDetailPage extends LitElement {
 
     return html`
       <style>
-      ${PDP_STYLES}
+        ${PDP_STYLES}
       </style>
       <plume-app-layout>
         <div class="pdp-page page-enter">
@@ -935,190 +927,207 @@ export class PlumeProjectDetailPage extends LitElement {
             </div>
             <h1>${project.name}</h1>
             <div class="pdp-header-actions">
-              ${hasUnsavedFilters && activeView
-                ? html`
-                  <plume-button-group
-                    size="sm"
-                    .actions="${[
-                      {
-                        label: msg("Save as new view"),
-                        value: "save-as-new",
-                      },
-                      {
-                        label: msg("Reset to saved"),
-                        value: "reset",
-                      },
-                    ]}"
-                    @button-group-main="${this.#handleSaveChanges}"
-                    @button-group-action="${(e: CustomEvent) => {
-                      if (
-                        e.detail?.value === "save-as-new"
-                      ) {
-                        this._showSaveViewDialog = true;
-                      } else if (
-                        e.detail?.value === "reset"
-                      ) {
-                        this.#handleResetToSavedView();
-                      }
-                    }}"
-                  >
-                    <plume-icon name="save" size="14"></plume-icon>
-                    Save changes
-                  </plume-button-group>
-                `
-                : hasUnsavedFilters && !activeView
-                ? html`
-                  <plume-button
-                    size="sm"
-                    variant="outline"
-                    @click="${() => (this._showSaveViewDialog = true)}"
-                  >
-                    <plume-icon name="save" size="14"></plume-icon>
-                    Save view
-                  </plume-button>
-                `
-                : nothing} ${canCreateTasks
-                ? html`
-                  <plume-button
-                    size="sm"
-                    @click="${() => {
-                      this._showCreate = true;
-                    }}"
-                  >
-                    <plume-icon name="plus" size="16"></plume-icon>
-                    New task
-                  </plume-button>
-                `
-                : nothing}
+              ${
+                hasUnsavedFilters && activeView
+                  ? html`
+                      <plume-button-group
+                        size="sm"
+                        .actions="${[
+                          {
+                            label: msg("Save as new view"),
+                            value: "save-as-new",
+                          },
+                          {
+                            label: msg("Reset to saved"),
+                            value: "reset",
+                          },
+                        ]}"
+                        @button-group-main="${this.#handleSaveChanges}"
+                        @button-group-action="${(e: CustomEvent) => {
+                          if (e.detail?.value === "save-as-new") {
+                            this._showSaveViewDialog = true;
+                          } else if (e.detail?.value === "reset") {
+                            this.#handleResetToSavedView();
+                          }
+                        }}"
+                      >
+                        <plume-icon name="save" size="14"></plume-icon>
+                        Save changes
+                      </plume-button-group>
+                    `
+                  : hasUnsavedFilters && !activeView
+                    ? html`
+                        <plume-button
+                          size="sm"
+                          variant="outline"
+                          @click="${() => (this._showSaveViewDialog = true)}"
+                        >
+                          <plume-icon name="save" size="14"></plume-icon>
+                          Save view
+                        </plume-button>
+                      `
+                    : nothing
+              }
+              ${
+                canCreateTasks
+                  ? html`
+                      <plume-button
+                        size="sm"
+                        @click="${() => {
+                          this._showCreate = true;
+                        }}"
+                      >
+                        <plume-icon name="plus" size="16"></plume-icon>
+                        New task
+                      </plume-button>
+                    `
+                  : nothing
+              }
             </div>
           </div>
 
           <div class="pdp-sticky-wrap">
             <div class="pdp-tabs">
-              ${tabs.map(
-                (t) => {
-                  const isActive = t.isView
-                    ? activeView?.id === t.id
-                    : !activeView && effectiveLayout === t.id;
-                  return html`
-                    <button
-                      class="pdp-tab ${isActive ? "active" : ""}"
-                      @click="${() => {
-                        if (t.isView) {
-                          this.#handleViewTabClick(t.id);
-                        } else {
-                          this._viewId = "";
-                          const u = new URL(window.location.href);
-                          u.searchParams.delete("view");
-                          window.history.replaceState(null, "", u.toString());
-                          this.#setLayout(t.id as Layout);
-                        }
-                      }}"
-                    >
-                      ${t
-                        .label} ${t.isView && activeView?.id === t.id &&
-                          hasUnsavedFilters
-                        ? html`
-                          <span class="pdp-unsaved-dot"></span>
-                        `
-                        : nothing}
-                    </button>
-                  `;
-                },
-              )}
+              ${tabs.map((t) => {
+                const isActive = t.isView
+                  ? activeView?.id === t.id
+                  : !activeView && effectiveLayout === t.id;
+                return html`
+                  <button
+                    class="pdp-tab ${isActive ? "active" : ""}"
+                    @click="${() => {
+                      if (t.isView) {
+                        this.#handleViewTabClick(t.id);
+                      } else {
+                        this._viewId = "";
+                        const u = new URL(window.location.href);
+                        u.searchParams.delete("view");
+                        window.history.replaceState(null, "", u.toString());
+                        this.#setLayout(t.id as Layout);
+                      }
+                    }}"
+                  >
+                    ${t.label}
+                    ${
+                      t.isView && activeView?.id === t.id && hasUnsavedFilters
+                        ? html` <span class="pdp-unsaved-dot"></span> `
+                        : nothing
+                    }
+                  </button>
+                `;
+              })}
             </div>
 
-            ${(effectiveLayout === "board" || effectiveLayout === "list")
-              ? html`
-                <div class="pdp-filter-bar">
-                  <plume-filter-bar
-                    .projectId="${project.id ?? ""}"
-                    .statuses="${statuses}"
-                    .filters="${this._filters}"
-                    @filters-change="${this.#onFiltersChange}"
-                  ></plume-filter-bar>
-                  ${effectiveLayout === "board"
-                    ? html`
-                      <button
-                        class="pdp-subtask-toggle${this._showSubtasks
-                          ? " active"
-                          : ""}"
-                        type="button"
-                        title="${this._showSubtasks
-                          ? "Hide subtasks"
-                          : "Show subtasks on the board"}"
-                        @click="${() => this.#toggleShowSubtasks()}"
-                      >
-                        <plume-icon name="list-checks" size="14"></plume-icon>
-                        ${this._showSubtasks ? "Subtasks on" : "Subtasks"}
-                      </button>
-                    `
-                    : nothing}
-                </div>
-              `
-              : nothing} ${hasCycles && effectiveLayout !== "settings" &&
-                effectiveLayout !== "cycles"
-              ? html`
-                <plume-cycle-bar
-                  .cycles="${cycles.value.projectId === project.id
-                    ? cycles.value.cycles
-                    : []}"
-                  .activeCycleId="${this._cycleFilter}"
-                  @cycle-change="${this.#onCycleChange}"
-                ></plume-cycle-bar>
-              `
-              : nothing}
+            ${
+              effectiveLayout === "board" || effectiveLayout === "list"
+                ? html`
+                    <div class="pdp-filter-bar">
+                      <plume-filter-bar
+                        .projectId="${project.id ?? ""}"
+                        .statuses="${statuses}"
+                        .filters="${this._filters}"
+                        @filters-change="${this.#onFiltersChange}"
+                      ></plume-filter-bar>
+                      ${
+                        effectiveLayout === "board"
+                          ? html`
+                              <button
+                                class="pdp-subtask-toggle${
+                                  this._showSubtasks ? " active" : ""
+                                }"
+                                type="button"
+                                title="${
+                                  this._showSubtasks
+                                    ? "Hide subtasks"
+                                    : "Show subtasks on the board"
+                                }"
+                                @click="${() => this.#toggleShowSubtasks()}"
+                              >
+                                <plume-icon
+                                  name="list-checks"
+                                  size="14"
+                                ></plume-icon>
+                                ${this._showSubtasks ? "Subtasks on" : "Subtasks"}
+                              </button>
+                            `
+                          : nothing
+                      }
+                    </div>
+                  `
+                : nothing
+            }
+            ${
+              hasCycles &&
+              effectiveLayout !== "settings" &&
+              effectiveLayout !== "cycles"
+                ? html`
+                    <plume-cycle-bar
+                      .cycles="${
+                        cycles.value.projectId === project.id
+                          ? cycles.value.cycles
+                          : []
+                      }"
+                      .activeCycleId="${this._cycleFilter}"
+                      @cycle-change="${this.#onCycleChange}"
+                    ></plume-cycle-bar>
+                  `
+                : nothing
+            }
           </div>
 
           <div class="pdp-content">
-            ${effectiveLayout === "board"
-              ? html`
-                <plume-kanban-board
-                  .statuses="${statuses}"
-                  .tasks="${filteredTasks}"
-                  .grouped="${grouped}"
-                  .projectId="${project.id ?? ""}"
-                  .showSubtasks="${this._showSubtasks}"
-                  @task-click="${(e: CustomEvent) =>
-                    this.#onTaskClick(e.detail)}"
-                ></plume-kanban-board>
-              `
-              : effectiveLayout === "list"
-              ? html`
-                <plume-list-view
-                  .statuses="${statuses}"
-                  .tasks="${filteredTasks}"
-                  .projectId="${project.id ?? ""}"
-                  .sortField="${this._sortField}"
-                  .sortDir="${this._sortDir}"
-                  @task-click="${(e: CustomEvent) =>
-                    this.#onTaskClick(e.detail)}"
-                  @sort-change="${this.#onSortChange}"
-                ></plume-list-view>
-              `
-              : effectiveLayout === "cycles"
-              ? html`
-                <plume-cycles-view
-                  .cycles="${cycles.value.projectId === project.id
-                    ? cycles.value.cycles
-                    : []}"
-                ></plume-cycles-view>
-              `
-              : effectiveLayout === "members"
-              ? html`
-                <plume-project-members-view
-                  .projectId="${project.id ?? ""}"
-                  .canManage="${canManageMembers}"
-                ></plume-project-members-view>
-              `
-              : effectiveLayout === "settings"
-              ? html`
-                <plume-settings-view
-                  .project="${project}"
-                  .statuses="${statuses}"
-                ></plume-settings-view>
-              `
-              : nothing}
+            ${
+              effectiveLayout === "board"
+                ? html`
+                    <plume-kanban-board
+                      .statuses="${statuses}"
+                      .tasks="${filteredTasks}"
+                      .grouped="${grouped}"
+                      .projectId="${project.id ?? ""}"
+                      .showSubtasks="${this._showSubtasks}"
+                      @task-click="${(e: CustomEvent) =>
+                        this.#onTaskClick(e.detail)}"
+                    ></plume-kanban-board>
+                  `
+                : effectiveLayout === "list"
+                  ? html`
+                      <plume-list-view
+                        .statuses="${statuses}"
+                        .tasks="${filteredTasks}"
+                        .projectId="${project.id ?? ""}"
+                        .sortField="${this._sortField}"
+                        .sortDir="${this._sortDir}"
+                        @task-click="${(e: CustomEvent) =>
+                          this.#onTaskClick(e.detail)}"
+                        @sort-change="${this.#onSortChange}"
+                      ></plume-list-view>
+                    `
+                  : effectiveLayout === "cycles"
+                    ? html`
+                        <plume-cycles-view
+                          .cycles="${
+                            cycles.value.projectId === project.id
+                              ? cycles.value.cycles
+                              : []
+                          }"
+                        ></plume-cycles-view>
+                      `
+                    : effectiveLayout === "members"
+                      ? html`
+                          <plume-project-members-view
+                            .projectId="${project.id ?? ""}"
+                            .canManage="${canManageMembers}"
+                          ></plume-project-members-view>
+                        `
+                      : effectiveLayout === "settings"
+                        ? html`
+                            <plume-settings-view
+                              .project="${project}"
+                              .statuses="${statuses}"
+                            ></plume-settings-view>
+                          `
+                        : nothing
+            }
           </div>
         </div>
 
@@ -1130,9 +1139,10 @@ export class PlumeProjectDetailPage extends LitElement {
         ></plume-task-dialog>
 
         <plume-task-detail-dialog
-          .task="${tasks.find(
-            (t) => t.id === projectDetail.value.selectedTaskId,
-          ) ?? null}"
+          .task="${
+            tasks.find((t) => t.id === projectDetail.value.selectedTaskId) ??
+            null
+          }"
           .project="${project}"
           .statuses="${statuses}"
           @close="${this.#onTaskDetailClose}"

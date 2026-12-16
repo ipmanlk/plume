@@ -113,7 +113,7 @@ function createMention(resolveLabel?: MentionLabelResolver) {
         .attrs ?? { type: "everyone", id: "" };
       const type = attrs.type;
       const id = attrs.id;
-      const label = resolveLabel ? resolveLabel(type, id) : (id || "everyone");
+      const label = resolveLabel ? resolveLabel(type, id) : id || "everyone";
       return {
         type: "mention",
         attrs: { type, id, label },
@@ -211,7 +211,8 @@ export class PlumeTaskEditor extends LitElement {
       background: transparent;
       color: var(--muted-foreground);
       cursor: pointer;
-      transition: background var(--dur-fast) var(--ease-1),
+      transition:
+        background var(--dur-fast) var(--ease-1),
         color var(--dur-fast) var(--ease-1);
     }
     .tb-btn:hover {
@@ -374,7 +375,8 @@ export class PlumeTaskEditor extends LitElement {
       background: transparent;
       color: var(--muted-foreground);
       cursor: pointer;
-      transition: background var(--dur-fast) var(--ease-1),
+      transition:
+        background var(--dur-fast) var(--ease-1),
         color var(--dur-fast) var(--ease-1);
     }
     .bubble-menu button:hover {
@@ -744,126 +746,131 @@ export class PlumeTaskEditor extends LitElement {
   protected render() {
     return html`
       <div class="wrap">
-        <div class="editor-shell" data-read-only=${this.editable
-          ? "false"
-          : "true"}>
-          ${this.editable
-            ? html`
-              <div class="toolbar">
-                <div class="toolbar-group">
-                  <button
-                    class="tb-btn ${this._active.heading ? "is-active" : ""}"
-                    title="${msg("Heading 1")}"
-                    @click=${() => this._run("h1")}
-                  >
-                    <b>H1</b>
-                  </button>
-                  <button
-                    class="tb-btn"
-                    title="${msg("Heading 2")}"
-                    @click=${() => this._run("h2")}
-                  >
-                    <b>H2</b>
-                  </button>
-                  <button
-                    class="tb-btn"
-                    title="${msg("Heading 3")}"
-                    @click=${() => this._run("h3")}
-                  >
-                    <b>H3</b>
-                  </button>
-                </div>
-                <div class="toolbar-divider"></div>
-                <div class="toolbar-group">
-                  <button
-                    class="tb-btn ${this._active.bold ? "is-active" : ""}"
-                    title="${msg("Bold")}"
-                    @click=${() => this._run("bold")}
-                  >
-                    <plume-icon name="bold" size="15"></plume-icon>
-                  </button>
-                  <button
-                    class="tb-btn ${this._active.italic ? "is-active" : ""}"
-                    title="${msg("Italic")}"
-                    @click=${() => this._run("italic")}
-                  >
-                    <plume-icon name="italic" size="15"></plume-icon>
-                  </button>
-                  <button
-                    class="tb-btn ${this._active.strike ? "is-active" : ""}"
-                    title="${msg("Strikethrough")}"
-                    @click=${() => this._run("strike")}
-                  >
-                    <plume-icon name="strikethrough" size="15"></plume-icon>
-                  </button>
-                  <button
-                    class="tb-btn ${this._active.code ? "is-active" : ""}"
-                    title="${msg("Inline code")}"
-                    @click=${() => this._run("code")}
-                  >
-                    <plume-icon name="code" size="15"></plume-icon>
-                  </button>
-                </div>
-                <div class="toolbar-divider"></div>
-                <div class="toolbar-group">
-                  <button
-                    class="tb-btn ${this._active.bulletList ? "is-active" : ""}"
-                    title="${msg("Bullet list")}"
-                    @click=${() => this._run("bulletList")}
-                  >
-                    <plume-icon name="list" size="15"></plume-icon>
-                  </button>
-                  <button
-                    class="tb-btn ${this._active.orderedList
-                      ? "is-active"
-                      : ""}"
-                    title="${msg("Numbered list")}"
-                    @click=${() => this._run("orderedList")}
-                  >
-                    <plume-icon name="list-ordered" size="15"></plume-icon>
-                  </button>
-                  <button
-                    class="tb-btn ${this._active.blockquote ? "is-active" : ""}"
-                    title="${msg("Quote")}"
-                    @click=${() => this._run("blockquote")}
-                  >
-                    <plume-icon name="quote" size="15"></plume-icon>
-                  </button>
-                </div>
-                <div class="toolbar-divider"></div>
-                <div class="toolbar-group">
-                  <button
-                    class="tb-btn"
-                    title="${msg("Undo")}"
-                    ?disabled=${!this._canUndo}
-                    @click=${() => this._run("undo")}
-                  >
-                    <plume-icon name="undo" size="15"></plume-icon>
-                  </button>
-                  <button
-                    class="tb-btn"
-                    title="${msg("Redo")}"
-                    ?disabled=${!this._canRedo}
-                    @click=${() => this._run("redo")}
-                  >
-                    <plume-icon name="redo" size="15"></plume-icon>
-                  </button>
-                </div>
-              </div>
-            `
-            : nothing}
+        <div
+          class="editor-shell"
+          data-read-only=${this.editable ? "false" : "true"}
+        >
+          ${
+            this.editable
+              ? html`
+                  <div class="toolbar">
+                    <div class="toolbar-group">
+                      <button
+                        class="tb-btn ${this._active.heading ? "is-active" : ""}"
+                        title="${msg("Heading 1")}"
+                        @click=${() => this._run("h1")}
+                      >
+                        <b>H1</b>
+                      </button>
+                      <button
+                        class="tb-btn"
+                        title="${msg("Heading 2")}"
+                        @click=${() => this._run("h2")}
+                      >
+                        <b>H2</b>
+                      </button>
+                      <button
+                        class="tb-btn"
+                        title="${msg("Heading 3")}"
+                        @click=${() => this._run("h3")}
+                      >
+                        <b>H3</b>
+                      </button>
+                    </div>
+                    <div class="toolbar-divider"></div>
+                    <div class="toolbar-group">
+                      <button
+                        class="tb-btn ${this._active.bold ? "is-active" : ""}"
+                        title="${msg("Bold")}"
+                        @click=${() => this._run("bold")}
+                      >
+                        <plume-icon name="bold" size="15"></plume-icon>
+                      </button>
+                      <button
+                        class="tb-btn ${this._active.italic ? "is-active" : ""}"
+                        title="${msg("Italic")}"
+                        @click=${() => this._run("italic")}
+                      >
+                        <plume-icon name="italic" size="15"></plume-icon>
+                      </button>
+                      <button
+                        class="tb-btn ${this._active.strike ? "is-active" : ""}"
+                        title="${msg("Strikethrough")}"
+                        @click=${() => this._run("strike")}
+                      >
+                        <plume-icon name="strikethrough" size="15"></plume-icon>
+                      </button>
+                      <button
+                        class="tb-btn ${this._active.code ? "is-active" : ""}"
+                        title="${msg("Inline code")}"
+                        @click=${() => this._run("code")}
+                      >
+                        <plume-icon name="code" size="15"></plume-icon>
+                      </button>
+                    </div>
+                    <div class="toolbar-divider"></div>
+                    <div class="toolbar-group">
+                      <button
+                        class="tb-btn ${this._active.bulletList ? "is-active" : ""}"
+                        title="${msg("Bullet list")}"
+                        @click=${() => this._run("bulletList")}
+                      >
+                        <plume-icon name="list" size="15"></plume-icon>
+                      </button>
+                      <button
+                        class="tb-btn ${
+                          this._active.orderedList ? "is-active" : ""
+                        }"
+                        title="${msg("Numbered list")}"
+                        @click=${() => this._run("orderedList")}
+                      >
+                        <plume-icon name="list-ordered" size="15"></plume-icon>
+                      </button>
+                      <button
+                        class="tb-btn ${this._active.blockquote ? "is-active" : ""}"
+                        title="${msg("Quote")}"
+                        @click=${() => this._run("blockquote")}
+                      >
+                        <plume-icon name="quote" size="15"></plume-icon>
+                      </button>
+                    </div>
+                    <div class="toolbar-divider"></div>
+                    <div class="toolbar-group">
+                      <button
+                        class="tb-btn"
+                        title="${msg("Undo")}"
+                        ?disabled=${!this._canUndo}
+                        @click=${() => this._run("undo")}
+                      >
+                        <plume-icon name="undo" size="15"></plume-icon>
+                      </button>
+                      <button
+                        class="tb-btn"
+                        title="${msg("Redo")}"
+                        ?disabled=${!this._canRedo}
+                        @click=${() => this._run("redo")}
+                      >
+                        <plume-icon name="redo" size="15"></plume-icon>
+                      </button>
+                    </div>
+                  </div>
+                `
+              : nothing
+          }
           <div class="editor-mount"></div>
         </div>
-        ${this._mentionOpen
-          ? html`
-            <plume-mention-popover
-              .query=${this._mentionQuery}
-              .left=${this._mentionLeft}
-              @pick=${this._onMentionPick}
-              @close=${this._onMentionClose}
-            ></plume-mention-popover>
-          `
-          : nothing}
+        ${
+          this._mentionOpen
+            ? html`
+                <plume-mention-popover
+                  .query=${this._mentionQuery}
+                  .left=${this._mentionLeft}
+                  @pick=${this._onMentionPick}
+                  @close=${this._onMentionClose}
+                ></plume-mention-popover>
+              `
+            : nothing
+        }
       </div>
     `;
   }

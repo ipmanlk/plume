@@ -104,20 +104,19 @@ export class PlumeStatsSection extends LitElement {
       <plume-card style="border-style:dashed">
         <div class="grid">
           ${getSTAT_ITEMS().map(
-            ({ key, label, icon, color }) =>
-              html`
-                <div class="stat">
-                  <plume-icon
-                    name="${icon}"
-                    size="20"
-                    style="color:${color}"
-                  ></plume-icon>
-                  <span class="stat-value">${stats[
-                    key as keyof DashboardStats
-                  ]}</span>
-                  <span class="stat-label">${label}</span>
-                </div>
-              `,
+            ({ key, label, icon, color }) => html`
+              <div class="stat">
+                <plume-icon
+                  name="${icon}"
+                  size="20"
+                  style="color:${color}"
+                ></plume-icon>
+                <span class="stat-value"
+                  >${stats[key as keyof DashboardStats]}</span
+                >
+                <span class="stat-label">${label}</span>
+              </div>
+            `,
           )}
         </div>
       </plume-card>

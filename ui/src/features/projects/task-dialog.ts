@@ -214,16 +214,19 @@ export class PlumeTaskDialog extends LitElement {
 
     const hasCycles = (this.project?.cycle_duration ?? 0) > 0;
     const [membersRes, cyclesRes] = await Promise.all([
-      getProjectsByIdMembers({ path: { id: pid }, throwOnError: true })
-        .catch(() => null),
+      getProjectsByIdMembers({ path: { id: pid }, throwOnError: true }).catch(
+        () => null,
+      ),
       hasCycles
-        ? getProjectsByIdCycles({ path: { id: pid }, throwOnError: true })
-          .catch(() => null)
+        ? getProjectsByIdCycles({
+            path: { id: pid },
+            throwOnError: true,
+          }).catch(() => null)
         : Promise.resolve(null),
     ]);
 
     this._members = membersRes?.data?.items ?? [];
-    this._cycles = (cyclesRes?.data) ?? [];
+    this._cycles = cyclesRes?.data ?? [];
   }
 
   private get _isValid() {
@@ -301,9 +304,8 @@ export class PlumeTaskDialog extends LitElement {
             <plume-input
               placeholder=${msg("Enter task title...")}
               .value="${this._title}"
-              @input="${(
-                e: Event,
-              ) => (this._title = (e.target as HTMLInputElement).value)}"
+              @input="${(e: Event) =>
+                (this._title = (e.target as HTMLInputElement).value)}"
             ></plume-input>
           </plume-field>
 
@@ -316,36 +318,41 @@ export class PlumeTaskDialog extends LitElement {
             @change="${(e: CustomEvent) => (this._tab = e.detail)}"
           ></plume-tabs>
 
-          <div class="td-tab-content" role="tabpanel"
-            aria-labelledby="tab-${this._tab}">
-            ${this._tab === "properties"
-              ? this._renderProperties(
-                statusOptions,
-                memberOptions,
-                cycleOptions,
-                hasCycles,
-              )
-              : this._tab === "description"
-              ? this._renderDescription()
-              : nothing}
+          <div
+            class="td-tab-content"
+            role="tabpanel"
+            aria-labelledby="tab-${this._tab}"
+          >
+            ${
+              this._tab === "properties"
+                ? this._renderProperties(
+                    statusOptions,
+                    memberOptions,
+                    cycleOptions,
+                    hasCycles,
+                  )
+                : this._tab === "description"
+                  ? this._renderDescription()
+                  : nothing
+            }
           </div>
         </div>
 
         <div class="td-footer" slot="footer">
-          ${this._error
-            ? html`
-              <span class="td-error">${this._error}</span>
-            `
-            : nothing}
+          ${
+            this._error
+              ? html` <span class="td-error">${this._error}</span> `
+              : nothing
+          }
           <span class="td-spacer"></span>
-          <plume-button
-            variant="ghost"
-            @click="${() => (this.open = false)}"
-          >Cancel</plume-button>
+          <plume-button variant="ghost" @click="${() => (this.open = false)}"
+            >Cancel</plume-button
+          >
           <plume-button
             ?disabled="${this._submitting || !this._isValid}"
             @click="${this._submit}"
-          >${this._submitting ? "Creating..." : "Create task"}</plume-button>
+            >${this._submitting ? "Creating..." : "Create task"}</plume-button
+          >
         </div>
       </plume-dialog>
     `;
@@ -385,33 +392,32 @@ export class PlumeTaskDialog extends LitElement {
           <plume-input
             type="datetime-local"
             .value="${this._startedAt}"
-            @input="${(
-              e: Event,
-            ) => (this._startedAt = (e.target as HTMLInputElement).value)}"
+            @input="${(e: Event) =>
+              (this._startedAt = (e.target as HTMLInputElement).value)}"
           ></plume-input>
         </plume-field>
         <plume-field label="Due date">
           <plume-input
             type="datetime-local"
             .value="${this._dueAt}"
-            @input="${(
-              e: Event,
-            ) => (this._dueAt = (e.target as HTMLInputElement).value)}"
+            @input="${(e: Event) =>
+              (this._dueAt = (e.target as HTMLInputElement).value)}"
           ></plume-input>
         </plume-field>
-        ${hasCycles
-          ? html`
-            <plume-field label="Cycle">
-              <plume-select
-                .options="${cycleOptions}"
-                .value="${this._cycleId ?? ""}"
-                @change="${(
-                  e: CustomEvent,
-                ) => (this._cycleId = e.detail || null)}"
-              ></plume-select>
-            </plume-field>
-          `
-          : nothing}
+        ${
+          hasCycles
+            ? html`
+                <plume-field label="Cycle">
+                  <plume-select
+                    .options="${cycleOptions}"
+                    .value="${this._cycleId ?? ""}"
+                    @change="${(e: CustomEvent) =>
+                      (this._cycleId = e.detail || null)}"
+                  ></plume-select>
+                </plume-field>
+              `
+            : nothing
+        }
         <plume-field label="Estimate (hours)">
           <plume-input
             type="number"
@@ -434,9 +440,8 @@ export class PlumeTaskDialog extends LitElement {
         class="td-desc"
         placeholder=${msg("Add description...")}
         .value="${this._description}"
-        @input="${(
-          e: Event,
-        ) => (this._description = (e.target as HTMLTextAreaElement).value)}"
+        @input="${(e: Event) =>
+          (this._description = (e.target as HTMLTextAreaElement).value)}"
       ></textarea>
     `;
   }

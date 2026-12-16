@@ -129,9 +129,11 @@ export class PlumeResetPasswordPage extends LitElement {
             <plume-card>
               <div class="title">
                 <h1>${msg("Invalid or expired reset link")}</h1>
-                <p>${msg(
-                  "This password reset link is invalid or has expired. Please request a new one.",
-                )}</p>
+                <p>
+                  ${msg(
+                    "This password reset link is invalid or has expired. Please request a new one.",
+                  )}
+                </p>
               </div>
             </plume-card>
           </div>
@@ -148,38 +150,46 @@ export class PlumeResetPasswordPage extends LitElement {
                 <h1>${msg("Set new password")}</h1>
                 <p>${msg("Enter your new password")}</p>
               </div>
-              <plume-field label="${msg("New password")}" ?invalid=${!!this
-                .error}>
+              <plume-field
+                label="${msg("New password")}"
+                ?invalid=${!!this.error}
+              >
                 <plume-input
                   type="password"
                   placeholder="${msg("At least 8 characters")}"
                   .value=${live(this.newPassword)}
-                  @input=${(
-                    e: Event,
-                  ) => (this.newPassword =
-                    (e.target as HTMLInputElement).value)}
+                  @input=${(e: Event) =>
+                    (this.newPassword = (e.target as HTMLInputElement).value)}
                 ></plume-input>
               </plume-field>
               <plume-field label=${msg("Confirm new password")}>
                 <plume-input
                   type="password"
                   .value=${live(this.confirmPassword)}
-                  @input=${(
-                    e: Event,
-                  ) => (this.confirmPassword =
-                    (e.target as HTMLInputElement).value)}
+                  @input=${(e: Event) =>
+                    (this.confirmPassword = (
+                      e.target as HTMLInputElement
+                    ).value)}
                 ></plume-input>
               </plume-field>
-              ${this.error
-                ? html`<div class="form-error">${this.error}</div>`
-                : null}
-              <plume-button type="submit" fluid ?disabled=${this.submitting ||
-                !this.newPassword || !this.confirmPassword}>
-                ${this.submitting
-                  ? html`<plume-spinner></plume-spinner><span>${
-                    msg("Resetting...")
-                  }</span>`
-                  : msg("Reset password")}
+              ${
+                this.error
+                  ? html`<div class="form-error">${this.error}</div>`
+                  : null
+              }
+              <plume-button
+                type="submit"
+                fluid
+                ?disabled=${
+                  this.submitting || !this.newPassword || !this.confirmPassword
+                }
+              >
+                ${
+                  this.submitting
+                    ? html`<plume-spinner></plume-spinner
+                        ><span>${msg("Resetting...")}</span>`
+                    : msg("Reset password")
+                }
               </plume-button>
             </form>
           </plume-card>
@@ -208,9 +218,8 @@ export class PlumeResetPasswordPage extends LitElement {
       showToast(msg("Password reset successfully — please log in"));
       navigate("/login");
     } catch (err) {
-      this.error = err instanceof Error
-        ? err.message
-        : msg("Failed to reset password");
+      this.error =
+        err instanceof Error ? err.message : msg("Failed to reset password");
     } finally {
       this.submitting = false;
     }

@@ -1,7 +1,7 @@
 /**
- * DOMPurify stub for Deno test environments.
+ * DOMPurify stub for Node.js test environments.
  * The real DOMPurify requires a browser DOM (document.createElement,
- * createHTMLDocument) which isn't available in Deno's runtime.
+ * createHTMLDocument) which isn't available in Node.js.
  *
  * This stub mirrors the DOMPurify.sanitize() interface but acts as a
  * pass-through. Security assertions on the final sanitized output rely on

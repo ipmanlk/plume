@@ -76,7 +76,7 @@ export class PlumeChatPage extends LitElement {
   protected render() {
     return html`
       <style>
-      ${CP_STYLES}
+        ${CP_STYLES}
       </style>
       <plume-app-layout data-fullscreen>
         <plume-chat-layout

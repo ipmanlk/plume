@@ -24,10 +24,15 @@ jobs:
         with:
           go-version-file: 'go.mod'
 
-      - name: Set up Deno
-        uses: denoland/setup-deno@v2
+      - uses: pnpm/action-setup@v4
         with:
-          deno-version: v2.x
+          version: 12.29.0
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: '.node-version'
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
 
       - name: Cache Go build & modules
         uses: actions/cache@v6
@@ -40,10 +45,9 @@ jobs:
             ${{ runner.os }}-go-
 
       # The server binary embeds the built SPA (ui/embed.go → //go:embed dist),
-      # so the UI must be built before any `go build`. Deno resolves the npm
-      # tools (tsc, vite) from ui/package.json + ui/deno.lock.
+      # so the UI must be built before any `go build`.
       - name: Install UI dependencies
-        run: cd ui && deno install
+        run: pnpm --dir ui install --frozen-lockfile
 
       - name: Build UI
         run: make build-ui
@@ -139,13 +143,18 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
-      - name: Set up Deno
-        uses: denoland/setup-deno@v2
+      - uses: pnpm/action-setup@v4
         with:
-          deno-version: v2.x
+          version: 12.29.0
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: '.node-version'
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
 
       - name: Install UI dependencies
-        run: cd ui && deno install
+        run: pnpm --dir ui install --frozen-lockfile
 
       - name: Verify generated API types are current
         # Regenerates the TS SDK from the committed swagger spec and fails if
@@ -166,17 +175,21 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: denoland/setup-deno@v2
+      - uses: pnpm/action-setup@v4
         with:
-          deno-version: v2.x
+          version: 12.29.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: '.node-version'
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
       - name: Install UI dependencies
-        run: cd ui && deno install
+        run: pnpm --dir ui install --frozen-lockfile
       - name: Type-check
         run: make build-ui
       - name: Format check
-        # Fails if any TS isn't deno-fmt'd (excludes auto-generated src/api/,
-        # locales, and locale codes per ui/deno.json).
-        run: cd ui && deno fmt --check
+        # Excludes generated sources per .prettierignore.
+        run: pnpm --dir ui format:check
       - name: Lint (no .innerHTML)
         run: make lint-ui
       - name: UI tests

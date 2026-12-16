@@ -41,14 +41,13 @@ export class PlumeStepper extends LitElement {
     const active = this.#clamped();
     return html`
       ${Array.from({ length: this.steps }).map(
-        (_, i) =>
-          html`
-            <div
-              class="step ${i <= active ? "active" : ""}"
-              role="presentation"
-              aria-current="${i === active ? "step" : undefined}"
-            ></div>
-          `,
+        (_, i) => html`
+          <div
+            class="step ${i <= active ? "active" : ""}"
+            role="presentation"
+            aria-current="${i === active ? "step" : undefined}"
+          ></div>
+        `,
       )}
     `;
   }

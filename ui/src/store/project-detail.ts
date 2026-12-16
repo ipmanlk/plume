@@ -112,12 +112,11 @@ export async function fetchProjectDetail(slug: string): Promise<void> {
 
     projectDetail.value = {
       project,
-      statuses: (statusesRes.data) ??
-        [],
-      tasks: (tasksRes.data) ?? [],
+      statuses: statusesRes.data ?? [],
+      tasks: tasksRes.data ?? [],
       isLoading: false,
       selectedTaskId: projectDetail.value.selectedTaskId,
-      access: (accessRes.data) ?? null,
+      access: accessRes.data ?? null,
     };
   } catch (err) {
     logError("fetchProjectDetail failed:", err);
@@ -201,11 +200,11 @@ export async function moveTask(
     tasks: prev.map((t) =>
       t.id === taskId
         ? {
-          ...t,
-          status_id: target.status_id,
-          position_key: target.position_key,
-        }
-        : t
+            ...t,
+            status_id: target.status_id,
+            position_key: target.position_key,
+          }
+        : t,
     ),
   };
   try {
@@ -234,7 +233,7 @@ export async function updateTask(
   projectDetail.value = {
     ...projectDetail.value,
     tasks: prev.map((t) =>
-      t.id === taskId ? { ...t, ...patch } as DtoTaskResponse : t
+      t.id === taskId ? ({ ...t, ...patch } as DtoTaskResponse) : t,
     ),
   };
   try {
@@ -276,7 +275,7 @@ export async function setTaskLabels(
   projectDetail.value = {
     ...projectDetail.value,
     tasks: prev.map((t) =>
-      t.id === taskId ? { ...t, labels: optimisticLabels } : t
+      t.id === taskId ? { ...t, labels: optimisticLabels } : t,
     ),
   };
   try {
@@ -346,9 +345,7 @@ export async function duplicateTask(
 export async function reorderSubtasks(
   projectId: string,
   taskId: string,
-  operations: Array<
-    { task_id: string; position_key: string }
-  >,
+  operations: Array<{ task_id: string; position_key: string }>,
 ): Promise<void> {
   try {
     await postProjectsByIdTasksByTaskIdSubtasksReorder({
@@ -408,8 +405,8 @@ export async function fetchTaskDependencies(
       }),
     ]);
     return {
-      blocking: (bRes.data) ?? [],
-      blocked: (dRes.data) ?? [],
+      blocking: bRes.data ?? [],
+      blocked: dRes.data ?? [],
     };
   } catch (err) {
     logError("fetchTaskDependencies failed:", err);
@@ -457,10 +454,9 @@ export async function removeTaskDependency(
 }
 
 /** Get tasks grouped by status, sorted by position_key */
-export function tasksByStatus(tasks: DtoTaskResponse[]): Map<
-  string,
-  DtoTaskResponse[]
-> {
+export function tasksByStatus(
+  tasks: DtoTaskResponse[],
+): Map<string, DtoTaskResponse[]> {
   const map = new Map<string, DtoTaskResponse[]>();
   for (const t of tasks) {
     const sid = t.status_id ?? "";
@@ -470,7 +466,7 @@ export function tasksByStatus(tasks: DtoTaskResponse[]): Map<
   }
   for (const list of map.values()) {
     list.sort((a, b) =>
-      (a.position_key ?? "") < (b.position_key ?? "") ? -1 : 1
+      (a.position_key ?? "") < (b.position_key ?? "") ? -1 : 1,
     );
   }
   return map;
@@ -556,8 +552,6 @@ export async function refreshStatuses(
  * reorder) so the UI updates instantly; pair with `refreshStatuses` to
  * reconcile once the server round-trip finishes.
  */
-export function setProjectStatuses(
-  statuses: DtoTaskStatusResponse[],
-): void {
+export function setProjectStatuses(statuses: DtoTaskStatusResponse[]): void {
   projectDetail.value = { ...projectDetail.value, statuses };
 }

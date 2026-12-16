@@ -139,45 +139,50 @@ export class PlumeProjectsSection extends LitElement {
       <plume-card>
         <div class="header">
           <span class="title">${msg("Projects")}</span>
-          <button
-            class="view-all"
-            @click="${() => navigate("/projects")}"
-          >
+          <button class="view-all" @click="${() => navigate("/projects")}">
             ${msg("All projects")}
             <plume-icon name="arrow-right" size="12"></plume-icon>
           </button>
         </div>
         <div class="grid">
           ${projects.map(
-            (p) =>
-              html`
-                <button
-                  class="project-card"
-                  @click="${() => navigate(`/projects/${p.slug}`)}"
-                >
-                  <div
-                    class="project-icon"
-                    style="background:${p.color}"
-                  >
-                    ${p.icon ? p.icon.charAt(0).toUpperCase() : html`
-                      <plume-icon name="folder" size="16" style="color:white"></plume-icon>
-                    `}
+            (p) => html`
+              <button
+                class="project-card"
+                @click="${() => navigate(`/projects/${p.slug}`)}"
+              >
+                <div class="project-icon" style="background:${p.color}">
+                  ${
+                    p.icon
+                      ? p.icon.charAt(0).toUpperCase()
+                      : html`
+                          <plume-icon
+                            name="folder"
+                            size="16"
+                            style="color:white"
+                          ></plume-icon>
+                        `
+                  }
+                </div>
+                <div class="project-info">
+                  <div class="project-name">${p.name}</div>
+                  <div class="project-meta">
+                    <span
+                      style="display:flex;align-items:center;gap:var(--space-0-5)"
+                    >
+                      <plume-icon name="folder" size="12"></plume-icon>
+                      ${p.task_count} tasks
+                    </span>
+                    <span
+                      style="display:flex;align-items:center;gap:var(--space-0-5)"
+                    >
+                      <plume-icon name="users" size="12"></plume-icon>
+                      ${p.member_count}
+                    </span>
                   </div>
-                  <div class="project-info">
-                    <div class="project-name">${p.name}</div>
-                    <div class="project-meta">
-                      <span style="display:flex;align-items:center;gap:var(--space-0-5)">
-                        <plume-icon name="folder" size="12"></plume-icon>
-                        ${p.task_count} tasks
-                      </span>
-                      <span style="display:flex;align-items:center;gap:var(--space-0-5)">
-                        <plume-icon name="users" size="12"></plume-icon>
-                        ${p.member_count}
-                      </span>
-                    </div>
-                  </div>
-                </button>
-              `,
+                </div>
+              </button>
+            `,
           )}
         </div>
       </plume-card>

@@ -172,9 +172,8 @@ export class PlumeInviteAcceptPage extends LitElement {
       await membersApi.acceptInvite(this._token, result.output);
       navigate("/");
     } catch (err: unknown) {
-      this._error = err instanceof Error
-        ? err.message
-        : msg("Failed to accept invite.");
+      this._error =
+        err instanceof Error ? err.message : msg("Failed to accept invite.");
     } finally {
       this._submitting = false;
     }
@@ -263,19 +262,20 @@ export class PlumeInviteAcceptPage extends LitElement {
                 ></plume-input>
               </plume-field>
 
-              ${this._error
-                ? html`
-                  <div class="form-error">${this._error}</div>
-                `
-                : null}
+              ${
+                this._error
+                  ? html` <div class="form-error">${this._error}</div> `
+                  : null
+              }
 
-              <plume-button type="submit" fluid ?disabled="${this
-                ._submitting}">
-                ${this._submitting
-                  ? html`
-                    <plume-spinner></plume-spinner> ${msg("Joining...")}
-                  `
-                  : msg("Join workspace")}
+              <plume-button type="submit" fluid ?disabled="${this._submitting}">
+                ${
+                  this._submitting
+                    ? html`
+                        <plume-spinner></plume-spinner> ${msg("Joining...")}
+                      `
+                    : msg("Join workspace")
+                }
               </plume-button>
             </form>
           </plume-card>

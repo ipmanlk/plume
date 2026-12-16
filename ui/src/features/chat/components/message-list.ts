@@ -267,7 +267,7 @@ export class PlumeMessageList extends LitElement {
           const msg = evt.payload.message as Message;
           if (!msg || msg.conversation_id !== this.conversationId) continue;
           this._messages = this._messages.map((m) =>
-            m.id === msg.id ? { ...m, ...msg } : m
+            m.id === msg.id ? { ...m, ...msg } : m,
           );
           break;
         }
@@ -277,9 +277,7 @@ export class PlumeMessageList extends LitElement {
             message_id: string;
           };
           if (p.conversation_id !== this.conversationId) continue;
-          this._messages = this._messages.filter(
-            (m) => m.id !== p.message_id,
-          );
+          this._messages = this._messages.filter((m) => m.id !== p.message_id);
           break;
         }
         case "message_reaction_added":
@@ -294,9 +292,7 @@ export class PlumeMessageList extends LitElement {
           this._messages = this._messages.map((m) => {
             if (m.id !== p.message_id) return m;
             const reactions: ReactionGroup[] = m.reactions ?? [];
-            const existingIdx = reactions.findIndex(
-              (r) => r.emoji === p.emoji,
-            );
+            const existingIdx = reactions.findIndex((r) => r.emoji === p.emoji);
             if (evt.type === "message_reaction_added") {
               if (existingIdx >= 0) {
                 const updated = [...reactions];
@@ -352,7 +348,7 @@ export class PlumeMessageList extends LitElement {
           if (!targetId) continue;
           const isPinned = evt.type === "message_pinned";
           this._messages = this._messages.map((m) =>
-            m.id === targetId ? { ...m, pinned: isPinned } : m
+            m.id === targetId ? { ...m, pinned: isPinned } : m,
           );
           break;
         }
@@ -368,8 +364,8 @@ export class PlumeMessageList extends LitElement {
     if (this._loading) {
       return html`
         <div class="scroll-container">
-          ${[1, 2, 3, 4, 5, 6, 7, 8].map(() =>
-            html`
+          ${[1, 2, 3, 4, 5, 6, 7, 8].map(
+            () => html`
               <div class="skeleton-msg">
                 <div class="sk-avatar skeleton-shimmer"></div>
                 <div class="sk-body">
@@ -377,7 +373,7 @@ export class PlumeMessageList extends LitElement {
                   <div class="sk-line skeleton-shimmer"></div>
                 </div>
               </div>
-            `
+            `,
           )}
         </div>
       `;
@@ -398,42 +394,47 @@ export class PlumeMessageList extends LitElement {
 
     return html`
       <div class="scroll-container">
-        ${this._hasMore
-          ? html`
-            <div class="load-more">
-              <button
-                class="load-more-btn"
-                @click="${() => this.#loadMore()}"
-                ?disabled="${this._loadingMore}"
-              >
-                ${this._loadingMore
-                  ? msg("Loading...")
-                  : msg("Load older messages")}
-              </button>
+        ${
+          this._hasMore
+            ? html`
+                <div class="load-more">
+                  <button
+                    class="load-more-btn"
+                    @click="${() => this.#loadMore()}"
+                    ?disabled="${this._loadingMore}"
+                  >
+                    ${
+                      this._loadingMore
+                        ? msg("Loading...")
+                        : msg("Load older messages")
+                    }
+                  </button>
+                </div>
+              `
+            : nothing
+        }
+        ${messages.map((m, i) => {
+          const prev = i > 0 ? messages[i - 1] : null;
+          const showDaySep = !prev || !sameDay(m.created_at, prev.created_at);
+          const grouped =
+            !!prev &&
+            prev.sender_id === m.sender_id &&
+            !showDaySep &&
+            new Date(m.created_at).getTime() -
+              new Date(prev.created_at).getTime() <
+              5 * 60 * 1000;
+          const isNew = newCount > 0 && i >= messages.length - newCount;
+          return html`
+            <div data-msg-id="${m.id}" class="${isNew ? "msg-enter" : ""}">
+              <plume-message-item
+                .message="${m}"
+                .showDaySeparator="${showDaySep}"
+                .grouped="${grouped}"
+                .currentUserId="${this.currentUserId}"
+              ></plume-message-item>
             </div>
-          `
-          : nothing} ${messages.map((m, i) => {
-            const prev = i > 0 ? messages[i - 1] : null;
-            const showDaySep = !prev ||
-              !sameDay(m.created_at, prev.created_at);
-            const grouped = !!prev &&
-              prev.sender_id === m.sender_id &&
-              !showDaySep &&
-              new Date(m.created_at).getTime() -
-                    new Date(prev.created_at).getTime() <
-                5 * 60 * 1000;
-            const isNew = newCount > 0 && i >= messages.length - newCount;
-            return html`
-              <div data-msg-id="${m.id}" class="${isNew ? "msg-enter" : ""}">
-                <plume-message-item
-                  .message="${m}"
-                  .showDaySeparator="${showDaySep}"
-                  .grouped="${grouped}"
-                  .currentUserId="${this.currentUserId}"
-                ></plume-message-item>
-              </div>
-            `;
-          })}
+          `;
+        })}
       </div>
     `;
   }

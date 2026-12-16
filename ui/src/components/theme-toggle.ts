@@ -45,9 +45,11 @@ export class PlumeThemeToggle extends LitElement {
   protected render() {
     const icon = theme.value === "light" ? "moon" : "sun";
     return html`
-      <button type="button" @click="${toggleTheme}" aria-label="${msg(
-        "Toggle theme",
-      )}">
+      <button
+        type="button"
+        @click="${toggleTheme}"
+        aria-label="${msg("Toggle theme")}"
+      >
         <plume-icon name="${icon}" size="18"></plume-icon>
       </button>
     `;

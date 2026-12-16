@@ -171,7 +171,11 @@ export class PlumeChannelSettingsPanel extends LitElement {
       opacity: 0.5;
     }
     .perm-toggle.inherit-deny .lbl {
-      color: color-mix(in oklch, var(--destructive) 50%, var(--muted-foreground));
+      color: color-mix(
+        in oklch,
+        var(--destructive) 50%,
+        var(--muted-foreground)
+      );
     }
     .perm-toggle.allow .dot {
       background: var(--primary);
@@ -486,7 +490,8 @@ export class PlumeChannelSettingsPanel extends LitElement {
 
   protected willUpdate(changed: Map<string, unknown>): void {
     if (
-      changed.has("conversationId") && this.conversationId &&
+      changed.has("conversationId") &&
+      this.conversationId &&
       this.conversationId !== this.#loadedId
     ) {
       void this.#load();
@@ -512,20 +517,20 @@ export class PlumeChannelSettingsPanel extends LitElement {
       const tasks: Promise<unknown>[] = [];
       if (this._canPermissions) {
         tasks.push(
-          chatApi.getPermissions(this.conversationId).then((r) =>
-            this._rules = r
-          ),
-          chatApi.getUserOverrides(this.conversationId).then((r) =>
-            this._overrides = r
-          ),
+          chatApi
+            .getPermissions(this.conversationId)
+            .then((r) => (this._rules = r)),
+          chatApi
+            .getUserOverrides(this.conversationId)
+            .then((r) => (this._overrides = r)),
           this.#loadUsers(),
         );
       }
       if (this._canManage) {
         tasks.push(
-          chatApi.getProjectLinks(this.conversationId).then((l) =>
-            this._projectIds = l.project_ids ?? []
-          ),
+          chatApi
+            .getProjectLinks(this.conversationId)
+            .then((l) => (this._projectIds = l.project_ids ?? [])),
           this.#loadMembers(),
         );
       }
@@ -566,9 +571,8 @@ export class PlumeChannelSettingsPanel extends LitElement {
       await chatApi.removeMember(this.conversationId, userId);
       this._members = this._members.filter((m) => m.id !== userId);
     } catch (err: unknown) {
-      this._memberError = err instanceof Error
-        ? err.message
-        : msg("Failed to remove member");
+      this._memberError =
+        err instanceof Error ? err.message : msg("Failed to remove member");
     }
   }
 
@@ -621,9 +625,8 @@ export class PlumeChannelSettingsPanel extends LitElement {
       this._addMembersOpen = false;
       await this.#loadMembers();
     } catch (err: unknown) {
-      this._addMemberError = err instanceof Error
-        ? err.message
-        : msg("Failed to add members");
+      this._addMemberError =
+        err instanceof Error ? err.message : msg("Failed to add members");
     }
     this._addMemberSaving = false;
   }
@@ -639,8 +642,10 @@ export class PlumeChannelSettingsPanel extends LitElement {
 
   /* General */
   get #generalDirty() {
-    return this._name !== (this._conv?.name ?? "") ||
-      this._topic !== (this._conv?.topic ?? "");
+    return (
+      this._name !== (this._conv?.name ?? "") ||
+      this._topic !== (this._conv?.topic ?? "")
+    );
   }
 
   async #saveGeneral() {
@@ -660,9 +665,8 @@ export class PlumeChannelSettingsPanel extends LitElement {
         this._generalSaved = false;
       }, 2000);
     } catch (err: unknown) {
-      this._generalError = err instanceof Error
-        ? err.message
-        : msg("Failed to save.");
+      this._generalError =
+        err instanceof Error ? err.message : msg("Failed to save.");
     } finally {
       this._savingGeneral = false;
     }
@@ -670,7 +674,7 @@ export class PlumeChannelSettingsPanel extends LitElement {
 
   #syncConversationList(updated: Conversation) {
     conversationList.value = conversationList.value.map((c) =>
-      c.id === this.conversationId ? { ...c, ...updated } : c
+      c.id === this.conversationId ? { ...c, ...updated } : c,
     );
     if (activeConversation.value?.id === this.conversationId) {
       activeConversation.value = {
@@ -732,9 +736,8 @@ export class PlumeChannelSettingsPanel extends LitElement {
       await chatApi.setPermissions(this.conversationId, explicitRules);
       void this.#load();
     } catch (err: unknown) {
-      this._permError = err instanceof Error
-        ? err.message
-        : msg("Failed to save.");
+      this._permError =
+        err instanceof Error ? err.message : msg("Failed to save.");
       void this.#load();
     }
   }
@@ -745,14 +748,14 @@ export class PlumeChannelSettingsPanel extends LitElement {
   }
 
   async #toggleOverride(userId: string, perm: string) {
-    const existing = this._overrides.find((o) =>
-      o.user_id === userId && o.permission === perm
+    const existing = this._overrides.find(
+      (o) => o.user_id === userId && o.permission === perm,
     );
     if (!existing) return;
     const overrides = this._overrides.map((o) =>
       o.user_id === userId && o.permission === perm
         ? { ...o, allow: !o.allow }
-        : o
+        : o,
     );
     this._overrides = overrides;
     try {
@@ -763,8 +766,8 @@ export class PlumeChannelSettingsPanel extends LitElement {
   }
 
   async #removeOverride(userId: string, perm: string) {
-    const overrides = this._overrides.filter((o) =>
-      !(o.user_id === userId && o.permission === perm)
+    const overrides = this._overrides.filter(
+      (o) => !(o.user_id === userId && o.permission === perm),
     );
     this._overrides = overrides;
     try {
@@ -780,29 +783,32 @@ export class PlumeChannelSettingsPanel extends LitElement {
       return;
     }
     if (
-      this._overrides.some((o) =>
-        o.user_id === this._newOverrideUser &&
-        o.permission === this._newOverridePerm
+      this._overrides.some(
+        (o) =>
+          o.user_id === this._newOverrideUser &&
+          o.permission === this._newOverridePerm,
       )
     ) {
       this._overrideError =
         "Override already exists for this user + permission.";
       return;
     }
-    const overrides = [...this._overrides, {
-      user_id: this._newOverrideUser,
-      permission: this._newOverridePerm,
-      allow: this._newOverrideAllow,
-    }];
+    const overrides = [
+      ...this._overrides,
+      {
+        user_id: this._newOverrideUser,
+        permission: this._newOverridePerm,
+        allow: this._newOverrideAllow,
+      },
+    ];
     this._overrides = overrides;
     this._newOverrideUser = "";
     this._overrideError = "";
     try {
       await chatApi.setUserOverrides(this.conversationId, overrides);
     } catch (err: unknown) {
-      this._overrideError = err instanceof Error
-        ? err.message
-        : msg("Failed to add.");
+      this._overrideError =
+        err instanceof Error ? err.message : msg("Failed to add.");
       void this.#load();
     }
   }
@@ -812,8 +818,8 @@ export class PlumeChannelSettingsPanel extends LitElement {
     this._deleting = true;
     try {
       await chatApi.deleteConversation(this.conversationId);
-      conversationList.value = conversationList.value.filter((c) =>
-        c.id !== this.conversationId
+      conversationList.value = conversationList.value.filter(
+        (c) => c.id !== this.conversationId,
       );
       if (activeConversation.value?.id === this.conversationId) {
         activeConversation.value = null;
@@ -844,23 +850,25 @@ export class PlumeChannelSettingsPanel extends LitElement {
         </button>
       </div>
 
-      ${this._loading
-        ? html`
-          <div class="loading">Loading…</div>
-        `
-        : html`
-          ${this._canManage ? this.#renderGeneral() : nothing} ${this._canManage
-            ? (this._addMembersOpen
-              ? this.#renderAddMembers()
-              : this.#renderMembers())
-            : nothing} ${this._canManage
-            ? this.#renderProjects(isCategory)
-            : nothing} ${this._canPermissions
-            ? this.#renderRoleMatrix()
-            : nothing} ${this._canPermissions
-            ? this.#renderUserOverrides()
-            : nothing} ${this._canManage ? this.#renderDanger() : nothing}
-        `} ${this._deleteOpen ? this.#renderDeleteDialog() : nothing}
+      ${
+        this._loading
+          ? html` <div class="loading">Loading…</div> `
+          : html`
+              ${this._canManage ? this.#renderGeneral() : nothing}
+              ${
+                this._canManage
+                  ? this._addMembersOpen
+                    ? this.#renderAddMembers()
+                    : this.#renderMembers()
+                  : nothing
+              }
+              ${this._canManage ? this.#renderProjects(isCategory) : nothing}
+              ${this._canPermissions ? this.#renderRoleMatrix() : nothing}
+              ${this._canPermissions ? this.#renderUserOverrides() : nothing}
+              ${this._canManage ? this.#renderDanger() : nothing}
+            `
+      }
+      ${this._deleteOpen ? this.#renderDeleteDialog() : nothing}
     `;
   }
 
@@ -869,54 +877,58 @@ export class PlumeChannelSettingsPanel extends LitElement {
     return html`
       <div class="section">
         <div class="section-title">Members: ${this._members.length}</div>
-        ${this._membersLoading
-          ? html`
-            <div class="section-desc">Loading…</div>
-          `
-          : this._members.length === 0
-          ? html`
-            <div class="section-desc">No members</div>
-          `
-          : html`
-            <div class="member-list">
-              ${this._members.map((m) => {
-                const initial = (m.name ?? "?").charAt(0).toUpperCase();
-                return html`
-                  <div class="member-row">
-                    <plume-avatar size="sm">${initial}</plume-avatar>
-                    <span class="member-name">${m.name ?? m.email}</span>
-                    <span class="member-role">${m.role ?? "member"}</span>
-                    ${!isDM
-                      ? html`
-                        <button
-                          class="member-remove"
-                          title=${msg("Remove member")}
-                          @click="${() => this.#removeMember(m.id)}"
-                        >
-                          <plume-icon name="x" size="12"></plume-icon>
-                        </button>
-                      `
-                      : nothing}
+        ${
+          this._membersLoading
+            ? html` <div class="section-desc">Loading…</div> `
+            : this._members.length === 0
+              ? html` <div class="section-desc">No members</div> `
+              : html`
+                  <div class="member-list">
+                    ${this._members.map((m) => {
+                      const initial = (m.name ?? "?").charAt(0).toUpperCase();
+                      return html`
+                        <div class="member-row">
+                          <plume-avatar size="sm">${initial}</plume-avatar>
+                          <span class="member-name">${m.name ?? m.email}</span>
+                          <span class="member-role">${m.role ?? "member"}</span>
+                          ${
+                            !isDM
+                              ? html`
+                                  <button
+                                    class="member-remove"
+                                    title=${msg("Remove member")}
+                                    @click="${() => this.#removeMember(m.id)}"
+                                  >
+                                    <plume-icon name="x" size="12"></plume-icon>
+                                  </button>
+                                `
+                              : nothing
+                          }
+                        </div>
+                      `;
+                    })}
                   </div>
-                `;
-              })}
-            </div>
-          `} ${this._memberError
-          ? html`
-            <p class="error">${this._memberError}</p>
-          `
-          : nothing} ${!isDM
-          ? html`
-            <plume-button
-              size="sm"
-              variant="outline"
-              @click="${this.#openAddMembers}"
-            >
-              <plume-icon name="user-plus" size="14"></plume-icon>
-              Add members
-            </plume-button>
-          `
-          : nothing}
+                `
+        }
+        ${
+          this._memberError
+            ? html` <p class="error">${this._memberError}</p> `
+            : nothing
+        }
+        ${
+          !isDM
+            ? html`
+                <plume-button
+                  size="sm"
+                  variant="outline"
+                  @click="${this.#openAddMembers}"
+                >
+                  <plume-icon name="user-plus" size="14"></plume-icon>
+                  Add members
+                </plume-button>
+              `
+            : nothing
+        }
       </div>
     `;
   }
@@ -934,42 +946,52 @@ export class PlumeChannelSettingsPanel extends LitElement {
             this._addMemberSearch = (e.target as HTMLInputElement).value;
           }}"
         ></plume-input>
-        ${this.#filteredAddMemberEntries.length === 0
-          ? html`
-            <div class="section-desc">
-              ${this._addMemberEntries.length === 0
-                ? "All organization members are already in this conversation"
-                : "No users match your search"}
-            </div>
-          `
-          : html`
-            <div class="add-member-list">
-              ${this.#filteredAddMemberEntries.map((entry) =>
-                html`
-                  <div
-                    class="add-member-row ${entry.selected ? "selected" : ""}"
-                    @click="${() => this.#toggleAddMember(entry.id)}"
-                  >
-                    <span class="add-member-check">
-                      ${entry.selected
-                        ? html`
-                          <plume-icon name="check" size="10"></plume-icon>
-                        `
-                        : nothing}
-                    </span>
-                    <div class="add-member-info">
-                      <div class="add-member-name">${entry.name}</div>
-                      <div class="add-member-email">${entry.email}</div>
-                    </div>
-                  </div>
-                `
-              )}
-            </div>
-          `} ${this._addMemberError
-          ? html`
-            <p class="error">${this._addMemberError}</p>
-          `
-          : nothing}
+        ${
+          this.#filteredAddMemberEntries.length === 0
+            ? html`
+                <div class="section-desc">
+                  ${
+                    this._addMemberEntries.length === 0
+                      ? "All organization members are already in this conversation"
+                      : "No users match your search"
+                  }
+                </div>
+              `
+            : html`
+                <div class="add-member-list">
+                  ${this.#filteredAddMemberEntries.map(
+                    (entry) => html`
+                      <div
+                        class="add-member-row ${entry.selected ? "selected" : ""}"
+                        @click="${() => this.#toggleAddMember(entry.id)}"
+                      >
+                        <span class="add-member-check">
+                          ${
+                            entry.selected
+                              ? html`
+                                  <plume-icon
+                                    name="check"
+                                    size="10"
+                                  ></plume-icon>
+                                `
+                              : nothing
+                          }
+                        </span>
+                        <div class="add-member-info">
+                          <div class="add-member-name">${entry.name}</div>
+                          <div class="add-member-email">${entry.email}</div>
+                        </div>
+                      </div>
+                    `,
+                  )}
+                </div>
+              `
+        }
+        ${
+          this._addMemberError
+            ? html` <p class="error">${this._addMemberError}</p> `
+            : nothing
+        }
         <div class="add-member-actions">
           <plume-button
             size="sm"
@@ -982,13 +1004,16 @@ export class PlumeChannelSettingsPanel extends LitElement {
           </plume-button>
           <plume-button
             size="sm"
-            ?disabled="${this._addMemberSaving ||
-              this.#selectedAddMemberIds.length === 0}"
+            ?disabled="${
+              this._addMemberSaving || this.#selectedAddMemberIds.length === 0
+            }"
             @click="${this.#addSelectedMembers}"
           >
-            ${this._addMemberSaving
-              ? "Adding…"
-              : `Add (${this.#selectedAddMemberIds.length})`}
+            ${
+              this._addMemberSaving
+                ? "Adding…"
+                : `Add (${this.#selectedAddMemberIds.length})`
+            }
           </plume-button>
         </div>
       </div>
@@ -1021,15 +1046,16 @@ export class PlumeChannelSettingsPanel extends LitElement {
             }}"
           ></plume-input>
         </div>
-        ${this._generalError
-          ? html`
-            <p class="error">${this._generalError}</p>
-          `
-          : nothing} ${this._generalSaved
-          ? html`
-            <span class="saved-hint">Saved</span>
-          `
-          : nothing}
+        ${
+          this._generalError
+            ? html` <p class="error">${this._generalError}</p> `
+            : nothing
+        }
+        ${
+          this._generalSaved
+            ? html` <span class="saved-hint">Saved</span> `
+            : nothing
+        }
         <div class="row-btns">
           <plume-button
             size="sm"
@@ -1052,9 +1078,11 @@ export class PlumeChannelSettingsPanel extends LitElement {
       <div class="section">
         <div class="section-title">Linked Projects</div>
         <div class="section-desc">
-          ${isCategory
-            ? "Child channels inherit these project links. Members of these projects get implicit access."
-            : "Only members of these projects get implicit access to this channel."}
+          ${
+            isCategory
+              ? "Child channels inherit these project links. Members of these projects get implicit access."
+              : "Only members of these projects get implicit access to this channel."
+          }
         </div>
         <plume-combobox
           .options="${options}"
@@ -1079,38 +1107,43 @@ export class PlumeChannelSettingsPanel extends LitElement {
       <div class="section">
         <div class="section-title">Role Permissions</div>
         <div class="section-desc">
-          Effective permissions for each role. A checked cell means the permission is
-          granted; unchecked means denied. <strong>Bold</strong>
-          cells are explicitly set at this level: click to toggle. Muted cells are
-          inherited from the parent category or org default: click to create an
-          override.
+          Effective permissions for each role. A checked cell means the
+          permission is granted; unchecked means denied. <strong>Bold</strong>
+          cells are explicitly set at this level: click to toggle. Muted cells
+          are inherited from the parent category or org default: click to create
+          an override.
         </div>
         <div class="perm-table">
           <div class="perm-cell perm-head"></div>
-          ${perms.map((p) =>
-            html`
-              <div class="perm-cell perm-head">${p.label}</div>
-            `
-          )} ${roles.map((role) =>
-            html`
+          ${perms.map(
+            (p) => html` <div class="perm-cell perm-head">${p.label}</div> `,
+          )}
+          ${roles.map(
+            (role) => html`
               <div class="perm-cell perm-role">${role}</div>
               ${perms.map((p) => {
                 const { allow, explicit } = this.#ruleEffective(role, p.key);
                 const cls = explicit
-                  ? (allow ? "allow" : "deny")
-                  : (allow ? "inherited-allow" : "inherited-deny");
+                  ? allow
+                    ? "allow"
+                    : "deny"
+                  : allow
+                    ? "inherited-allow"
+                    : "inherited-deny";
                 return html`
                   <div
                     class="perm-cell perm-toggle ${cls}"
                     role="button"
                     tabindex="0"
-                    title="${explicit
-                      ? (allow
-                        ? "Allowed (explicit): click to deny"
-                        : "Denied (explicit): click to remove override")
-                      : (allow
-                        ? "Inherited allowed: click to override & deny"
-                        : "Inherited denied: click to override & allow")}"
+                    title="${
+                      explicit
+                        ? allow
+                          ? "Allowed (explicit): click to deny"
+                          : "Denied (explicit): click to remove override"
+                        : allow
+                          ? "Inherited allowed: click to override & deny"
+                          : "Inherited denied: click to override & allow"
+                    }"
                     @click="${() => this.#cyclePermission(role, p.key)}"
                   >
                     <span class="dot"></span>
@@ -1118,14 +1151,14 @@ export class PlumeChannelSettingsPanel extends LitElement {
                   </div>
                 `;
               })}
-            `
+            `,
           )}
         </div>
-        ${this._permError
-          ? html`
-            <p class="error">${this._permError}</p>
-          `
-          : nothing}
+        ${
+          this._permError
+            ? html` <p class="error">${this._permError}</p> `
+            : nothing
+        }
       </div>
     `;
   }
@@ -1145,49 +1178,54 @@ export class PlumeChannelSettingsPanel extends LitElement {
       <div class="section">
         <div class="section-title">User Overrides</div>
         <div class="section-desc">
-          Grant or revoke a specific permission for an individual user. Overrides take
-          priority over role rules.
+          Grant or revoke a specific permission for an individual user.
+          Overrides take priority over role rules.
         </div>
 
-        ${this._overrides.length === 0
-          ? html`
-            <div class="section-desc">No user overrides yet.</div>
-          `
-          : this._overrides.map((o) => {
-            const u = this.#userById(o.user_id);
-            const initial = (u?.name ?? "?").charAt(0).toUpperCase();
-            return html`
-              <div class="override-row">
-                <plume-avatar size="sm">${initial}</plume-avatar>
-                <div class="override-info">
-                  <div class="override-name">${u?.name ?? o.user_id}</div>
-                  <div class="override-perm">${o.permission.split(":")[1]}</div>
-                </div>
-                <div class="override-actions">
-                  <button
-                    class="icon-btn ${o.allow ? "allow" : "deny"}"
-                    title="${o.allow
-                      ? "Allowed: click to deny"
-                      : "Denied: click to allow"}"
-                    @click="${() =>
-                      this.#toggleOverride(o.user_id, o.permission)}"
-                  >
-                    <plume-icon name="${o.allow
-                      ? "check"
-                      : "x"}" size="14"></plume-icon>
-                  </button>
-                  <button
-                    class="icon-btn"
-                    title=${msg("Remove override")}
-                    @click="${() =>
-                      this.#removeOverride(o.user_id, o.permission)}"
-                  >
-                    <plume-icon name="trash-2" size="14"></plume-icon>
-                  </button>
-                </div>
-              </div>
-            `;
-          })}
+        ${
+          this._overrides.length === 0
+            ? html` <div class="section-desc">No user overrides yet.</div> `
+            : this._overrides.map((o) => {
+                const u = this.#userById(o.user_id);
+                const initial = (u?.name ?? "?").charAt(0).toUpperCase();
+                return html`
+                  <div class="override-row">
+                    <plume-avatar size="sm">${initial}</plume-avatar>
+                    <div class="override-info">
+                      <div class="override-name">${u?.name ?? o.user_id}</div>
+                      <div class="override-perm">
+                        ${o.permission.split(":")[1]}
+                      </div>
+                    </div>
+                    <div class="override-actions">
+                      <button
+                        class="icon-btn ${o.allow ? "allow" : "deny"}"
+                        title="${
+                          o.allow
+                            ? "Allowed: click to deny"
+                            : "Denied: click to allow"
+                        }"
+                        @click="${() =>
+                          this.#toggleOverride(o.user_id, o.permission)}"
+                      >
+                        <plume-icon
+                          name="${o.allow ? "check" : "x"}"
+                          size="14"
+                        ></plume-icon>
+                      </button>
+                      <button
+                        class="icon-btn"
+                        title=${msg("Remove override")}
+                        @click="${() =>
+                          this.#removeOverride(o.user_id, o.permission)}"
+                      >
+                        <plume-icon name="trash-2" size="14"></plume-icon>
+                      </button>
+                    </div>
+                  </div>
+                `;
+              })
+        }
 
         <div class="add-override">
           <div class="add-override-row">
@@ -1241,11 +1279,11 @@ export class PlumeChannelSettingsPanel extends LitElement {
               <plume-icon name="plus" size="14"></plume-icon> Add
             </plume-button>
           </div>
-          ${this._overrideError
-            ? html`
-              <p class="error">${this._overrideError}</p>
-            `
-            : nothing}
+          ${
+            this._overrideError
+              ? html` <p class="error">${this._overrideError}</p> `
+              : nothing
+          }
         </div>
       </div>
     `;
@@ -1283,17 +1321,24 @@ export class PlumeChannelSettingsPanel extends LitElement {
       >
         <p style="font-size:var(--text-sm);margin:0">
           Are you sure you want to delete
-          <strong>${this._conv?.name ?? "this"}</strong>? ${isCategory
-            ? "All channels inside this category will also be deleted."
-            : "This action cannot be undone."}
+          <strong>${this._conv?.name ?? "this"}</strong>?
+          ${
+            isCategory
+              ? "All channels inside this category will also be deleted."
+              : "This action cannot be undone."
+          }
         </p>
         <div
           slot="footer"
           style="display:flex;justify-content:flex-end;gap:var(--space-2);width:100%"
         >
-          <plume-button variant="ghost" type="button" @click="${() => {
-            this._deleteOpen = false;
-          }}">
+          <plume-button
+            variant="ghost"
+            type="button"
+            @click="${() => {
+              this._deleteOpen = false;
+            }}"
+          >
             ${msg("Cancel")}
           </plume-button>
           <plume-button

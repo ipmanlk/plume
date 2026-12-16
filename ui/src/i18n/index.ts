@@ -99,9 +99,10 @@ export function detectLocale(): LocaleCode {
   } catch {
     // localStorage may be unavailable (private mode); fall through.
   }
-  const langs = typeof navigator !== "undefined"
-    ? [navigator.language, ...(navigator.languages ?? [])]
-    : [];
+  const langs =
+    typeof navigator !== "undefined"
+      ? [navigator.language, ...(navigator.languages ?? [])]
+      : [];
   for (const l of langs) {
     const normalized = normalizeLocale(l);
     if (normalized !== SOURCE_LOCALE) {
@@ -116,7 +117,7 @@ export function detectLocale(): LocaleCode {
   return SOURCE_LOCALE;
 }
 
-// Lazy-load a target locale's runtime templates. Vite/Deno bundler splits
+// Lazy-load a target locale's runtime templates. Vite splits
 // each import into its own chunk so only the requested locale ships.
 // The generated locale modules export `templates` (a map of message id →
 // translated string). `@lit/localize` types this as `LocaleModule`; we use a

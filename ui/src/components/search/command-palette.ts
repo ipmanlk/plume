@@ -18,9 +18,7 @@ interface PaletteItem {
   subtitle?: string;
 }
 
-const NAV_ICON_MAP = new Map(
-  [...getPrimaryNav()].map((i) => [i.url, i.icon]),
-);
+const NAV_ICON_MAP = new Map([...getPrimaryNav()].map((i) => [i.url, i.icon]));
 
 /**
  * Command Palette: shadcn-style command dialog.
@@ -295,8 +293,8 @@ export class PlumeCommandPalette extends LitElement {
     const items = this._getItems();
     if (e.key === "ArrowDown") {
       e.preventDefault();
-      this._selectedIndex = (this._selectedIndex + 1) %
-        Math.max(items.length, 1);
+      this._selectedIndex =
+        (this._selectedIndex + 1) % Math.max(items.length, 1);
       this._scrollActiveIntoView();
     } else if (e.key === "ArrowUp") {
       e.preventDefault();
@@ -331,8 +329,8 @@ export class PlumeCommandPalette extends LitElement {
 
   private async _fetchResults(): Promise<void> {
     const effectiveQuery = this._debouncedQuery;
-    const shouldFetch = effectiveQuery.length === 0 ||
-      effectiveQuery.length >= 2;
+    const shouldFetch =
+      effectiveQuery.length === 0 || effectiveQuery.length >= 2;
 
     if (!shouldFetch) {
       this._results = [];
@@ -349,14 +347,15 @@ export class PlumeCommandPalette extends LitElement {
         },
         throwOnError: true,
       });
-      this._results = (data?.results as {
-        id?: string;
-        name?: string;
-        url?: string;
-        type?: string;
-        color?: string;
-        subtitle?: string;
-      }[]) ?? [];
+      this._results =
+        (data?.results as {
+          id?: string;
+          name?: string;
+          url?: string;
+          type?: string;
+          color?: string;
+          subtitle?: string;
+        }[]) ?? [];
     } catch {
       this._results = [];
     } finally {
@@ -388,15 +387,16 @@ export class PlumeCommandPalette extends LitElement {
       // Map every backend search type to a palette item. Previously only
       // project + task were kept; channel / direct_message / member hits
       // were fetched and silently dropped.
-      const type: PaletteItem["type"] = r.type === "project"
-        ? "project"
-        : r.type === "channel"
-        ? "channel"
-        : r.type === "direct_message"
-        ? "direct_message"
-        : r.type === "member"
-        ? "member"
-        : "task";
+      const type: PaletteItem["type"] =
+        r.type === "project"
+          ? "project"
+          : r.type === "channel"
+            ? "channel"
+            : r.type === "direct_message"
+              ? "direct_message"
+              : r.type === "member"
+                ? "member"
+                : "task";
       items.push({
         id: r.id ?? "",
         label: r.name ?? "",
@@ -495,11 +495,11 @@ export class PlumeCommandPalette extends LitElement {
         </div>
         <div class="task-content">
           <span class="task-label">${item.label}</span>
-          ${item.subtitle
-            ? html`
-              <span class="task-subtitle">${item.subtitle}</span>
-            `
-            : nothing}
+          ${
+            item.subtitle
+              ? html` <span class="task-subtitle">${item.subtitle}</span> `
+              : nothing
+          }
         </div>
         <plume-icon class="check" name="check" size="16"></plume-icon>
       </button>
@@ -520,11 +520,7 @@ export class PlumeCommandPalette extends LitElement {
           this._selectedIndex = index;
         }}"
       >
-        <plume-icon
-          class="nav-icon"
-          name="hash"
-          size="16"
-        ></plume-icon>
+        <plume-icon class="nav-icon" name="hash" size="16"></plume-icon>
         <span class="item-label">${item.label}</span>
         <plume-icon class="check" name="check" size="16"></plume-icon>
       </button>
@@ -580,7 +576,11 @@ export class PlumeCommandPalette extends LitElement {
         <div class="command">
           <div class="command-input-wrapper">
             <div class="command-input-group">
-              <plume-icon class="search-icon" name="search" size="16"></plume-icon>
+              <plume-icon
+                class="search-icon"
+                name="search"
+                size="16"
+              ></plume-icon>
               <input
                 class="command-input"
                 type="text"
@@ -594,77 +594,109 @@ export class PlumeCommandPalette extends LitElement {
           </div>
 
           <div class="command-list">
-            ${this._isLoading
-              ? html`
-                <div class="command-loading">
-                  <plume-spinner></plume-spinner>
-                </div>
-              `
-              : items.length === 0
-              ? html`
-                <div class="command-empty">${msg("No results found.")}</div>
-              `
-              : html`
-                ${navItems.length > 0
-                  ? html`
-                    <div class="command-group">
-                      <div class="command-group-heading">${msg(
-                        "Navigation",
-                      )}</div>
-                      ${navItems.map((item, i) => this._renderNavItem(item, i))}
+            ${
+              this._isLoading
+                ? html`
+                    <div class="command-loading">
+                      <plume-spinner></plume-spinner>
                     </div>
                   `
-                  : nothing} ${projectItems.length > 0
+                : items.length === 0
                   ? html`
-                    <div class="command-group">
-                      <div class="command-group-heading">${msg(
-                        "Projects",
-                      )}</div>
-                      ${projectItems.map((item, i) =>
-                        this._renderProjectItem(item, navItems.length + i)
-                      )}
-                    </div>
-                  `
-                  : nothing} ${taskItems.length > 0
-                  ? html`
-                    <div class="command-group">
-                      <div class="command-group-heading">${msg("Tasks")}</div>
-                      ${taskItems.map((item, i) =>
-                        this._renderTaskItem(
-                          item,
-                          navItems.length + projectItems.length + i,
-                        )
-                      )}
-                    </div>
-                  `
-                  : nothing} ${channelItems.length > 0
-                  ? html`
-                    <div class="command-group">
-                      <div class="command-group-heading">${msg("Chats")}</div>
-                      ${channelItems.map((item, i) =>
-                        this._renderChatItem(
-                          item,
-                          navItems.length + projectItems.length +
-                            taskItems.length + i,
-                        )
-                      )}
-                    </div>
-                  `
-                  : nothing} ${memberItems.length > 0
-                  ? html`
-                    <div class="command-group">
-                      <div class="command-group-heading">${msg("People")}</div>
-                      ${memberItems.map((item, i) =>
-                        this._renderMemberItem(
-                          item,
-                          navItems.length + projectItems.length +
-                            taskItems.length + channelItems.length + i,
-                        )
-                      )}
-                    </div>
-                  `
-                  : nothing}
-              `}
+                      <div class="command-empty">
+                        ${msg("No results found.")}
+                      </div>
+                    `
+                  : html`
+                      ${
+                        navItems.length > 0
+                          ? html`
+                              <div class="command-group">
+                                <div class="command-group-heading">
+                                  ${msg("Navigation")}
+                                </div>
+                                ${navItems.map((item, i) => this._renderNavItem(item, i))}
+                              </div>
+                            `
+                          : nothing
+                      }
+                      ${
+                        projectItems.length > 0
+                          ? html`
+                              <div class="command-group">
+                                <div class="command-group-heading">
+                                  ${msg("Projects")}
+                                </div>
+                                ${projectItems.map((item, i) =>
+                                  this._renderProjectItem(
+                                    item,
+                                    navItems.length + i,
+                                  ),
+                                )}
+                              </div>
+                            `
+                          : nothing
+                      }
+                      ${
+                        taskItems.length > 0
+                          ? html`
+                              <div class="command-group">
+                                <div class="command-group-heading">
+                                  ${msg("Tasks")}
+                                </div>
+                                ${taskItems.map((item, i) =>
+                                  this._renderTaskItem(
+                                    item,
+                                    navItems.length + projectItems.length + i,
+                                  ),
+                                )}
+                              </div>
+                            `
+                          : nothing
+                      }
+                      ${
+                        channelItems.length > 0
+                          ? html`
+                              <div class="command-group">
+                                <div class="command-group-heading">
+                                  ${msg("Chats")}
+                                </div>
+                                ${channelItems.map((item, i) =>
+                                  this._renderChatItem(
+                                    item,
+                                    navItems.length +
+                                      projectItems.length +
+                                      taskItems.length +
+                                      i,
+                                  ),
+                                )}
+                              </div>
+                            `
+                          : nothing
+                      }
+                      ${
+                        memberItems.length > 0
+                          ? html`
+                              <div class="command-group">
+                                <div class="command-group-heading">
+                                  ${msg("People")}
+                                </div>
+                                ${memberItems.map((item, i) =>
+                                  this._renderMemberItem(
+                                    item,
+                                    navItems.length +
+                                      projectItems.length +
+                                      taskItems.length +
+                                      channelItems.length +
+                                      i,
+                                  ),
+                                )}
+                              </div>
+                            `
+                          : nothing
+                      }
+                    `
+            }
           </div>
         </div>
       </plume-dialog>

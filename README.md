@@ -66,15 +66,16 @@ A live demo is available at **https://plume-demo.minihq.app/**
 | Migrations     | pressly/goose, embedded and auto-run on startup         |
 | Auth           | golang-jwt/jwt/v5 and argon2id                          |
 | API docs       | swaggo/swag, OpenAPI 2.0 from Go annotations            |
-| Frontend       | Vite, Lit 3, TypeScript (Deno toolchain)                |
+| Frontend       | Node.js, pnpm, Vite, Lit 3, TypeScript                  |
 | State          | @preact/signals-core                                    |
 
 ## Quick start
 
 ### Requirements
 
-- Go 1.26 or newer (see `go.mod`)
-- Deno, used as the frontend toolchain (see `ui/`)
+- Go 1.27.5 and Node.js 26.15.0 (see `mise.toml`)
+- pnpm 12.29.0 for frontend dependencies
+- Run `mise install` to install the pinned tool versions
 - For development only: the global tools `air`, `sqlc`, and `swag`
   (installed by `make setup`)
 
@@ -151,7 +152,7 @@ Use the `make` targets for common tasks; the full list is in
 [docs/api/build-commands.md](docs/api/build-commands.md).
 
 ```bash
-make dev            # Hot-reload dev server (requires air and Deno)
+make dev            # Hot-reload dev server (requires air, Node.js, and pnpm)
 make test           # Run Go tests
 make test-ui        # Run UI tests
 make build          # Build UI and Go binary

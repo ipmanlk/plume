@@ -438,7 +438,8 @@ export class PlumeMyTasksPage extends LitElement {
       let cmp = 0;
       switch (this._sortField) {
         case "priority":
-          cmp = (getPRIORITY_CONFIG()[a.priority ?? "none"]?.order ?? 4) -
+          cmp =
+            (getPRIORITY_CONFIG()[a.priority ?? "none"]?.order ?? 4) -
             (getPRIORITY_CONFIG()[b.priority ?? "none"]?.order ?? 4);
           break;
         case "due_at": {
@@ -459,7 +460,8 @@ export class PlumeMyTasksPage extends LitElement {
           break;
         case "updated_at":
         default:
-          cmp = new Date(a.updated_at ?? 0).getTime() -
+          cmp =
+            new Date(a.updated_at ?? 0).getTime() -
             new Date(b.updated_at ?? 0).getTime();
           break;
       }
@@ -468,9 +470,10 @@ export class PlumeMyTasksPage extends LitElement {
     return items;
   }
 
-  get #grouped():
-    | Map<string, { label: string; items: DtoTaskListResponse[] }>
-    | null {
+  get #grouped(): Map<
+    string,
+    { label: string; items: DtoTaskListResponse[] }
+  > | null {
     if (!this._groupBy) return null;
     const map = new Map<
       string,
@@ -508,27 +511,35 @@ export class PlumeMyTasksPage extends LitElement {
   #renderSortHeader(field: SortField, label: string) {
     const active = this._sortField === field;
     return html`
-      <button class="sort-btn" type="button" @click="${() =>
-        this.#toggleSort(field)}">
-        ${label} ${active
-          ? html`
-            <plume-icon name="${this._sortDir === "asc"
-              ? "arrow-up"
-              : "arrow-down"}" size="12"></plume-icon>
-          `
-          : html`
-            <plume-icon
-              class="sort-icon-inactive"
-              name="arrow-up-down"
-              size="12"
-            ></plume-icon>
-          `}
+      <button
+        class="sort-btn"
+        type="button"
+        @click="${() => this.#toggleSort(field)}"
+      >
+        ${label}
+        ${
+          active
+            ? html`
+                <plume-icon
+                  name="${this._sortDir === "asc" ? "arrow-up" : "arrow-down"}"
+                  size="12"
+                ></plume-icon>
+              `
+            : html`
+                <plume-icon
+                  class="sort-icon-inactive"
+                  name="arrow-up-down"
+                  size="12"
+                ></plume-icon>
+              `
+        }
       </button>
     `;
   }
 
   #renderTaskRow(task: DtoTaskListResponse) {
-    const pc = getPRIORITY_CONFIG()[task.priority ?? "none"] ??
+    const pc =
+      getPRIORITY_CONFIG()[task.priority ?? "none"] ??
       getPRIORITY_CONFIG().none;
     const dueDate = task.due_at ? fmtDate(task.due_at) : "\u2014";
     const updated = task.updated_at ? fmtDate(task.updated_at) : "\u2014";
@@ -540,14 +551,23 @@ export class PlumeMyTasksPage extends LitElement {
         @click="${() => this.#openTask(task)}"
       >
         <div class="task-cell">
-          <span class="status-dot" style="background:${task.status_color ??
-            "#888"}"></span>
+          <span
+            class="status-dot"
+            style="background:${task.status_color ?? "#888"}"
+          ></span>
           <span class="task-title">
-            ${task.completed_at
-              ? html`
-                <plume-icon class="completed-icon" name="check-circle" size="14"></plume-icon>
-              `
-              : nothing} ${task.title ?? msg("Untitled")}
+            ${
+              task.completed_at
+                ? html`
+                    <plume-icon
+                      class="completed-icon"
+                      name="check-circle"
+                      size="14"
+                    ></plume-icon>
+                  `
+                : nothing
+            }
+            ${task.title ?? msg("Untitled")}
           </span>
         </div>
         <span class="priority-badge">
@@ -566,7 +586,7 @@ export class PlumeMyTasksPage extends LitElement {
       <div class="table">
         <div class="table-header">
           ${getSORT_HEADERS().map((h) =>
-            this.#renderSortHeader(h.field, h.label)
+            this.#renderSortHeader(h.field, h.label),
           )}
         </div>
         ${this.#sorted.map((t) => this.#renderTaskRow(t))}
@@ -579,8 +599,8 @@ export class PlumeMyTasksPage extends LitElement {
     if (!grouped) return nothing;
     return html`
       <div class="groups">
-        ${[...grouped.entries()].map(([key, group]) =>
-          html`
+        ${[...grouped.entries()].map(
+          ([key, group]) => html`
             <div>
               <h2 class="group-header">
                 ${key ? group.label : msg("No group")}
@@ -590,15 +610,15 @@ export class PlumeMyTasksPage extends LitElement {
                 ${group.items.map((t) => this.#renderTaskRow(t))}
               </div>
             </div>
-          `
+          `,
         )}
       </div>
     `;
   }
 
   protected render() {
-    const hasFilters = this._search || this._priority || this._showCompleted ||
-      this._groupBy;
+    const hasFilters =
+      this._search || this._priority || this._showCompleted || this._groupBy;
 
     return html`
       <plume-app-layout>
@@ -653,52 +673,60 @@ export class PlumeMyTasksPage extends LitElement {
                   this._priority = e.detail as string;
                 }}"
               ></plume-select>
-              ${hasFilters
-                ? html`
-                  <plume-button variant="ghost" size="sm" @click="${this
-                    .#clearFilters}">
-                    <plume-icon name="x" size="16"></plume-icon>
-                    ${msg("Clear")}
-                  </plume-button>
-                `
-                : nothing}
-              <span class="task-count">
-                ${this._loading
+              ${
+                hasFilters
                   ? html`
-                    <plume-spinner></plume-spinner>
-                  `
-                  : html`
-                    ${this._tasks.length} ${this._tasks.length === 1
-                      ? msg("task")
-                      : msg("tasks")}
-                  `}
+                      <plume-button
+                        variant="ghost"
+                        size="sm"
+                        @click="${this.#clearFilters}"
+                      >
+                        <plume-icon name="x" size="16"></plume-icon>
+                        ${msg("Clear")}
+                      </plume-button>
+                    `
+                  : nothing
+              }
+              <span class="task-count">
+                ${
+                  this._loading
+                    ? html` <plume-spinner></plume-spinner> `
+                    : html`
+                        ${this._tasks.length}
+                        ${this._tasks.length === 1 ? msg("task") : msg("tasks")}
+                      `
+                }
               </span>
             </div>
 
-            ${this._loading && this._tasks.length === 0
-              ? html`
-                <div class="skeleton-list">
-                  ${Array.from({ length: 5 }).map(() =>
-                    html`
-                      <div class="skeleton-row skeleton-shimmer"></div>
-                    `
-                  )}
-                </div>
-              `
-              : this._groupBy
-              ? this.#renderGrouped()
-              : this.#sorted.length === 0
-              ? html`
-                <div class="empty">
-                  <plume-icon name="list" size="32"></plume-icon>
-                  <span class="empty-text">
-                    ${hasFilters
-                      ? msg("No tasks match your filters.")
-                      : msg("No tasks assigned to you.")}
-                  </span>
-                </div>
-              `
-              : this.#renderFlat()}
+            ${
+              this._loading && this._tasks.length === 0
+                ? html`
+                    <div class="skeleton-list">
+                      ${Array.from({ length: 5 }).map(
+                        () => html`
+                          <div class="skeleton-row skeleton-shimmer"></div>
+                        `,
+                      )}
+                    </div>
+                  `
+                : this._groupBy
+                  ? this.#renderGrouped()
+                  : this.#sorted.length === 0
+                    ? html`
+                        <div class="empty">
+                          <plume-icon name="list" size="32"></plume-icon>
+                          <span class="empty-text">
+                            ${
+                              hasFilters
+                                ? msg("No tasks match your filters.")
+                                : msg("No tasks assigned to you.")
+                            }
+                          </span>
+                        </div>
+                      `
+                    : this.#renderFlat()
+            }
           </div>
         </div>
       </plume-app-layout>

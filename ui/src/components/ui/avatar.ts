@@ -44,9 +44,7 @@ export class PlumeAvatar extends LitElement {
 
   protected render() {
     if (!this.src) {
-      return html`
-        <slot></slot>
-      `;
+      return html` <slot></slot> `;
     }
     return html`
       <img

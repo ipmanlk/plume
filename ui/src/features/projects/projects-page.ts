@@ -393,49 +393,52 @@ export class PlumeProjectsPage extends LitElement {
     if (params.get("create") === "1") {
       params.delete("create");
       const newSearch = params.toString();
-      const newUrl = window.location.pathname +
-        (newSearch ? "?" + newSearch : "");
+      const newUrl =
+        window.location.pathname + (newSearch ? "?" + newSearch : "");
       window.history.replaceState(null, "", newUrl);
     }
   }
 
   #renderColorPicker() {
-    const selectedColor = getColors().find((c) => c.value === this._color) ??
-      getColors()[0];
+    const selectedColor =
+      getColors().find((c) => c.value === this._color) ?? getColors()[0];
     return html`
       <div class="color-section">
         <div class="color-selected-label">
-          <span class="color-selected-dot" style="background:${this
-            ._color}"></span>
+          <span
+            class="color-selected-dot"
+            style="background:${this._color}"
+          ></span>
           ${selectedColor.label}
         </div>
         <div class="color-grid">
           ${getColors().map(
-            (c) =>
-              html`
-                <button
-                  type="button"
-                  class="color-swatch ${this._color === c.value
-                    ? "selected"
-                    : ""}"
-                  style="background:${c.value}"
-                  title="${c.label}"
-                  @click="${() => {
-                    this._color = c.value;
-                  }}"
-                >
-                  ${this._color === c.value
+            (c) => html`
+              <button
+                type="button"
+                class="color-swatch ${
+                  this._color === c.value ? "selected" : ""
+                }"
+                style="background:${c.value}"
+                title="${c.label}"
+                @click="${() => {
+                  this._color = c.value;
+                }}"
+              >
+                ${
+                  this._color === c.value
                     ? html`
-                      <plume-icon
-                        class="check"
-                        name="check"
-                        size="16"
-                        style="color:white"
-                      ></plume-icon>
-                    `
-                    : ""}
-                </button>
-              `,
+                        <plume-icon
+                          class="check"
+                          name="check"
+                          size="16"
+                          style="color:white"
+                        ></plume-icon>
+                      `
+                    : ""
+                }
+              </button>
+            `,
           )}
         </div>
       </div>
@@ -483,8 +486,9 @@ export class PlumeProjectsPage extends LitElement {
               <plume-switch
                 ?checked="${this._showArchived}"
                 @change="${(e: CustomEvent) => {
-                  this._showArchived =
-                    (e.detail as { checked: boolean }).checked;
+                  this._showArchived = (
+                    e.detail as { checked: boolean }
+                  ).checked;
                   if (this._showArchived) {
                     fetchProjectsIncludingArchived();
                   } else {
@@ -492,10 +496,16 @@ export class PlumeProjectsPage extends LitElement {
                   }
                 }}"
               ></plume-switch>
-              <span style="font-size:var(--text-sm);color:var(--muted-foreground)">Show archived</span>
-              <plume-button size="sm" @click="${() => {
-                this._showCreate = true;
-              }}">
+              <span
+                style="font-size:var(--text-sm);color:var(--muted-foreground)"
+                >Show archived</span
+              >
+              <plume-button
+                size="sm"
+                @click="${() => {
+                  this._showCreate = true;
+                }}"
+              >
                 <plume-icon name="plus" size="16"></plume-icon>
                 New project
               </plume-button>
@@ -503,190 +513,215 @@ export class PlumeProjectsPage extends LitElement {
           </div>
 
           <div class="page-content">
-            ${isLoading
-              ? html`
-                <div class="grid">
-                  ${[1, 2, 3].map(
-                    () =>
-                      html`
-                        <div class="skel-card">
-                          <div class="skel-icon"></div>
-                          <div class="skel-body">
-                            <div class="skel-line skel-name"></div>
-                            <div class="skel-line skel-desc"></div>
-                          </div>
-                        </div>
-                      `,
-                  )}
-                </div>
-              `
-              : list.length === 0
-              ? html`
-                <div class="empty">
-                  ${this._showArchived
-                    ? "No projects found (including archived)."
-                    : "No projects yet. Create your first project to get started."}
-                </div>
-              `
-              : html`
-                <div class="grid">
-                  ${list.map(
-                    (p) =>
-                      html`
-                        <button
-                          class="project-card ${p.is_archived
-                            ? "is-archived"
-                            : ""}"
-                          @click="${() => navigate(`/projects/${p.slug}`)}"
-                        >
-                          <div
-                            class="project-icon"
-                            style="background:${p.color ??
-                              getColors()[0].value}"
-                          >
-                            ${(p.icon ?? p.name ?? "?").charAt(0).toUpperCase()}
-                          </div>
-                          <div class="project-info">
-                            <div class="project-name">
-                              ${p.name}
-                              ${p.is_archived
-                                ? html`<span class="archived-badge">Archived</span>`
-                                : ""}
-                            </div>
-                            <div class="project-desc">
-                              ${p.description || "No description"}
+            ${
+              isLoading
+                ? html`
+                    <div class="grid">
+                      ${[1, 2, 3].map(
+                        () => html`
+                          <div class="skel-card">
+                            <div class="skel-icon"></div>
+                            <div class="skel-body">
+                              <div class="skel-line skel-name"></div>
+                              <div class="skel-line skel-desc"></div>
                             </div>
                           </div>
-                          ${p.is_archived
-                            ? html`
-                              <plume-button
-                                variant="outline"
-                                size="sm"
-                                @click="${async (e: Event) => {
-                                  e.stopPropagation();
-                                  if (p.id) await unarchiveProject(p.id);
-                                }}"
+                        `,
+                      )}
+                    </div>
+                  `
+                : list.length === 0
+                  ? html`
+                      <div class="empty">
+                        ${
+                          this._showArchived
+                            ? "No projects found (including archived)."
+                            : "No projects yet. Create your first project to get started."
+                        }
+                      </div>
+                    `
+                  : html`
+                      <div class="grid">
+                        ${list.map(
+                          (p) => html`
+                            <button
+                              class="project-card ${
+                                p.is_archived ? "is-archived" : ""
+                              }"
+                              @click="${() => navigate(`/projects/${p.slug}`)}"
+                            >
+                              <div
+                                class="project-icon"
+                                style="background:${
+                                  p.color ?? getColors()[0].value
+                                }"
                               >
-                                Restore
-                              </plume-button>
-                            `
-                            : ""}
-                        </button>
-                      `,
-                  )}
-                </div>
-              `}
+                                ${(p.icon ?? p.name ?? "?").charAt(0).toUpperCase()}
+                              </div>
+                              <div class="project-info">
+                                <div class="project-name">
+                                  ${p.name}
+                                  ${
+                                    p.is_archived
+                                      ? html`<span class="archived-badge"
+                                          >Archived</span
+                                        >`
+                                      : ""
+                                  }
+                                </div>
+                                <div class="project-desc">
+                                  ${p.description || "No description"}
+                                </div>
+                              </div>
+                              ${
+                                p.is_archived
+                                  ? html`
+                                      <plume-button
+                                        variant="outline"
+                                        size="sm"
+                                        @click="${async (e: Event) => {
+                                          e.stopPropagation();
+                                          if (p.id)
+                                            await unarchiveProject(p.id);
+                                        }}"
+                                      >
+                                        Restore
+                                      </plume-button>
+                                    `
+                                  : ""
+                              }
+                            </button>
+                          `,
+                        )}
+                      </div>
+                    `
+            }
           </div>
         </div>
-        ${this._showCreate
-          ? html`
-            <div
-              class="overlay"
-              @click="${(e: Event) => {
-                if (e.target === e.currentTarget) {
-                  this.#closeDialog();
-                }
-              }}"
-            >
-              <div class="dialog">
-                <h2>Create project</h2>
-                <div class="field-group">
-                  <plume-field label="Name" .error="${!this._name.trim() &&
-                      this._isSubmitting
-                    ? "Name is required"
-                    : ""}">
-                    <plume-input
-                      name="name"
-                      placeholder=${msg("e.g. Q4 Launch")}
-                      .value="${this._name}"
-                      @input="${(e: Event) => {
-                        this._name = (e.target as HTMLInputElement).value;
-                      }}"
-                    ></plume-input>
-                  </plume-field>
+        ${
+          this._showCreate
+            ? html`
+                <div
+                  class="overlay"
+                  @click="${(e: Event) => {
+                    if (e.target === e.currentTarget) {
+                      this.#closeDialog();
+                    }
+                  }}"
+                >
+                  <div class="dialog">
+                    <h2>Create project</h2>
+                    <div class="field-group">
+                      <plume-field
+                        label="Name"
+                        .error="${
+                          !this._name.trim() && this._isSubmitting
+                            ? "Name is required"
+                            : ""
+                        }"
+                      >
+                        <plume-input
+                          name="name"
+                          placeholder=${msg("e.g. Q4 Launch")}
+                          .value="${this._name}"
+                          @input="${(e: Event) => {
+                            this._name = (e.target as HTMLInputElement).value;
+                          }}"
+                        ></plume-input>
+                      </plume-field>
 
-                  <div class="cycle-toggle">
-                    <div>
-                      <div class="cycle-toggle-label">Cycles</div>
-                      <div class="cycle-toggle-desc">
-                        Track work in time-boxed cycles
-                      </div>
-                    </div>
-                    <label style="cursor:pointer;display:flex;align-items:center">
-                      <input
-                        type="checkbox"
-                        ?checked="${this._enableCycles}"
-                        @change="${(e: Event) => {
-                          this._enableCycles =
-                            (e.target as HTMLInputElement).checked;
-                        }}"
-                      />
-                    </label>
-                  </div>
-
-                  <button
-                    class="advanced-toggle"
-                    @click="${() => {
-                      this._showAdvanced = !this._showAdvanced;
-                    }}"
-                  >
-                    <plume-icon
-                      name="chevron-down"
-                      size="12"
-                      style="transform:rotate(${this._showAdvanced
-                        ? "0"
-                        : "-90deg"});transition:transform var(--dur-fast) var(--ease-1)"
-                    ></plume-icon>
-                    Advanced options
-                  </button>
-
-                  ${this._showAdvanced
-                    ? html`
-                      <div class="advanced-content">
-                        <plume-field label="Description">
-                          <textarea
-                            style="display:block;width:100%;min-height: var(--space-20);padding:var(--space-3);border:1px solid var(--input);border-radius:var(--radius-md);background:var(--background);color:var(--foreground);font-size:var(--text-sm);font-family:inherit;resize:vertical;box-sizing:border-box;outline:none"
-                            placeholder=${msg("What is this project about?")}
-                            .value="${this._description}"
-                            @input="${(e: Event) => {
-                              this._description =
-                                (e.target as HTMLTextAreaElement).value;
+                      <div class="cycle-toggle">
+                        <div>
+                          <div class="cycle-toggle-label">Cycles</div>
+                          <div class="cycle-toggle-desc">
+                            Track work in time-boxed cycles
+                          </div>
+                        </div>
+                        <label
+                          style="cursor:pointer;display:flex;align-items:center"
+                        >
+                          <input
+                            type="checkbox"
+                            ?checked="${this._enableCycles}"
+                            @change="${(e: Event) => {
+                              this._enableCycles = (
+                                e.target as HTMLInputElement
+                              ).checked;
                             }}"
-                          ></textarea>
-                        </plume-field>
-
-                        <plume-field label="Color">
-                          ${this.#renderColorPicker()}
-                        </plume-field>
+                          />
+                        </label>
                       </div>
-                    `
-                    : ""} ${this._apiError
-                    ? html`
-                      <div class="error-msg">${this._apiError}</div>
-                    `
-                    : ""}
-                </div>
 
-                <div class="dialog-actions">
-                  <plume-button
-                    variant="outline"
-                    size="sm"
-                    @click="${this.#closeDialog}"
-                  >
-                    Cancel
-                  </plume-button>
-                  <plume-button
-                    size="sm"
-                    ?disabled="${this._isSubmitting || !this._name.trim()}"
-                    @click="${this.#onCreate}"
-                  >
-                    ${this._isSubmitting ? "Creating..." : "Create project"}
-                  </plume-button>
+                      <button
+                        class="advanced-toggle"
+                        @click="${() => {
+                          this._showAdvanced = !this._showAdvanced;
+                        }}"
+                      >
+                        <plume-icon
+                          name="chevron-down"
+                          size="12"
+                          style="transform:rotate(${
+                            this._showAdvanced ? "0" : "-90deg"
+                          });transition:transform var(--dur-fast) var(--ease-1)"
+                        ></plume-icon>
+                        Advanced options
+                      </button>
+
+                      ${
+                        this._showAdvanced
+                          ? html`
+                              <div class="advanced-content">
+                                <plume-field label="Description">
+                                  <textarea
+                                    style="display:block;width:100%;min-height: var(--space-20);padding:var(--space-3);border:1px solid var(--input);border-radius:var(--radius-md);background:var(--background);color:var(--foreground);font-size:var(--text-sm);font-family:inherit;resize:vertical;box-sizing:border-box;outline:none"
+                                    placeholder=${msg("What is this project about?")}
+                                    .value="${this._description}"
+                                    @input="${(e: Event) => {
+                                      this._description = (
+                                        e.target as HTMLTextAreaElement
+                                      ).value;
+                                    }}"
+                                  ></textarea>
+                                </plume-field>
+
+                                <plume-field label="Color">
+                                  ${this.#renderColorPicker()}
+                                </plume-field>
+                              </div>
+                            `
+                          : ""
+                      }
+                      ${
+                        this._apiError
+                          ? html`
+                              <div class="error-msg">${this._apiError}</div>
+                            `
+                          : ""
+                      }
+                    </div>
+
+                    <div class="dialog-actions">
+                      <plume-button
+                        variant="outline"
+                        size="sm"
+                        @click="${this.#closeDialog}"
+                      >
+                        Cancel
+                      </plume-button>
+                      <plume-button
+                        size="sm"
+                        ?disabled="${this._isSubmitting || !this._name.trim()}"
+                        @click="${this.#onCreate}"
+                      >
+                        ${this._isSubmitting ? "Creating..." : "Create project"}
+                      </plume-button>
+                    </div>
+                  </div>
                 </div>
-              </div>
-            </div>
-          `
-          : ""}
+              `
+            : ""
+        }
       </plume-app-layout>
     `;
   }

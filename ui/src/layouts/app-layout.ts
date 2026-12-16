@@ -228,10 +228,12 @@ export class PlumeAppLayout extends LitElement {
     const mobile = sidebarIsMobile.value;
     const mobileOpen = sidebarMobileOpen.value;
     this.dataset.state = mobile
-      ? mobileOpen ? "expanded" : "collapsed"
+      ? mobileOpen
+        ? "expanded"
+        : "collapsed"
       : open
-      ? "expanded"
-      : "collapsed";
+        ? "expanded"
+        : "collapsed";
     this.dataset.mobileOpen = String(mobileOpen);
   }
 

@@ -118,10 +118,7 @@ export class PlumeReactionPicker extends LitElement {
     const list = this.layout === "grid" ? GRID_EMOJIS : EMOJIS;
     return html`
       ${list.map(
-        (e) =>
-          html`
-            <button @click="${() => this._onPick(e)}">${e}</button>
-          `,
+        (e) => html` <button @click="${() => this._onPick(e)}">${e}</button> `,
       )}
     `;
   }

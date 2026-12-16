@@ -45,13 +45,18 @@ jobs:
         with:
           go-version-file: 'go.mod'
 
-      - name: Set up Deno
-        uses: denoland/setup-deno@v2
+      - uses: pnpm/action-setup@v4
         with:
-          deno-version: v2.x
+          version: 12.29.0
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: '.node-version'
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
 
       - name: Install UI dependencies
-        run: cd ui && deno install
+        run: pnpm --dir ui install --frozen-lockfile
 
       - name: Build UI
         run: make build-ui

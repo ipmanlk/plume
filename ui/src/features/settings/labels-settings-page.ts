@@ -339,7 +339,8 @@ export class PlumeLabelsSettingsPage extends LitElement {
     this._editName = label.name ?? "";
     this._editColor = label.color ?? PRESET_COLORS[0];
     this.updateComplete.then(() => {
-      this.shadowRoot?.querySelector<HTMLInputElement>(".editing-input")
+      this.shadowRoot
+        ?.querySelector<HTMLInputElement>(".editing-input")
         ?.focus();
     });
   }
@@ -354,7 +355,7 @@ export class PlumeLabelsSettingsPage extends LitElement {
         body: { name, color: this._editColor },
         throwOnError: true,
       });
-      this._labels = this._labels.map((l) => l.id === id ? data : l);
+      this._labels = this._labels.map((l) => (l.id === id ? data : l));
       this._editingId = null;
     } catch {
       showToast(msg("Failed to update label"), { variant: "error" });
@@ -380,10 +381,7 @@ export class PlumeLabelsSettingsPage extends LitElement {
     return this._labels.filter((l) => (l.name ?? "").toLowerCase().includes(q));
   }
 
-  #renderColorPicker(
-    value: string,
-    onChange: (c: string) => void,
-  ): unknown {
+  #renderColorPicker(value: string, onChange: (c: string) => void): unknown {
     return html`
       <plume-popover>
         <button
@@ -392,21 +390,18 @@ export class PlumeLabelsSettingsPage extends LitElement {
           type="button"
           style="background:${value}"
           aria-label=${msg("Pick color")}
-        >
-        </button>
+        ></button>
         <div slot="content" class="palette">
           ${PRESET_COLORS.map(
-            (c) =>
-              html`
-                <button
-                  class="swatch ${value === c ? "selected" : ""}"
-                  type="button"
-                  title="${c}"
-                  style="background:${c}"
-                  @click="${() => onChange(c)}"
-                >
-                </button>
-              `,
+            (c) => html`
+              <button
+                class="swatch ${value === c ? "selected" : ""}"
+                type="button"
+                title="${c}"
+                style="background:${c}"
+                @click="${() => onChange(c)}"
+              ></button>
+            `,
           )}
         </div>
       </plume-popover>
@@ -415,10 +410,9 @@ export class PlumeLabelsSettingsPage extends LitElement {
 
   protected render(): unknown {
     if (this._loading) {
-      const spinner =
-        html`<div class="loading"><plume-spinner></plume-spinner> ${
-          msg("Loading labels…")
-        }</div>`;
+      const spinner = html`<div class="loading">
+        <plume-spinner></plume-spinner> ${msg("Loading labels…")}
+      </div>`;
       if (this.embedded) return spinner;
       return html`<plume-app-layout>${spinner}</plume-app-layout>`;
     }
@@ -434,9 +428,8 @@ export class PlumeLabelsSettingsPage extends LitElement {
             class="name-input"
             placeholder=${msg("New label name…")}
             .value=${this._newName}
-            @input=${(
-              e: Event,
-            ) => (this._newName = (e.target as HTMLInputElement).value)}
+            @input=${(e: Event) =>
+              (this._newName = (e.target as HTMLInputElement).value)}
             @keydown=${(e: KeyboardEvent) => {
               if (e.key === "Enter") this.#create();
             }}
@@ -446,9 +439,11 @@ export class PlumeLabelsSettingsPage extends LitElement {
             ?disabled=${this._creating || !this._newName.trim()}
             @click=${() => this.#create()}
           >
-            ${this._creating
-              ? html`<plume-spinner></plume-spinner>`
-              : html`<plume-icon name="plus" size="14"></plume-icon>`}
+            ${
+              this._creating
+                ? html`<plume-spinner></plume-spinner>`
+                : html`<plume-icon name="plus" size="14"></plume-icon>`
+            }
           </plume-button>
         </div>
 
@@ -460,9 +455,8 @@ export class PlumeLabelsSettingsPage extends LitElement {
               type="text"
               placeholder=${msg("Search labels…")}
               .value=${this._search}
-              @input=${(
-                e: Event,
-              ) => (this._search = (e.target as HTMLInputElement).value)}
+              @input=${(e: Event) =>
+                (this._search = (e.target as HTMLInputElement).value)}
             />
           </div>
           <span class="muted-count">
@@ -470,90 +464,106 @@ export class PlumeLabelsSettingsPage extends LitElement {
           </span>
         </div>
 
-        ${this._filteredLabels.length === 0
-          ? html`<div class="empty">
-              ${
-            this._labels.length === 0
-              ? msg("No labels yet. Create one above.")
-              : msg("No labels match your search.")
-          }
-          }
-            </div>`
-          : html`<div class="label-list">
-              ${
-            this._filteredLabels.map(
-              (l) =>
-                html`
-                  <div class="label-row${this._editingId === l.id
-                    ? " editing"
-                    : ""}">
-                    ${this._editingId === l.id
-                      ? this.#renderColorPicker(
-                        this._editColor,
-                        (c) => (this._editColor = c),
-                      )
-                      : html`
-                        <span
-                          class="label-swatch"
-                          style="background:${l.color ?? PRESET_COLORS[0]}"
-                        ></span>
-                      `}
-                    ${this._editingId === l.id
-                      ? html`
-                        <input
-                          class="editing-input"
-                          .value=${this._editName}
-                          @input=${(
-                            e: Event,
-                          ) => (this._editName =
-                            (e.target as HTMLInputElement).value)}
-                          @keydown=${(e: KeyboardEvent) => {
-                            if (e.key === "Enter") this.#saveEdit(l.id!);
-                            if (e.key === "Escape") this._editingId = null;
-                          }}
-                        />
-                        <div class="label-actions">
-                          <plume-button
-                            variant="ghost"
-                            size="sm"
-                            ?disabled=${this._savingEdit[l.id!]}
-                            @click=${() => this.#saveEdit(l.id!)}
-                          >${this._savingEdit[l.id!]
-                            ? html`<plume-spinner></plume-spinner>`
-                            : msg("Save")}</plume-button>
-                          <plume-button
-                            variant="ghost"
-                            size="sm"
-                            @click=${() => (this._editingId = null)}
-                          >${msg("Cancel")}</plume-button>
-                        </div>
-                      `
-                      : html`
-                        <span class="label-name">${l.name}</span>
-                        <div class="label-actions">
-                          <button
-                            class="icon-btn"
-                            type="button"
-                            aria-label=${msg("Edit label")}
-                            @click=${() => this.#startEdit(l)}
-                          >
-                            <plume-icon name="pencil" size="14"></plume-icon>
-                          </button>
-                          <button
-                            class="icon-btn destructive"
-                            type="button"
-                            aria-label=${msg("Delete label")}
-                            @click=${() => this.#deleteLabel(l.id!)}
-                          >
-                            <plume-icon name="trash-2" size="14"></plume-icon>
-                          </button>
-                        </div>
-                      `}
-                  </div>
-                `,
-            )
-          }
-            </div>`}
+        ${
+          this._filteredLabels.length === 0
+            ? html`<div class="empty">
+                ${
+                  this._labels.length === 0
+                    ? msg("No labels yet. Create one above.")
+                    : msg("No labels match your search.")
+                }
+                }
+              </div>`
+            : html`<div class="label-list">
+                ${this._filteredLabels.map(
+                  (l) => html`
+                    <div
+                      class="label-row${
+                        this._editingId === l.id ? " editing" : ""
+                      }"
+                    >
+                      ${
+                        this._editingId === l.id
+                          ? this.#renderColorPicker(
+                              this._editColor,
+                              (c) => (this._editColor = c),
+                            )
+                          : html`
+                              <span
+                                class="label-swatch"
+                                style="background:${l.color ?? PRESET_COLORS[0]}"
+                              ></span>
+                            `
+                      }
+                      ${
+                        this._editingId === l.id
+                          ? html`
+                              <input
+                                class="editing-input"
+                                .value=${this._editName}
+                                @input=${(e: Event) =>
+                                  (this._editName = (
+                                    e.target as HTMLInputElement
+                                  ).value)}
+                                @keydown=${(e: KeyboardEvent) => {
+                                  if (e.key === "Enter") this.#saveEdit(l.id!);
+                                  if (e.key === "Escape")
+                                    this._editingId = null;
+                                }}
+                              />
+                              <div class="label-actions">
+                                <plume-button
+                                  variant="ghost"
+                                  size="sm"
+                                  ?disabled=${this._savingEdit[l.id!]}
+                                  @click=${() => this.#saveEdit(l.id!)}
+                                  >${
+                                    this._savingEdit[l.id!]
+                                      ? html`<plume-spinner></plume-spinner>`
+                                      : msg("Save")
+                                  }</plume-button
+                                >
+                                <plume-button
+                                  variant="ghost"
+                                  size="sm"
+                                  @click=${() => (this._editingId = null)}
+                                  >${msg("Cancel")}</plume-button
+                                >
+                              </div>
+                            `
+                          : html`
+                              <span class="label-name">${l.name}</span>
+                              <div class="label-actions">
+                                <button
+                                  class="icon-btn"
+                                  type="button"
+                                  aria-label=${msg("Edit label")}
+                                  @click=${() => this.#startEdit(l)}
+                                >
+                                  <plume-icon
+                                    name="pencil"
+                                    size="14"
+                                  ></plume-icon>
+                                </button>
+                                <button
+                                  class="icon-btn destructive"
+                                  type="button"
+                                  aria-label=${msg("Delete label")}
+                                  @click=${() => this.#deleteLabel(l.id!)}
+                                >
+                                  <plume-icon
+                                    name="trash-2"
+                                    size="14"
+                                  ></plume-icon>
+                                </button>
+                              </div>
+                            `
+                      }
+                    </div>
+                  `,
+                )}
+              </div>`
+        }
       </div>
     `;
 

@@ -30,9 +30,7 @@ export class PlumeShortcutsDialog extends LitElement {
     return html`
       <div class="sd-row">
         <span class="sd-desc">${desc}</span>
-        <span class="sd-keys">
-          ${keys.map((k) => html`<kbd>${k}</kbd>`)}
-        </span>
+        <span class="sd-keys"> ${keys.map((k) => html`<kbd>${k}</kbd>`)} </span>
       </div>
     `;
   }

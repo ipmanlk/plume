@@ -144,7 +144,8 @@ export class PlumeSettingsView extends LitElement {
           "Archive this project? It will be hidden from the project list but remain accessible.",
         ),
       )
-    ) return;
+    )
+      return;
     try {
       await postProjectsByIdArchive({
         path: { id: this.#projectId },
@@ -203,9 +204,8 @@ export class PlumeSettingsView extends LitElement {
     const canManageCycles = hasProjectPermission(
       ProjectPermission.ProjectCycleManage,
     );
-    const list = cycles.value.projectId === this.#projectId
-      ? cycles.value.cycles
-      : [];
+    const list =
+      cycles.value.projectId === this.#projectId ? cycles.value.cycles : [];
 
     const SV = `
 plume-settings-view { display: block; }
@@ -278,7 +278,7 @@ plume-settings-view { display: block; }
 
     return html`
       <style>
-      ${SV}
+        ${SV}
       </style>
       <div class="sv-wrap">
         <div class="sv-section">
@@ -291,134 +291,153 @@ plume-settings-view { display: block; }
             <span class="sv-label">${msg("Slug")}</span>
             <span class="sv-value">${p.slug}</span>
           </div>
-          ${p.cycle_duration
-            ? html`
-              <div class="sv-kv">
-                <span class="sv-label">${msg("Cycle duration")}</span>
-                <span class="sv-value">${p.cycle_duration} days</span>
-              </div>
-            `
-            : nothing}
+          ${
+            p.cycle_duration
+              ? html`
+                  <div class="sv-kv">
+                    <span class="sv-label">${msg("Cycle duration")}</span>
+                    <span class="sv-value">${p.cycle_duration} days</span>
+                  </div>
+                `
+              : nothing
+          }
         </div>
 
-        ${canManageProject
-          ? (!this.#hasCycles
-            ? html`
-              <div class="sv-section">
-                <h2 class="sv-h2">${msg("Cycles")}</h2>
-                <p class="sv-help">
-                  ${msg(
-                    "Cycles help you plan and track work in time-boxed iterations.",
-                  )}
-                </p>
-                <plume-button
-                  variant="outline"
-                  ?disabled="${this._enabling}"
-                  @click="${this.#enableCycles}"
-                >${this._enabling
-                  ? msg("Enabling…")
-                  : msg("Enable cycles (14-day)")}
-                </plume-button>
-              </div>
-            `
-            : html`
-              <div class="sv-section">
-                <h2 class="sv-h2">${msg("Cycle config")}</h2>
-                <label class="sv-row">
-                  <plume-switch
-                    ?checked="${this._autoGenerate}"
-                    @change="${(
-                      e: CustomEvent,
-                    ) => (this._autoGenerate = e.detail.checked)}"
-                  ></plume-switch>
-                  <span class="sv-label">${msg(
-                    "Auto-generate next cycle on completion",
-                  )}</span>
-                </label>
-                <div>
-                  <div class="sv-field-label">${msg(
-                    "Incomplete task handling",
-                  )}</div>
-                  <plume-select
-                    class="sv-select"
-                    .options="${[
-                      { value: "next_cycle", label: msg("Move to next cycle") },
-                      {
-                        value: "backlog",
-                        label: msg("Move to backlog (no cycle)"),
-                      },
-                    ]}"
-                    .value="${this._handling}"
-                    @change="${(e: CustomEvent) => (this._handling = e.detail)}"
-                  ></plume-select>
-                </div>
-                <plume-button
-                  variant="outline"
-                  size="sm"
-                  ?disabled="${this._savingSettings}"
-                  @click="${this.#saveSettings}"
-                >${this._savingSettings
-                  ? msg("Saving…")
-                  : msg("Save cycle settings")}
-                </plume-button>
-              </div>
-            `)
-          : nothing} ${canManageStatuses
-          ? html`
-            <plume-status-settings
-              .projectId="${this.#projectId}"
-              .statuses="${this.statuses}"
-            ></plume-status-settings>
-          `
-          : nothing} ${this.#hasCycles && canManageCycles
-          ? html`
-            <div class="sv-section">
-              <div class="sv-cycles-head">
-                <h2 class="sv-h2">${msg("Cycles")}</h2>
-                <plume-button
-                  variant="outline"
-                  size="sm"
-                  @click="${() => {
-                    this._editCycle = null;
-                    this._cycleDialogOpen = true;
-                  }}"
-                >
-                  <plume-icon name="plus" size="14"></plume-icon>
-                  ${msg("New cycle")}
-                </plume-button>
-              </div>
-              ${list.length === 0
-                ? html`
-                  <p class="sv-empty">${msg(
-                    "No cycles yet. Create one to start.",
-                  )}</p>
-                `
-                : html`
-                  <div class="sv-cycle-list">
-                    ${list.map((c) => this.#renderCycle(c))}
+        ${
+          canManageProject
+            ? !this.#hasCycles
+              ? html`
+                  <div class="sv-section">
+                    <h2 class="sv-h2">${msg("Cycles")}</h2>
+                    <p class="sv-help">
+                      ${msg(
+                        "Cycles help you plan and track work in time-boxed iterations.",
+                      )}
+                    </p>
+                    <plume-button
+                      variant="outline"
+                      ?disabled="${this._enabling}"
+                      @click="${this.#enableCycles}"
+                      >${
+                        this._enabling
+                          ? msg("Enabling…")
+                          : msg("Enable cycles (14-day)")
+                      }
+                    </plume-button>
                   </div>
-                `}
-            </div>
-          `
-          : nothing}
-
-        ${canManageProject
-          ? html`
-            <div class="sv-section">
-              <h2 class="sv-h2">${msg("Task Templates")}</h2>
-              <plume-template-manager
-                .projectId="${this.#projectId}"
-                .statuses="${this.statuses}"
-              ></plume-template-manager>
-            </div>
-            <div class="sv-section">
-              <h2 class="sv-h2">${msg("Custom Fields")}</h2>
-              <plume-custom-field-manager
-                .projectId="${this.#projectId}"
-              ></plume-custom-field-manager>
-            </div>
-          `
-          : nothing}
+                `
+              : html`
+                  <div class="sv-section">
+                    <h2 class="sv-h2">${msg("Cycle config")}</h2>
+                    <label class="sv-row">
+                      <plume-switch
+                        ?checked="${this._autoGenerate}"
+                        @change="${(e: CustomEvent) =>
+                          (this._autoGenerate = e.detail.checked)}"
+                      ></plume-switch>
+                      <span class="sv-label"
+                        >${msg("Auto-generate next cycle on completion")}</span
+                      >
+                    </label>
+                    <div>
+                      <div class="sv-field-label">
+                        ${msg("Incomplete task handling")}
+                      </div>
+                      <plume-select
+                        class="sv-select"
+                        .options="${[
+                          {
+                            value: "next_cycle",
+                            label: msg("Move to next cycle"),
+                          },
+                          {
+                            value: "backlog",
+                            label: msg("Move to backlog (no cycle)"),
+                          },
+                        ]}"
+                        .value="${this._handling}"
+                        @change="${(e: CustomEvent) => (this._handling = e.detail)}"
+                      ></plume-select>
+                    </div>
+                    <plume-button
+                      variant="outline"
+                      size="sm"
+                      ?disabled="${this._savingSettings}"
+                      @click="${this.#saveSettings}"
+                      >${
+                        this._savingSettings
+                          ? msg("Saving…")
+                          : msg("Save cycle settings")
+                      }
+                    </plume-button>
+                  </div>
+                `
+            : nothing
+        }
+        ${
+          canManageStatuses
+            ? html`
+                <plume-status-settings
+                  .projectId="${this.#projectId}"
+                  .statuses="${this.statuses}"
+                ></plume-status-settings>
+              `
+            : nothing
+        }
+        ${
+          this.#hasCycles && canManageCycles
+            ? html`
+                <div class="sv-section">
+                  <div class="sv-cycles-head">
+                    <h2 class="sv-h2">${msg("Cycles")}</h2>
+                    <plume-button
+                      variant="outline"
+                      size="sm"
+                      @click="${() => {
+                        this._editCycle = null;
+                        this._cycleDialogOpen = true;
+                      }}"
+                    >
+                      <plume-icon name="plus" size="14"></plume-icon>
+                      ${msg("New cycle")}
+                    </plume-button>
+                  </div>
+                  ${
+                    list.length === 0
+                      ? html`
+                          <p class="sv-empty">
+                            ${msg("No cycles yet. Create one to start.")}
+                          </p>
+                        `
+                      : html`
+                          <div class="sv-cycle-list">
+                            ${list.map((c) => this.#renderCycle(c))}
+                          </div>
+                        `
+                  }
+                </div>
+              `
+            : nothing
+        }
+        ${
+          canManageProject
+            ? html`
+                <div class="sv-section">
+                  <h2 class="sv-h2">${msg("Task Templates")}</h2>
+                  <plume-template-manager
+                    .projectId="${this.#projectId}"
+                    .statuses="${this.statuses}"
+                  ></plume-template-manager>
+                </div>
+                <div class="sv-section">
+                  <h2 class="sv-h2">${msg("Custom Fields")}</h2>
+                  <plume-custom-field-manager
+                    .projectId="${this.#projectId}"
+                  ></plume-custom-field-manager>
+                </div>
+              `
+            : nothing
+        }
 
         <div class="sv-section">
           <h2 class="sv-h2">${msg("Export")}</h2>
@@ -427,53 +446,63 @@ plume-settings-view { display: block; }
               variant="outline"
               size="sm"
               @click="${() => this.#exportTasks("csv")}"
-            >${msg("Export tasks (CSV)")}</plume-button>
+              >${msg("Export tasks (CSV)")}</plume-button
+            >
             <plume-button
               variant="outline"
               size="sm"
               @click="${() => this.#exportTasks("json")}"
-            >${msg("Export tasks (JSON)")}</plume-button>
+              >${msg("Export tasks (JSON)")}</plume-button
+            >
             <plume-button
               variant="outline"
               size="sm"
               @click="${() => this.#exportTime("csv")}"
-            >${msg("Export time (CSV)")}</plume-button>
+              >${msg("Export time (CSV)")}</plume-button
+            >
           </div>
         </div>
 
-        ${canManageProject
-          ? html`
-            <div class="sv-section sv-danger-zone">
-              <h2 class="sv-h2">${msg("Danger Zone")}</h2>
-              ${p.is_archived
-                ? html`
-                  <div class="sv-row">
-                    <span class="sv-help">${msg(
-                      "This project is archived.",
-                    )}</span>
-                    <plume-button
-                      variant="default"
-                      size="sm"
-                      @click="${() => this.#unarchive()}"
-                    >${msg("Unarchive")}</plume-button>
-                  </div>
-                `
-                : html`
-                  <div class="sv-row">
-                    <span
-                      class="sv-help">${msg(
-                        "Archive this project: it stays accessible but hidden and read-only.",
-                      )}</span>
-                    <plume-button
-                      variant="outline"
-                      size="sm"
-                      @click="${() => this.#archive()}"
-                    >${msg("Archive project")}</plume-button>
-                  </div>
-                `}
-            </div>
-          `
-          : nothing}
+        ${
+          canManageProject
+            ? html`
+                <div class="sv-section sv-danger-zone">
+                  <h2 class="sv-h2">${msg("Danger Zone")}</h2>
+                  ${
+                    p.is_archived
+                      ? html`
+                          <div class="sv-row">
+                            <span class="sv-help"
+                              >${msg("This project is archived.")}</span
+                            >
+                            <plume-button
+                              variant="default"
+                              size="sm"
+                              @click="${() => this.#unarchive()}"
+                              >${msg("Unarchive")}</plume-button
+                            >
+                          </div>
+                        `
+                      : html`
+                          <div class="sv-row">
+                            <span class="sv-help"
+                              >${msg(
+                                "Archive this project: it stays accessible but hidden and read-only.",
+                              )}</span
+                            >
+                            <plume-button
+                              variant="outline"
+                              size="sm"
+                              @click="${() => this.#archive()}"
+                              >${msg("Archive project")}</plume-button
+                            >
+                          </div>
+                        `
+                  }
+                </div>
+              `
+            : nothing
+        }
       </div>
 
       <plume-cycle-dialog
@@ -492,50 +521,61 @@ plume-settings-view { display: block; }
         heading="${`${msg("Complete")} “${this._complete?.cycle.name ?? ""}”`}"
         @close="${() => (this._complete = null)}"
       >
-        ${this._complete
-          ? html`
-            <div class="sv-complete-body">
-              <p class="sv-help" style="margin:0">
-                ${`${this._complete.cycle.task_count ?? 0} ${
-                  msg("tasks in this cycle")
-                } (${this._complete.cycle.completed_task_count ?? 0} ${
-                  msg("completed")
-                }).`}
-              </p>
-              <div>
-                <div class="sv-field-label">${msg(
-                  "Move incomplete tasks to",
-                )}</div>
-                <plume-select
-                  class="sv-select"
-                  .options="${[
-                    { value: "", label: msg("Auto (next cycle)") },
-                    ...list
-                      .filter(
-                        (c) =>
-                          c.id !== this._complete!.cycle.id &&
-                          !c.is_completed && !c.is_active,
-                      )
-                      .map((c) => ({ value: c.id ?? "", label: c.name ?? "" })),
-                  ]}"
-                  .value="${this._complete.moveToCycleId}"
-                  @change="${(e: CustomEvent) => (this._complete = {
-                    ...this._complete!,
-                    moveToCycleId: e.detail,
-                  })}"
-                ></plume-select>
-              </div>
-            </div>
-            <div class="sv-complete-footer" slot="footer">
-              <span style="flex:1"></span>
-              <plume-button variant="outline" size="sm" @click="${() => (this
-                ._complete = null)}"
-              >${msg("Cancel")}</plume-button>
-              <plume-button size="sm" @click="${this
-                .#confirmComplete}">${msg("Complete cycle")}</plume-button>
-            </div>
-          `
-          : nothing}
+        ${
+          this._complete
+            ? html`
+                <div class="sv-complete-body">
+                  <p class="sv-help" style="margin:0">
+                    ${`${this._complete.cycle.task_count ?? 0} ${msg(
+                      "tasks in this cycle",
+                    )} (${this._complete.cycle.completed_task_count ?? 0} ${msg(
+                      "completed",
+                    )}).`}
+                  </p>
+                  <div>
+                    <div class="sv-field-label">
+                      ${msg("Move incomplete tasks to")}
+                    </div>
+                    <plume-select
+                      class="sv-select"
+                      .options="${[
+                        { value: "", label: msg("Auto (next cycle)") },
+                        ...list
+                          .filter(
+                            (c) =>
+                              c.id !== this._complete!.cycle.id &&
+                              !c.is_completed &&
+                              !c.is_active,
+                          )
+                          .map((c) => ({
+                            value: c.id ?? "",
+                            label: c.name ?? "",
+                          })),
+                      ]}"
+                      .value="${this._complete.moveToCycleId}"
+                      @change="${(e: CustomEvent) =>
+                        (this._complete = {
+                          ...this._complete!,
+                          moveToCycleId: e.detail,
+                        })}"
+                    ></plume-select>
+                  </div>
+                </div>
+                <div class="sv-complete-footer" slot="footer">
+                  <span style="flex:1"></span>
+                  <plume-button
+                    variant="outline"
+                    size="sm"
+                    @click="${() => (this._complete = null)}"
+                    >${msg("Cancel")}</plume-button
+                  >
+                  <plume-button size="sm" @click="${this.#confirmComplete}"
+                    >${msg("Complete cycle")}</plume-button
+                  >
+                </div>
+              `
+            : nothing
+        }
       </plume-dialog>
     `;
   }
@@ -551,75 +591,88 @@ plume-settings-view { display: block; }
       <div class="sv-cycle">
         <div class="sv-cycle-main">
           <div class="sv-cycle-title">
-            ${c.is_active
-              ? html`
-                <plume-icon
-                  name="circle-check"
-                  size="16"
-                  style="color:oklch(0.55 0.15 145)"
-                ></plume-icon>
-              `
-              : c.is_completed
-              ? html`
-                <plume-icon
-                  name="circle-check"
-                  size="16"
-                  style="color:var(--muted-foreground)"
-                ></plume-icon>
-              `
-              : html`
-                <plume-icon
-                  name="circle"
-                  size="16"
-                  style="color:var(--muted-foreground)"
-                ></plume-icon>
-              `}
+            ${
+              c.is_active
+                ? html`
+                    <plume-icon
+                      name="circle-check"
+                      size="16"
+                      style="color:oklch(0.55 0.15 145)"
+                    ></plume-icon>
+                  `
+                : c.is_completed
+                  ? html`
+                      <plume-icon
+                        name="circle-check"
+                        size="16"
+                        style="color:var(--muted-foreground)"
+                      ></plume-icon>
+                    `
+                  : html`
+                      <plume-icon
+                        name="circle"
+                        size="16"
+                        style="color:var(--muted-foreground)"
+                      ></plume-icon>
+                    `
+            }
             <span class="sv-cycle-name">${c.name}</span>
-            ${c.is_active
-              ? html`
-                <span class="sv-badge-active">${msg("Active")}</span>
-              `
-              : nothing} ${c.is_completed && !c.is_active
-              ? html`
-                <span class="sv-badge-done">${msg("Completed")}</span>
-              `
-              : nothing}
+            ${
+              c.is_active
+                ? html` <span class="sv-badge-active">${msg("Active")}</span> `
+                : nothing
+            }
+            ${
+              c.is_completed && !c.is_active
+                ? html` <span class="sv-badge-done">${msg("Completed")}</span> `
+                : nothing
+            }
           </div>
-          ${starts && ends
-            ? html`
-              <span class="sv-cycle-dates">
-                ${fmtDate(starts)}: ${fmtDateYear(ends)}
-              </span>
-            `
-            : nothing}
+          ${
+            starts && ends
+              ? html`
+                  <span class="sv-cycle-dates">
+                    ${fmtDate(starts)}: ${fmtDateYear(ends)}
+                  </span>
+                `
+              : nothing
+          }
           <div class="sv-progress">
             <div class="sv-progress-track">
               <div class="sv-progress-bar" style="width:${progress}%"></div>
             </div>
             <span class="sv-progress-count">${done}/${total}</span>
           </div>
-          ${c.goal
-            ? html`
-              <span class="sv-goal">${c.goal}</span>
-            `
-            : nothing}
+          ${c.goal ? html` <span class="sv-goal">${c.goal}</span> ` : nothing}
         </div>
         <div class="sv-cycle-actions">
-          ${!c.is_completed && !c.is_active
-            ? html`
-              <button class="sv-cycle-btn" type="button" @click="${() =>
-                this.#activate(c.id!)}">
-                ${msg("Activate")}
-              </button>
-            `
-            : nothing} ${c.is_active
-            ? html`
-              <button class="sv-cycle-btn warn" type="button" @click="${() => (this
-                ._complete = { cycle: c, moveToCycleId: "" })}">
-                ${msg("Complete")}
-              </button>
-            `
-            : nothing}
+          ${
+            !c.is_completed && !c.is_active
+              ? html`
+                  <button
+                    class="sv-cycle-btn"
+                    type="button"
+                    @click="${() => this.#activate(c.id!)}"
+                  >
+                    ${msg("Activate")}
+                  </button>
+                `
+              : nothing
+          }
+          ${
+            c.is_active
+              ? html`
+                  <button
+                    class="sv-cycle-btn warn"
+                    type="button"
+                    @click="${() =>
+                      (this._complete = { cycle: c, moveToCycleId: "" })}"
+                  >
+                    ${msg("Complete")}
+                  </button>
+                `
+              : nothing
+          }
           <button
             class="sv-cycle-icon"
             type="button"

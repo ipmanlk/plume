@@ -296,18 +296,20 @@ export class PlumeMotionSettings extends LitElement {
           <p>${msg("Control how Plume animates and transitions")}</p>
         </div>
 
-        ${this._reducedMotion
-          ? html`
-            <div class="reduced-banner">
-              <plume-icon name="alert-circle" size="14"></plume-icon>
-              <span>
-                ${msg(
-                  "Your system has reduced motion enabled. Plume animations are disabled. You can override below.",
-                )}
-              </span>
-            </div>
-          `
-          : nothing}
+        ${
+          this._reducedMotion
+            ? html`
+                <div class="reduced-banner">
+                  <plume-icon name="alert-circle" size="14"></plume-icon>
+                  <span>
+                    ${msg(
+                      "Your system has reduced motion enabled. Plume animations are disabled. You can override below.",
+                    )}
+                  </span>
+                </div>
+              `
+            : nothing
+        }
 
         <!-- Master toggle -->
         <div class="field-row">
@@ -374,28 +376,27 @@ export class PlumeMotionSettings extends LitElement {
 
         <div class="advanced-groups${this._showAdvanced ? " open" : ""}">
           ${getMotionGroups().map(
-            (g) =>
-              html`
-                <div class="field-row">
-                  <div class="field-label">
-                    <span class="label">${g.label}</span>
-                    <span class="description">${g.description}</span>
-                  </div>
-                  <div class="field-control">
-                    <plume-switch
-                      .checked="${s[g.key] as boolean}"
-                      ?disabled="${!s.global}"
-                      @change="${(e: CustomEvent) => this._setGroup(g.key, e)}"
-                    ></plume-switch>
-                  </div>
+            (g) => html`
+              <div class="field-row">
+                <div class="field-label">
+                  <span class="label">${g.label}</span>
+                  <span class="description">${g.description}</span>
                 </div>
-              `,
+                <div class="field-control">
+                  <plume-switch
+                    .checked="${s[g.key] as boolean}"
+                    ?disabled="${!s.global}"
+                    @change="${(e: CustomEvent) => this._setGroup(g.key, e)}"
+                  ></plume-switch>
+                </div>
+              </div>
+            `,
           )}
         </div>
 
         <div class="reset-btn">
           <plume-button variant="outline" size="sm" @click="${this._reset}">
-          ${msg("Reset to defaults")}
+            ${msg("Reset to defaults")}
           </plume-button>
         </div>
       </div>

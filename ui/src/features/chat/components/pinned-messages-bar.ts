@@ -94,8 +94,7 @@ export class PlumePinnedMessagesBar extends LitElement {
     if (
       changed.has("conversationId") &&
       this.conversationId &&
-      (this.conversationType === "channel" ||
-        this.conversationType === "voice")
+      (this.conversationType === "channel" || this.conversationType === "voice")
     ) {
       this._pinned = [];
       this.#loadPinned();
@@ -144,23 +143,24 @@ export class PlumePinnedMessagesBar extends LitElement {
           ></plume-icon>
         </span>
       </button>
-      ${this._expanded
-        ? html`
-          <div class="list">
-            ${this._pinned.map(
-              (m) =>
-                html`
-                  <div class="pinned-item">
-                    <plume-message-item
-                      .message="${m}"
-                      currentUserId="${this.currentUserId}"
-                    ></plume-message-item>
-                  </div>
-                `,
-            )}
-          </div>
-        `
-        : nothing}
+      ${
+        this._expanded
+          ? html`
+              <div class="list">
+                ${this._pinned.map(
+                  (m) => html`
+                    <div class="pinned-item">
+                      <plume-message-item
+                        .message="${m}"
+                        currentUserId="${this.currentUserId}"
+                      ></plume-message-item>
+                    </div>
+                  `,
+                )}
+              </div>
+            `
+          : nothing
+      }
     `;
   }
 }

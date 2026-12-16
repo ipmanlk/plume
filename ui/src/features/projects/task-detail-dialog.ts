@@ -1565,16 +1565,19 @@ export class PlumeTaskDetailDialog extends LitElement {
 
     const hasCycles = (this.project?.cycle_duration ?? 0) > 0;
     const [membersRes, cyclesRes] = await Promise.all([
-      getProjectsByIdMembers({ path: { id: pid }, throwOnError: true })
-        .catch(() => null),
+      getProjectsByIdMembers({ path: { id: pid }, throwOnError: true }).catch(
+        () => null,
+      ),
       hasCycles
-        ? getProjectsByIdCycles({ path: { id: pid }, throwOnError: true })
-          .catch(() => null)
+        ? getProjectsByIdCycles({
+            path: { id: pid },
+            throwOnError: true,
+          }).catch(() => null)
         : Promise.resolve(null),
     ]);
 
     this._members = membersRes?.data?.items ?? [];
-    this._cycles = (cyclesRes?.data) ?? [];
+    this._cycles = cyclesRes?.data ?? [];
   }
 
   // Subtask data loading
@@ -1834,14 +1837,9 @@ export class PlumeTaskDetailDialog extends LitElement {
   private async _updateField(field: string, value: unknown) {
     if (!this.task?.id || !this.project?.id) return;
     try {
-      await updateTask(
-        this.project.id,
-        this.task.id,
-        { [field]: value } as Record<
-          string,
-          unknown
-        >,
-      );
+      await updateTask(this.project.id, this.task.id, {
+        [field]: value,
+      } as Record<string, unknown>);
       void this._loadActivity();
     } catch (err) {
       logError("updateField failed:", err);
@@ -2138,8 +2136,7 @@ export class PlumeTaskDetailDialog extends LitElement {
   protected render() {
     const task = this.task;
     if (!task) {
-      return html`
-      `;
+      return html``;
     }
 
     const hasCycles = (this.project?.cycle_duration ?? 0) > 0;
@@ -2197,23 +2194,28 @@ export class PlumeTaskDetailDialog extends LitElement {
                   }}"
                 ></plume-tabs>
               </div>
-              <div class="tdd-tab-body content-enter" role="tabpanel" aria-labelledby="tab-${this
-                ._tab}">
-                ${this._tab === "description"
-                  ? this._renderDescription(task)
-                  : this._tab === "subtasks"
-                  ? this._renderSubtasks(task)
-                  : this._tab === "dependencies"
-                  ? this._renderDependencies(task)
-                  : this._tab === "time"
-                  ? this._renderTime()
-                  : this._tab === "attachments"
-                  ? this._renderAttachments()
-                  : this._tab === "activity"
-                  ? this._renderActivity()
-                  : this._tab === "comments"
-                  ? this._renderComments()
-                  : nothing}
+              <div
+                class="tdd-tab-body content-enter"
+                role="tabpanel"
+                aria-labelledby="tab-${this._tab}"
+              >
+                ${
+                  this._tab === "description"
+                    ? this._renderDescription(task)
+                    : this._tab === "subtasks"
+                      ? this._renderSubtasks(task)
+                      : this._tab === "dependencies"
+                        ? this._renderDependencies(task)
+                        : this._tab === "time"
+                          ? this._renderTime()
+                          : this._tab === "attachments"
+                            ? this._renderAttachments()
+                            : this._tab === "activity"
+                              ? this._renderActivity()
+                              : this._tab === "comments"
+                                ? this._renderComments()
+                                : nothing
+                }
               </div>
             </div>
             <div class="tdd-sidebar">
@@ -2230,9 +2232,11 @@ export class PlumeTaskDetailDialog extends LitElement {
           </div>
           ${this._confirmDelete ? this._renderDeleteConfirm() : nothing}
           ${this._showMoveModal ? this._renderMoveModal() : nothing}
-          ${this._confirmDeleteSubtaskId
-            ? this._renderSubtaskDeleteConfirm()
-            : nothing}
+          ${
+            this._confirmDeleteSubtaskId
+              ? this._renderSubtaskDeleteConfirm()
+              : nothing
+          }
         </div>
       </plume-dialog>
     `;
@@ -2242,31 +2246,31 @@ export class PlumeTaskDetailDialog extends LitElement {
     return html`
       <div class="tdd-header">
         <div class="tdd-title-row">
-          ${this._editingTitle
-            ? html`
-              <plume-input
-                class="tdd-flex-1"
-                .value="${this._titleDraft}"
-                ?autofocus="${true}"
-                @input="${(
-                  e: Event,
-                ) => (this._titleDraft = (e.target as HTMLInputElement).value)}"
-                @keydown="${(e: KeyboardEvent) => {
-                  if (e.key === "Enter") this._saveTitle();
-                  if (e.key === "Escape") this._cancelTitle();
-                  e.stopPropagation();
-                }}"
-                @blur="${this._saveTitle}"
-              ></plume-input>
-            `
-            : html`
-              <h2
-                class="tdd-title"
-                @click="${this._startTitleEdit}"
-              >
-                ${task.title}
-              </h2>
-            `}
+          ${
+            this._editingTitle
+              ? html`
+                  <plume-input
+                    class="tdd-flex-1"
+                    .value="${this._titleDraft}"
+                    ?autofocus="${true}"
+                    @input="${(e: Event) =>
+                      (this._titleDraft = (
+                        e.target as HTMLInputElement
+                      ).value)}"
+                    @keydown="${(e: KeyboardEvent) => {
+                      if (e.key === "Enter") this._saveTitle();
+                      if (e.key === "Escape") this._cancelTitle();
+                      e.stopPropagation();
+                    }}"
+                    @blur="${this._saveTitle}"
+                  ></plume-input>
+                `
+              : html`
+                  <h2 class="tdd-title" @click="${this._startTitleEdit}">
+                    ${task.title}
+                  </h2>
+                `
+          }
           <div class="tdd-actions">
             <button
               class="tdd-actions-btn"
@@ -2276,79 +2280,91 @@ export class PlumeTaskDetailDialog extends LitElement {
             >
               <plume-icon name="more-horizontal" size="14"></plume-icon>
             </button>
-            ${this._menuOpen
-              ? html`
-                <div class="tdd-dropdown">
-                  <button
-                    class="tdd-dropdown-item"
-                    type="button"
-                    @click="${this._close}"
-                  >
-                    <plume-icon name="x" size="14"></plume-icon>
-                    Close
-                    <span class="tdd-shortcut">Esc</span>
-                  </button>
-                  <div class="tdd-dropdown-divider"></div>
-                  <button
-                    class="tdd-dropdown-item"
-                    type="button"
-                    @click="${() => this._duplicateTask(false)}"
-                  >
-                    <plume-icon name="copy" size="14"></plume-icon>
-                    Duplicate task
-                  </button>
-                  ${this.task && (this.task.subtask_count ?? 0) > 0
-                    ? html`
+            ${
+              this._menuOpen
+                ? html`
+                    <div class="tdd-dropdown">
                       <button
                         class="tdd-dropdown-item"
                         type="button"
-                        @click="${() => this._duplicateTask(true)}"
+                        @click="${this._close}"
+                      >
+                        <plume-icon name="x" size="14"></plume-icon>
+                        Close
+                        <span class="tdd-shortcut">Esc</span>
+                      </button>
+                      <div class="tdd-dropdown-divider"></div>
+                      <button
+                        class="tdd-dropdown-item"
+                        type="button"
+                        @click="${() => this._duplicateTask(false)}"
                       >
                         <plume-icon name="copy" size="14"></plume-icon>
-                        Duplicate with subtasks
+                        Duplicate task
                       </button>
-                    `
-                    : nothing}
-                  ${this.task && this.task.parent_task_id
-                    ? html`
+                      ${
+                        this.task && (this.task.subtask_count ?? 0) > 0
+                          ? html`
+                              <button
+                                class="tdd-dropdown-item"
+                                type="button"
+                                @click="${() => this._duplicateTask(true)}"
+                              >
+                                <plume-icon name="copy" size="14"></plume-icon>
+                                Duplicate with subtasks
+                              </button>
+                            `
+                          : nothing
+                      }
+                      ${
+                        this.task && this.task.parent_task_id
+                          ? html`
+                              <button
+                                class="tdd-dropdown-item"
+                                type="button"
+                                @click="${() => this._promoteToTopLevel()}"
+                              >
+                                <plume-icon
+                                  name="corner-up-left"
+                                  size="14"
+                                ></plume-icon>
+                                Promote to top-level task
+                              </button>
+                            `
+                          : nothing
+                      }
                       <button
                         class="tdd-dropdown-item"
                         type="button"
-                        @click="${() => this._promoteToTopLevel()}"
+                        @click="${() => this._openMoveModal()}"
                       >
-                        <plume-icon name="corner-up-left" size="14"></plume-icon>
-                        Promote to top-level task
+                        <plume-icon
+                          name="arrow-right-left"
+                          size="14"
+                        ></plume-icon>
+                        Move to project…
                       </button>
-                    `
-                    : nothing}
-                  <button
-                    class="tdd-dropdown-item"
-                    type="button"
-                    @click="${() => this._openMoveModal()}"
-                  >
-                    <plume-icon name="arrow-right-left" size="14"></plume-icon>
-                    Move to project…
-                  </button>
-                  <button
-                    class="tdd-dropdown-item"
-                    type="button"
-                    @click="${this.#copyAsMarkdown}"
-                  >
-                    <plume-icon name="file-text" size="14"></plume-icon>
-                    Copy as Markdown
-                  </button>
-                  <div class="tdd-dropdown-divider"></div>
-                  <button
-                    class="tdd-dropdown-item danger"
-                    type="button"
-                    @click="${this._promptDelete}"
-                  >
-                    <plume-icon name="trash-2" size="14"></plume-icon>
-                    Delete task
-                  </button>
-                </div>
-              `
-              : nothing}
+                      <button
+                        class="tdd-dropdown-item"
+                        type="button"
+                        @click="${this.#copyAsMarkdown}"
+                      >
+                        <plume-icon name="file-text" size="14"></plume-icon>
+                        Copy as Markdown
+                      </button>
+                      <div class="tdd-dropdown-divider"></div>
+                      <button
+                        class="tdd-dropdown-item danger"
+                        type="button"
+                        @click="${this._promptDelete}"
+                      >
+                        <plume-icon name="trash-2" size="14"></plume-icon>
+                        Delete task
+                      </button>
+                    </div>
+                  `
+                : nothing
+            }
           </div>
         </div>
         <p class="tdd-meta">${task.id?.slice(0, 8)} · Created ${createdDate}</p>
@@ -2375,16 +2391,15 @@ export class PlumeTaskDetailDialog extends LitElement {
     if (task.description) {
       const resolver = task.mentions ? buildResolver(task.mentions) : null;
       return html`
-        <div
-          class="tdd-desc-view tdd-desc-md"
-          @click="${this._startDescEdit}"
-        >
+        <div class="tdd-desc-view tdd-desc-md" @click="${this._startDescEdit}">
           <plume-task-editor
             .value=${task.description}
             .editable=${false}
-            .mentionResolver=${resolver
-              ? (type: string, id: string) => resolveLabel(resolver, type, id)
-              : undefined}
+            .mentionResolver=${
+              resolver
+                ? (type: string, id: string) => resolveLabel(resolver, type, id)
+                : undefined
+            }
           ></plume-task-editor>
           <span class="tdd-desc-edit-badge" title=${msg("Edit description")}>
             <plume-icon name="pencil" size="13"></plume-icon>
@@ -2408,27 +2423,32 @@ export class PlumeTaskDetailDialog extends LitElement {
 
     return html`
       <div class="tdd-breadcrumb">
-        ${hasStack
-          ? html`
-            <button
-              class="tdd-breadcrumb-back"
-              type="button"
-              aria-label=${msg("Go back")}
-              @click="${this._navigateBack}"
-            >
-              <plume-icon name="arrow-left" size="12"></plume-icon>
-            </button>
-          `
-          : nothing}
-        ${task.parent_title
-          ? html`
-            <span
-              class="tdd-breadcrumb-parent"
-              @click="${() => this._navigateToParent(task.parent_task_id)}"
-            >${task.parent_title}</span>
-            <span class="tdd-breadcrumb-sep">›</span>
-          `
-          : nothing}
+        ${
+          hasStack
+            ? html`
+                <button
+                  class="tdd-breadcrumb-back"
+                  type="button"
+                  aria-label=${msg("Go back")}
+                  @click="${this._navigateBack}"
+                >
+                  <plume-icon name="arrow-left" size="12"></plume-icon>
+                </button>
+              `
+            : nothing
+        }
+        ${
+          task.parent_title
+            ? html`
+                <span
+                  class="tdd-breadcrumb-parent"
+                  @click="${() => this._navigateToParent(task.parent_task_id)}"
+                  >${task.parent_title}</span
+                >
+                <span class="tdd-breadcrumb-sep">›</span>
+              `
+            : nothing
+        }
         <span class="tdd-breadcrumb-current">${task.title}</span>
       </div>
     `;
@@ -2440,12 +2460,11 @@ export class PlumeTaskDetailDialog extends LitElement {
     const children = this._hideCompletedSubtasks
       ? allChildren.filter((c) => !c.completed_at)
       : allChildren;
-    const doneCount = task.completed_subtask_count ??
+    const doneCount =
+      task.completed_subtask_count ??
       allChildren.filter((c) => c.completed_at).length;
     const totalCount = task.subtask_count ?? allChildren.length;
-    const statusMap = new Map(
-      (this.statuses ?? []).map((s) => [s.id, s]),
-    );
+    const statusMap = new Map((this.statuses ?? []).map((s) => [s.id, s]));
     const memberOptions = this._members.map((m) => ({
       value: m.id ?? "",
       label: m.name ?? "Unknown",
@@ -2456,9 +2475,11 @@ export class PlumeTaskDetailDialog extends LitElement {
       <div class="tdd-subtasks">
         <div class="tdd-subtasks-head">
           <span class="tdd-subtasks-progress">
-            ${totalCount > 0
-              ? `${doneCount}/${totalCount} completed`
-              : "No subtasks yet"}
+            ${
+              totalCount > 0
+                ? `${doneCount}/${totalCount} completed`
+                : "No subtasks yet"
+            }
           </span>
           <div class="tdd-subtask-controls-row">
             <label class="tdd-subtask-hide-check">
@@ -2466,203 +2487,239 @@ export class PlumeTaskDetailDialog extends LitElement {
                 type="checkbox"
                 .checked="${this._hideCompletedSubtasks}"
                 @change="${(e: Event) => {
-                  this._hideCompletedSubtasks =
-                    (e.target as HTMLInputElement).checked;
+                  this._hideCompletedSubtasks = (
+                    e.target as HTMLInputElement
+                  ).checked;
                 }}"
               />
               Hide done
             </label>
             <button
-              class="tdd-subtask-collapse-btn${this._subtasksCollapsed
-                ? " collapsed"
-                : ""}"
+              class="tdd-subtask-collapse-btn${
+                this._subtasksCollapsed ? " collapsed" : ""
+              }"
               type="button"
-              @click="${() => (this._subtasksCollapsed = !this
-                ._subtasksCollapsed)}"
-              aria-label="${this._subtasksCollapsed
-                ? "Expand"
-                : "Collapse"} subtasks"
+              @click="${() =>
+                (this._subtasksCollapsed = !this._subtasksCollapsed)}"
+              aria-label="${
+                this._subtasksCollapsed ? "Expand" : "Collapse"
+              } subtasks"
               title="${this._subtasksCollapsed ? "Show" : "Hide"} subtask list"
             >
               <plume-icon name="chevron-down" size="14"></plume-icon>
             </button>
           </div>
         </div>
-        ${!this._subtasksCollapsed && children.length > 0
-          ? html`
-            <div class="tdd-subtask-list" ${ref(this.#subtaskListRef)}
-              @dragover="${this.#onListDragOver}"
-              @dragleave="${this.#onListDragLeave}"
-              @drop="${this.#onListDrop}">
-              ${children.map(
-                (c) =>
-                  html`<div class="tdd-subtask-row" data-task-id="${c.id}">
-                    <button
-                      class="tdd-subtask-grip"
-                      type="button"
-                      draggable="true"
-                      @dragstart="${(e: DragEvent) =>
-                    this.#onRowDragStart(e, c.id ?? "")}"
-                      @dragend="${this.#onRowDragEnd}"
-                      title="Drag to reorder"
-                      aria-label=${msg("Drag to reorder")}
-                    >
-                      <plume-icon name="grip-vertical" size="14"></plume-icon>
-                    </button>
-                    <plume-popover>
-                      <button slot="trigger" class="tdd-subtask-sel-trigger" type="button">
-                        <span class="tdd-subtask-sel-dot"
-                          style="background: ${
-                    statusMap.get(c.status_id ?? "")?.color ??
-                      "var(--muted-foreground)"
-                  }"
-                          title="${
-                    statusMap.get(c.status_id ?? "")?.name ?? ""
-                  }">
-                        </span>
-                        <plume-icon name="chevron-down" size="10"></plume-icon>
-                      </button>
-                      <div slot="content" class="pop">
-                        ${
-                    this.statuses.map((s) =>
-                      html`
-                        <button class="opt" type="button"
-                          @click="${async (e: Event) => {
-                            if (this.project?.id && c.id) {
-                              await updateTask(this.project.id, c.id, {
-                                status_id: s.id,
-                              });
-                              await this._loadSubtasks();
-                            }
-                            this._closeSelect(e);
-                          }}">
-                          <span class="dot" style="background:${s
-                            .color}"></span>
-                          <span class="name">${s.name}</span>
-                          ${s.id === c.status_id
-                            ? html`<plume-icon class="check" name="check" size="14"></plume-icon>`
-                            : nothing}
+        ${
+          !this._subtasksCollapsed && children.length > 0
+            ? html`
+                <div
+                  class="tdd-subtask-list"
+                  ${ref(this.#subtaskListRef)}
+                  @dragover="${this.#onListDragOver}"
+                  @dragleave="${this.#onListDragLeave}"
+                  @drop="${this.#onListDrop}"
+                >
+                  ${children.map(
+                    (c) =>
+                      html`<div class="tdd-subtask-row" data-task-id="${c.id}">
+                        <button
+                          class="tdd-subtask-grip"
+                          type="button"
+                          draggable="true"
+                          @dragstart="${(e: DragEvent) =>
+                            this.#onRowDragStart(e, c.id ?? "")}"
+                          @dragend="${this.#onRowDragEnd}"
+                          title="Drag to reorder"
+                          aria-label=${msg("Drag to reorder")}
+                        >
+                          <plume-icon
+                            name="grip-vertical"
+                            size="14"
+                          ></plume-icon>
                         </button>
-                      `
-                    )
-                  }
-                      </div>
-                    </plume-popover>
+                        <plume-popover>
+                          <button
+                            slot="trigger"
+                            class="tdd-subtask-sel-trigger"
+                            type="button"
+                          >
+                            <span
+                              class="tdd-subtask-sel-dot"
+                              style="background: ${
+                                statusMap.get(c.status_id ?? "")?.color ??
+                                "var(--muted-foreground)"
+                              }"
+                              title="${
+                                statusMap.get(c.status_id ?? "")?.name ?? ""
+                              }"
+                            >
+                            </span>
+                            <plume-icon
+                              name="chevron-down"
+                              size="10"
+                            ></plume-icon>
+                          </button>
+                          <div slot="content" class="pop">
+                            ${this.statuses.map(
+                              (s) => html`
+                                <button
+                                  class="opt"
+                                  type="button"
+                                  @click="${async (e: Event) => {
+                                    if (this.project?.id && c.id) {
+                                      await updateTask(this.project.id, c.id, {
+                                        status_id: s.id,
+                                      });
+                                      await this._loadSubtasks();
+                                    }
+                                    this._closeSelect(e);
+                                  }}"
+                                >
+                                  <span
+                                    class="dot"
+                                    style="background:${s.color}"
+                                  ></span>
+                                  <span class="name">${s.name}</span>
+                                  ${
+                                    s.id === c.status_id
+                                      ? html`<plume-icon
+                                          class="check"
+                                          name="check"
+                                          size="14"
+                                        ></plume-icon>`
+                                      : nothing
+                                  }
+                                </button>
+                              `,
+                            )}
+                          </div>
+                        </plume-popover>
 
-                    ${
-                    this._editingSubtaskId === c.id
-                      ? html`
-                        <input
-                          class="tdd-subtask-inline-input"
-                          type="text"
-                          .value="${this._editingSubtaskTitle}"
-                          autofocus
-                          @input="${(
-                            e: Event,
-                          ) => (this._editingSubtaskTitle =
-                            (e.target as HTMLInputElement).value)}"
-                          @keydown="${(e: KeyboardEvent) => {
-                            if (e.key === "Enter") {
-                              e.preventDefault();
-                              this._saveSubtaskTitle(c);
-                            }
-                            if (e.key === "Escape") {
-                              this._editingSubtaskId = "";
-                            }
-                            e.stopPropagation();
-                          }}"
-                          @blur="${() => this._saveSubtaskTitle(c)}"
-                          @click="${(e: Event) => e.stopPropagation()}"
-                        />
-                      `
-                      : html`
-                        <span
-                          class="tdd-subtask-title${c.completed_at
-                            ? " done"
-                            : ""}"
-                          @dblclick="${(e: Event) => {
-                            e.stopPropagation();
-                            this._startEditSubtaskTitle(c);
-                          }}"
-                          @click="${() => this._openSubtask(c)}"
-                        >${c.title}</span>
-                      `
-                  }
-
-                  ${html`
-                    <div class="tdd-subtask-actions">
-                      <div class="tdd-subtask-assignees">
-                        <plume-combobox
-                          class="tdd-subtask-assignee-picker"
-                          .options="${memberOptions}"
-                          .value="${(c.assignees ?? []).map((a) => a.id ?? "")
-                            .filter(Boolean)}"
-                          placeholder=${msg("Assign")}
-                          @change="${async (e: CustomEvent) => {
-                            if (this.project?.id && c.id) {
-                              await updateTask(this.project.id, c.id, {
-                                assignee_ids: e.detail,
-                              });
-                              await this._loadSubtasks();
-                            }
-                          }}"
-                        ></plume-combobox>
-                      </div>
-                      <button class="tdd-subtask-del" type="button"
-                        @click="${(e: Event) => {
-                          e.stopPropagation();
-                          this._confirmDeleteSubtaskId = c.id ?? "";
-                        }}"
-                        aria-label=${msg("Delete subtask")}>
-                        <plume-icon name="trash-2" size="12"></plume-icon>
-                      </button>
-                    </div>
-                  `}
-                  </div>`,
-              )}
-              <div class="tdd-indicator" ${ref(
-                this.#subtaskIndicatorRef,
-              )} style="display:none">
-                <span class="tdd-indicator-dot"></span>
-                <span class="tdd-indicator-line"></span>
-                <span class="tdd-indicator-dot"></span>
-              </div>
-            </div>
-          `
-          : !this._subtasksCollapsed
-          ? html`<div class="tdd-subtask-empty">No subtasks yet</div>`
-          : nothing}
-        ${!this._subtasksCollapsed
-          ? html`
-            <div class="tdd-subtask-add">
-              <input
-                class="tdd-subtask-input"
-                type="text"
-                placeholder=${msg("Add a subtask...")}
-                .value="${this._subtaskTitle}"
-                @input="${(
-                  e: Event,
-                ) => (this._subtaskTitle =
-                  (e.target as HTMLInputElement).value)}"
-                @keydown="${(e: KeyboardEvent) => {
-                  if (e.key === "Enter") {
-                    e.preventDefault();
-                    this._createSubtask(task);
-                  }
-                }}"
-              />
-              <plume-button
-                variant="outline"
-                size="sm"
-                ?disabled="${this._creatingSubtask ||
-                  !this._subtaskTitle.trim()}"
-                @click="${() => this._createSubtask(task)}"
-              >
-                <plume-icon name="plus" size="14"></plume-icon>
-              </plume-button>
-            </div>
-          `
-          : nothing}
+                        ${
+                          this._editingSubtaskId === c.id
+                            ? html`
+                                <input
+                                  class="tdd-subtask-inline-input"
+                                  type="text"
+                                  .value="${this._editingSubtaskTitle}"
+                                  autofocus
+                                  @input="${(e: Event) =>
+                                    (this._editingSubtaskTitle = (
+                                      e.target as HTMLInputElement
+                                    ).value)}"
+                                  @keydown="${(e: KeyboardEvent) => {
+                                    if (e.key === "Enter") {
+                                      e.preventDefault();
+                                      this._saveSubtaskTitle(c);
+                                    }
+                                    if (e.key === "Escape") {
+                                      this._editingSubtaskId = "";
+                                    }
+                                    e.stopPropagation();
+                                  }}"
+                                  @blur="${() => this._saveSubtaskTitle(c)}"
+                                  @click="${(e: Event) => e.stopPropagation()}"
+                                />
+                              `
+                            : html`
+                                <span
+                                  class="tdd-subtask-title${
+                                    c.completed_at ? " done" : ""
+                                  }"
+                                  @dblclick="${(e: Event) => {
+                                    e.stopPropagation();
+                                    this._startEditSubtaskTitle(c);
+                                  }}"
+                                  @click="${() => this._openSubtask(c)}"
+                                  >${c.title}</span
+                                >
+                              `
+                        }
+                        ${html`
+                          <div class="tdd-subtask-actions">
+                            <div class="tdd-subtask-assignees">
+                              <plume-combobox
+                                class="tdd-subtask-assignee-picker"
+                                .options="${memberOptions}"
+                                .value="${(c.assignees ?? [])
+                                  .map((a) => a.id ?? "")
+                                  .filter(Boolean)}"
+                                placeholder=${msg("Assign")}
+                                @change="${async (e: CustomEvent) => {
+                                  if (this.project?.id && c.id) {
+                                    await updateTask(this.project.id, c.id, {
+                                      assignee_ids: e.detail,
+                                    });
+                                    await this._loadSubtasks();
+                                  }
+                                }}"
+                              ></plume-combobox>
+                            </div>
+                            <button
+                              class="tdd-subtask-del"
+                              type="button"
+                              @click="${(e: Event) => {
+                                e.stopPropagation();
+                                this._confirmDeleteSubtaskId = c.id ?? "";
+                              }}"
+                              aria-label=${msg("Delete subtask")}
+                            >
+                              <plume-icon name="trash-2" size="12"></plume-icon>
+                            </button>
+                          </div>
+                        `}
+                      </div>`,
+                  )}
+                  <div
+                    class="tdd-indicator"
+                    ${ref(this.#subtaskIndicatorRef)}
+                    style="display:none"
+                  >
+                    <span class="tdd-indicator-dot"></span>
+                    <span class="tdd-indicator-line"></span>
+                    <span class="tdd-indicator-dot"></span>
+                  </div>
+                </div>
+              `
+            : !this._subtasksCollapsed
+              ? html`<div class="tdd-subtask-empty">No subtasks yet</div>`
+              : nothing
+        }
+        ${
+          !this._subtasksCollapsed
+            ? html`
+                <div class="tdd-subtask-add">
+                  <input
+                    class="tdd-subtask-input"
+                    type="text"
+                    placeholder=${msg("Add a subtask...")}
+                    .value="${this._subtaskTitle}"
+                    @input="${(e: Event) =>
+                      (this._subtaskTitle = (
+                        e.target as HTMLInputElement
+                      ).value)}"
+                    @keydown="${(e: KeyboardEvent) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        this._createSubtask(task);
+                      }
+                    }}"
+                  />
+                  <plume-button
+                    variant="outline"
+                    size="sm"
+                    ?disabled="${
+                      this._creatingSubtask || !this._subtaskTitle.trim()
+                    }"
+                    @click="${() => this._createSubtask(task)}"
+                  >
+                    <plume-icon name="plus" size="14"></plume-icon>
+                  </plume-button>
+                </div>
+              `
+            : nothing
+        }
       </div>
     `;
   }
@@ -2697,9 +2754,9 @@ export class PlumeTaskDetailDialog extends LitElement {
 
   /** Close the enclosing single-select popover after a choice. */
   private _closeSelect(e: Event) {
-    const pop = (e.target as HTMLElement | null)?.closest("plume-popover") as
-      | ({ open: boolean })
-      | null;
+    const pop = (e.target as HTMLElement | null)?.closest("plume-popover") as {
+      open: boolean;
+    } | null;
     if (pop) pop.open = false;
   }
 
@@ -2778,8 +2835,8 @@ export class PlumeTaskDetailDialog extends LitElement {
     if (draggingEl) draggingEl.removeAttribute("data-dragging");
 
     // Build the visible sibling list matching the render order
-    const siblings = this._subtasks.filter((s) =>
-      !this._hideCompletedSubtasks || !s.completed_at
+    const siblings = this._subtasks.filter(
+      (s) => !this._hideCompletedSubtasks || !s.completed_at,
     );
     const draggedTask = siblings.find((s) => s.id === draggedId);
     if (!draggedTask) return;
@@ -2833,33 +2890,42 @@ export class PlumeTaskDetailDialog extends LitElement {
       (t) => t.id !== this.task?.id && !blockingIds.has(t.id ?? ""),
     );
 
-    const renderDepRow = (t: DtoTaskResponse, onRemove: (id: string) => void) =>
-      html`
-        <div class="tdd-dep-row">
-          <span
-            class="tdd-dep-dot"
-            style="--status-dot-color: ${this.statuses.find((s) =>
-              s.id === t.status_id
-            )
-              ?.color ?? "var(--muted-foreground)"}"
-          ></span>
-          <button class="tdd-dep-title" type="button" @click="${() =>
-            selectTask(t.id ?? "")}">
-            ${t.title}
-          </button>
-          ${t.completed_at
+    const renderDepRow = (
+      t: DtoTaskResponse,
+      onRemove: (id: string) => void,
+    ) => html`
+      <div class="tdd-dep-row">
+        <span
+          class="tdd-dep-dot"
+          style="--status-dot-color: ${
+            this.statuses.find((s) => s.id === t.status_id)?.color ??
+            "var(--muted-foreground)"
+          }"
+        ></span>
+        <button
+          class="tdd-dep-title"
+          type="button"
+          @click="${() => selectTask(t.id ?? "")}"
+        >
+          ${t.title}
+        </button>
+        ${
+          t.completed_at
             ? html`
-              <span
-                class="tdd-dep-done"><plume-icon name="check" size="12"></plume-icon></span>
-            `
-            : nothing}
-          <plume-button
-            variant="ghost"
-            size="sm"
-            @click="${() => onRemove(t.id ?? "")}"
-          >Remove</plume-button>
-        </div>
-      `;
+                <span class="tdd-dep-done"
+                  ><plume-icon name="check" size="12"></plume-icon
+                ></span>
+              `
+            : nothing
+        }
+        <plume-button
+          variant="ghost"
+          size="sm"
+          @click="${() => onRemove(t.id ?? "")}"
+          >Remove</plume-button
+        >
+      </div>
+    `;
 
     return html`
       <div class="tdd-deps">
@@ -2870,99 +2936,126 @@ export class PlumeTaskDetailDialog extends LitElement {
               variant="outline"
               size="sm"
               @click="${() => (this._depAddOpen = !this._depAddOpen)}"
-            ><plume-icon name="plus" size="12"></plume-icon> Add</plume-button>
+              ><plume-icon name="plus" size="12"></plume-icon> Add</plume-button
+            >
           </div>
-          ${this._depAddOpen
-            ? html`
-              <div class="tdd-dep-add">
-                <plume-popover close-on-select>
-                  <button slot="trigger" class="tdd-dep-add-trigger" type="button">
-                    <plume-icon name="search" size="14"></plume-icon>
-                    <span class="tdd-dep-add-label">${this._depAddId
-                      ? candidates.find((c) => c.id === this._depAddId)
-                        ?.title ?? "Select a task…"
-                      : "Search tasks…"}</span>
-                    <plume-icon name="chevron-down" size="14"></plume-icon>
-                  </button>
-                  <div slot="content" class="tdd-dep-search-pop" @click="${(
-                    e: Event,
-                  ) => e.stopPropagation()}">
-                    <div class="tdd-dep-search">
-                      <plume-icon name="search" size="14"></plume-icon>
-                      <input
-                        type="text"
-                        placeholder=${msg("Search tasks…")}
-                        .value="${this._depSearch}"
-                        @input="${(
-                          e: Event,
-                        ) => (this._depSearch =
-                          (e.target as HTMLInputElement).value)}"
-                      />
-                    </div>
-                    <div class="tdd-dep-search-list">
-                      ${this._depFilteredCandidates(candidates).length === 0
-                        ? html`<div class="tdd-dep-search-empty">No tasks found</div>`
-                        : this._depFilteredCandidates(candidates).slice(0, 50)
-                          .map(
-                            (c) =>
-                              html`
-                                <button
-                                  class="tdd-dep-search-opt${c.id ===
-                                      this._depAddId
-                                    ? " selected"
-                                    : ""}"
-                                  type="button"
-                                  @click="${(e: Event) => {
-                                    this._depAddId = c.id ?? "";
-                                    this._closeSelect(e);
-                                    void this._addDependency();
-                                  }}"
-                                >
-                                  <span class="tdd-dep-search-dot" style="background:${this
-                                    .statuses.find((s) => s.id === c.status_id)
-                                    ?.color ??
-                                    "var(--muted-foreground)"}"></span>
-                                  <span class="tdd-dep-search-name">${c
-                                    .title}</span>
-                                </button>
-                              `,
-                          )}
-                    </div>
+          ${
+            this._depAddOpen
+              ? html`
+                  <div class="tdd-dep-add">
+                    <plume-popover close-on-select>
+                      <button
+                        slot="trigger"
+                        class="tdd-dep-add-trigger"
+                        type="button"
+                      >
+                        <plume-icon name="search" size="14"></plume-icon>
+                        <span class="tdd-dep-add-label"
+                          >${
+                            this._depAddId
+                              ? (candidates.find((c) => c.id === this._depAddId)
+                                  ?.title ?? "Select a task…")
+                              : "Search tasks…"
+                          }</span
+                        >
+                        <plume-icon name="chevron-down" size="14"></plume-icon>
+                      </button>
+                      <div
+                        slot="content"
+                        class="tdd-dep-search-pop"
+                        @click="${(e: Event) => e.stopPropagation()}"
+                      >
+                        <div class="tdd-dep-search">
+                          <plume-icon name="search" size="14"></plume-icon>
+                          <input
+                            type="text"
+                            placeholder=${msg("Search tasks…")}
+                            .value="${this._depSearch}"
+                            @input="${(e: Event) =>
+                              (this._depSearch = (
+                                e.target as HTMLInputElement
+                              ).value)}"
+                          />
+                        </div>
+                        <div class="tdd-dep-search-list">
+                          ${
+                            this._depFilteredCandidates(candidates).length === 0
+                              ? html`<div class="tdd-dep-search-empty">
+                                  No tasks found
+                                </div>`
+                              : this._depFilteredCandidates(candidates)
+                                  .slice(0, 50)
+                                  .map(
+                                    (c) => html`
+                                      <button
+                                        class="tdd-dep-search-opt${
+                                          c.id === this._depAddId
+                                            ? " selected"
+                                            : ""
+                                        }"
+                                        type="button"
+                                        @click="${(e: Event) => {
+                                          this._depAddId = c.id ?? "";
+                                          this._closeSelect(e);
+                                          void this._addDependency();
+                                        }}"
+                                      >
+                                        <span
+                                          class="tdd-dep-search-dot"
+                                          style="background:${
+                                            this.statuses.find(
+                                              (s) => s.id === c.status_id,
+                                            )?.color ??
+                                            "var(--muted-foreground)"
+                                          }"
+                                        ></span>
+                                        <span class="tdd-dep-search-name"
+                                          >${c.title}</span
+                                        >
+                                      </button>
+                                    `,
+                                  )
+                          }
+                        </div>
+                      </div>
+                    </plume-popover>
+                    <plume-button
+                      variant="ghost"
+                      size="sm"
+                      @click="${() => {
+                        this._depAddOpen = false;
+                        this._depSearch = "";
+                      }}"
+                      >Cancel</plume-button
+                    >
                   </div>
-                </plume-popover>
-                <plume-button
-                  variant="ghost"
-                  size="sm"
-                  @click="${() => {
-                    this._depAddOpen = false;
-                    this._depSearch = "";
-                  }}"
-                >Cancel</plume-button>
-              </div>
-            `
-            : nothing}
-          ${this._blocking.length > 0
-            ? html`<div class="tdd-dep-list">
-                ${
-              this._blocking.map((t) =>
-                renderDepRow(t, (id) => this._removeDependency(id))
-              )
-            }
-              </div>`
-            : html`<div class="tdd-dep-empty">Nothing blocks this task.</div>`}
+                `
+              : nothing
+          }
+          ${
+            this._blocking.length > 0
+              ? html`<div class="tdd-dep-list">
+                  ${this._blocking.map((t) =>
+                    renderDepRow(t, (id) => this._removeDependency(id)),
+                  )}
+                </div>`
+              : html`<div class="tdd-dep-empty">Nothing blocks this task.</div>`
+          }
         </div>
 
         <div class="tdd-dep-section">
           <span class="tdd-dep-heading">Blocking</span>
-          ${this._blocked.length > 0
-            ? html`<div class="tdd-dep-list">
-                ${
-              this._blocked.map((t) =>
-                renderDepRow(t, () => this._removeDependencyReverse(t.id ?? ""))
-              )
-            }
-              </div>`
-            : html`<div class="tdd-dep-empty">This task blocks nothing.</div>`}
+          ${
+            this._blocked.length > 0
+              ? html`<div class="tdd-dep-list">
+                  ${this._blocked.map((t) =>
+                    renderDepRow(t, () =>
+                      this._removeDependencyReverse(t.id ?? ""),
+                    ),
+                  )}
+                </div>`
+              : html`<div class="tdd-dep-empty">This task blocks nothing.</div>`
+          }
         </div>
       </div>
     `;
@@ -3045,57 +3138,62 @@ export class PlumeTaskDetailDialog extends LitElement {
           <span class="tdd-time-header-total">${fmtDur(totalMinutes)}</span>
         </div>
 
-        ${activeEntry
-          ? html`
-            <div class="tdd-timer-active">
-              <plume-icon
-                class="tdd-timer-icon tdd-timer-active-icon"
-                name="clock"
-                size="16"
-              ></plume-icon>
-              <span class="tdd-timer-display">${fmtTimer(
-                this._timerElapsed,
-              )}</span>
-              <span class="tdd-timer-desc">${activeEntry.description ??
-                ""}</span>
-              <button
-                class="tdd-timer-stop"
-                type="button"
-                @click="${this._stopTimer}"
-                aria-label=${msg("Stop timer")}
-              >
-                <plume-icon name="square" size="14"></plume-icon>
-              </button>
-            </div>
-          `
-          : html`
-            <div class="tdd-flex-col-gap-2">
-              <div class="tdd-flex-between">
-                <span class="tdd-time-section-label">Timer</span>
-                <span class="tdd-time-section-hint">Track in real time</span>
-              </div>
-              <div class="tdd-timer-start">
-                <input
-                  class="tdd-timer-start-input"
-                  type="text"
-                  placeholder=${msg("What are you working on?")}
-                  .value="${this._timerDesc}"
-                  @input="${(
-                    e: Event,
-                  ) => (this._timerDesc =
-                    (e.target as HTMLInputElement).value)}"
-                />
-                <plume-button
-                  variant="outline"
-                  size="icon"
-                  ?disabled="${!this._timerDesc.trim()}"
-                  @click="${this._startTimer}"
-                >
-                  <plume-icon name="play-circle" size="16"></plume-icon>
-                </plume-button>
-              </div>
-            </div>
-          `}
+        ${
+          activeEntry
+            ? html`
+                <div class="tdd-timer-active">
+                  <plume-icon
+                    class="tdd-timer-icon tdd-timer-active-icon"
+                    name="clock"
+                    size="16"
+                  ></plume-icon>
+                  <span class="tdd-timer-display"
+                    >${fmtTimer(this._timerElapsed)}</span
+                  >
+                  <span class="tdd-timer-desc"
+                    >${activeEntry.description ?? ""}</span
+                  >
+                  <button
+                    class="tdd-timer-stop"
+                    type="button"
+                    @click="${this._stopTimer}"
+                    aria-label=${msg("Stop timer")}
+                  >
+                    <plume-icon name="square" size="14"></plume-icon>
+                  </button>
+                </div>
+              `
+            : html`
+                <div class="tdd-flex-col-gap-2">
+                  <div class="tdd-flex-between">
+                    <span class="tdd-time-section-label">Timer</span>
+                    <span class="tdd-time-section-hint"
+                      >Track in real time</span
+                    >
+                  </div>
+                  <div class="tdd-timer-start">
+                    <input
+                      class="tdd-timer-start-input"
+                      type="text"
+                      placeholder=${msg("What are you working on?")}
+                      .value="${this._timerDesc}"
+                      @input="${(e: Event) =>
+                        (this._timerDesc = (
+                          e.target as HTMLInputElement
+                        ).value)}"
+                    />
+                    <plume-button
+                      variant="outline"
+                      size="icon"
+                      ?disabled="${!this._timerDesc.trim()}"
+                      @click="${this._startTimer}"
+                    >
+                      <plume-icon name="play-circle" size="16"></plume-icon>
+                    </plume-button>
+                  </div>
+                </div>
+              `
+        }
 
         <hr class="tdd-time-sep" />
 
@@ -3110,9 +3208,8 @@ export class PlumeTaskDetailDialog extends LitElement {
               type="text"
               placeholder=${msg("Description")}
               .value="${this._manualDesc}"
-              @input="${(
-                e: Event,
-              ) => (this._manualDesc = (e.target as HTMLInputElement).value)}"
+              @input="${(e: Event) =>
+                (this._manualDesc = (e.target as HTMLInputElement).value)}"
             />
             <input
               class="tdd-manual-num"
@@ -3120,9 +3217,8 @@ export class PlumeTaskDetailDialog extends LitElement {
               placeholder="h"
               min="0"
               .value="${this._manualHours}"
-              @input="${(
-                e: Event,
-              ) => (this._manualHours = (e.target as HTMLInputElement).value)}"
+              @input="${(e: Event) =>
+                (this._manualHours = (e.target as HTMLInputElement).value)}"
             />
             <input
               class="tdd-manual-num"
@@ -3131,16 +3227,16 @@ export class PlumeTaskDetailDialog extends LitElement {
               min="0"
               max="59"
               .value="${this._manualMinutes}"
-              @input="${(
-                e: Event,
-              ) => (this._manualMinutes =
-                (e.target as HTMLInputElement).value)}"
+              @input="${(e: Event) =>
+                (this._manualMinutes = (e.target as HTMLInputElement).value)}"
             />
             <plume-button
               variant="outline"
               size="icon"
-              ?disabled="${!this._manualDesc.trim() ||
-                (!this._manualHours && !this._manualMinutes)}"
+              ?disabled="${
+                !this._manualDesc.trim() ||
+                (!this._manualHours && !this._manualMinutes)
+              }"
               @click="${this._addManualTimeEntry}"
             >
               <plume-icon name="plus" size="16"></plume-icon>
@@ -3148,43 +3244,53 @@ export class PlumeTaskDetailDialog extends LitElement {
           </div>
         </div>
 
-        ${this._timeError
-          ? html`
-            <p class="tdd-time-error" role="alert">${this._timeError}</p>
-          `
-          : nothing} ${entries.length > 0
-          ? html`
-            <div class="tdd-entry-list">
-              ${entries.map(
-                (e) =>
-                  html`
-                    <div class="tdd-entry">
-                      <span class="tdd-entry-desc">${e.description ||
-                        "No description"}</span>
-                      <div class="tdd-entry-right">
-                        <span class="tdd-entry-dur">
-                          ${e.ended_at ? fmtDur(e.duration_minutes) : "running"}
-                        </span>
-                        ${e.ended_at
-                          ? html`
-                            <button
-                              class="tdd-entry-del"
-                              type="button"
-                              @click="${() =>
-                                this._deleteTimeEntry(e.id ?? "")}"
-                              aria-label=${msg("Delete time entry")}
-                            >
-                              <plume-icon name="trash-2" size="12"></plume-icon>
-                            </button>
-                          `
-                          : nothing}
+        ${
+          this._timeError
+            ? html`
+                <p class="tdd-time-error" role="alert">${this._timeError}</p>
+              `
+            : nothing
+        }
+        ${
+          entries.length > 0
+            ? html`
+                <div class="tdd-entry-list">
+                  ${entries.map(
+                    (e) => html`
+                      <div class="tdd-entry">
+                        <span class="tdd-entry-desc"
+                          >${e.description || "No description"}</span
+                        >
+                        <div class="tdd-entry-right">
+                          <span class="tdd-entry-dur">
+                            ${e.ended_at ? fmtDur(e.duration_minutes) : "running"}
+                          </span>
+                          ${
+                            e.ended_at
+                              ? html`
+                                  <button
+                                    class="tdd-entry-del"
+                                    type="button"
+                                    @click="${() =>
+                                      this._deleteTimeEntry(e.id ?? "")}"
+                                    aria-label=${msg("Delete time entry")}
+                                  >
+                                    <plume-icon
+                                      name="trash-2"
+                                      size="12"
+                                    ></plume-icon>
+                                  </button>
+                                `
+                              : nothing
+                          }
+                        </div>
                       </div>
-                    </div>
-                  `,
-              )}
-            </div>
-          `
-          : nothing}
+                    `,
+                  )}
+                </div>
+              `
+            : nothing
+        }
       </div>
     `;
   }
@@ -3195,7 +3301,9 @@ export class PlumeTaskDetailDialog extends LitElement {
       return html`<div class="tdd-placeholder">Loading activity…</div>`;
     }
     if (this._activityError) {
-      return html`<div class="tdd-placeholder" role="alert">${this._activityError}</div>`;
+      return html`<div class="tdd-placeholder" role="alert">
+        ${this._activityError}
+      </div>`;
     }
     if (!this._activity || this._activity.length === 0) {
       return html`<div class="tdd-placeholder">No activity yet.</div>`;
@@ -3204,22 +3312,26 @@ export class PlumeTaskDetailDialog extends LitElement {
       <ul class="tdd-activity-list" role="list">
         ${this._activity.map((a) => this._renderActivityRow(a))}
       </ul>
-      ${this._activityHasMore
-        ? html`
-          <div class="tdd-activity-more">
-            <button
-              type="button"
-              class="tdd-load-more"
-              ?disabled="${this._activityLoadingMore}"
-              @click="${this._loadMoreActivity}"
-            >
-              ${this._activityLoadingMore
-                ? "Loading…"
-                : "Load earlier activity"}
-            </button>
-          </div>
-        `
-        : nothing}
+      ${
+        this._activityHasMore
+          ? html`
+              <div class="tdd-activity-more">
+                <button
+                  type="button"
+                  class="tdd-load-more"
+                  ?disabled="${this._activityLoadingMore}"
+                  @click="${this._loadMoreActivity}"
+                >
+                  ${
+                    this._activityLoadingMore
+                      ? "Loading…"
+                      : "Load earlier activity"
+                  }
+                </button>
+              </div>
+            `
+          : nothing
+      }
     `;
   }
 
@@ -3232,16 +3344,20 @@ export class PlumeTaskDetailDialog extends LitElement {
         <div class="tdd-activity-body">
           <span class="tdd-activity-actor">${a.actor_name || "Someone"}</span>
           <span class="tdd-activity-label">${label}</span>
-          ${a.old_value || a.new_value
-            ? html`<span class="tdd-activity-values">
-                ${a.old_value ? html`<s>${a.old_value}</s>` : nothing}
-                ${
-              a.new_value
-                ? html`<span class="tdd-activity-new">→ ${a.new_value}</span>`
-                : nothing
-            }
-              </span>`
-            : nothing}
+          ${
+            a.old_value || a.new_value
+              ? html`<span class="tdd-activity-values">
+                  ${a.old_value ? html`<s>${a.old_value}</s>` : nothing}
+                  ${
+                    a.new_value
+                      ? html`<span class="tdd-activity-new"
+                          >→ ${a.new_value}</span
+                        >`
+                      : nothing
+                  }
+                </span>`
+              : nothing
+          }
           <span class="tdd-activity-time">${time}</span>
         </div>
       </li>
@@ -3293,48 +3409,47 @@ export class PlumeTaskDetailDialog extends LitElement {
             />
           </div>
         </div>
-        ${this._attachments.length === 0
-          ? html`
-            <span class="tdd-attach-empty">No attachments</span>
-          `
-          : html`
-            <div class="tdd-flex-col">
-              ${this._attachments.map(
-                (a) =>
-                  html`
-                    <div class="tdd-attach-file">
-                      <span class="tdd-attach-file-icon">
-                        <plume-icon
-                          name="${fileIconName(a.content_type)}"
-                          size="16"
-                        ></plume-icon>
-                      </span>
-                      <div class="tdd-attach-file-info">
-                        <a
-                          class="tdd-attach-file-name"
-                          href="/api/attachments/${a.id ?? ""}/download"
-                          target="_blank"
-                          rel="noopener noreferrer"
-                        >
-                          ${a.filename}
-                        </a>
-                        <span class="tdd-attach-file-meta">
-                          ${fmtSize(a.size)} · ${timeAgoShort(a.created_at)}
+        ${
+          this._attachments.length === 0
+            ? html` <span class="tdd-attach-empty">No attachments</span> `
+            : html`
+                <div class="tdd-flex-col">
+                  ${this._attachments.map(
+                    (a) => html`
+                      <div class="tdd-attach-file">
+                        <span class="tdd-attach-file-icon">
+                          <plume-icon
+                            name="${fileIconName(a.content_type)}"
+                            size="16"
+                          ></plume-icon>
                         </span>
+                        <div class="tdd-attach-file-info">
+                          <a
+                            class="tdd-attach-file-name"
+                            href="/api/attachments/${a.id ?? ""}/download"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                          >
+                            ${a.filename}
+                          </a>
+                          <span class="tdd-attach-file-meta">
+                            ${fmtSize(a.size)} · ${timeAgoShort(a.created_at)}
+                          </span>
+                        </div>
+                        <button
+                          class="tdd-attach-file-del"
+                          type="button"
+                          @click="${() => this._deleteAttachment(a.id ?? "")}"
+                          aria-label=${msg("Delete attachment")}
+                        >
+                          <plume-icon name="trash-2" size="12"></plume-icon>
+                        </button>
                       </div>
-                      <button
-                        class="tdd-attach-file-del"
-                        type="button"
-                        @click="${() => this._deleteAttachment(a.id ?? "")}"
-                        aria-label=${msg("Delete attachment")}
-                      >
-                        <plume-icon name="trash-2" size="12"></plume-icon>
-                      </button>
-                    </div>
-                  `,
-              )}
-            </div>
-          `}
+                    `,
+                  )}
+                </div>
+              `
+        }
       </div>
     `;
   }
@@ -3386,8 +3501,9 @@ export class PlumeTaskDetailDialog extends LitElement {
         <div class="tdd-prop-value">
           <plume-combobox
             .options="${memberOptions}"
-            .value="${task.assignees?.map((a) => a.id ?? "").filter(Boolean) ??
-              []}"
+            .value="${
+              task.assignees?.map((a) => a.id ?? "").filter(Boolean) ?? []
+            }"
             placeholder=${msg("Assignees")}
             @change="${(e: CustomEvent) => this._onAssigneesChange(e.detail)}"
           ></plume-combobox>
@@ -3423,20 +3539,22 @@ export class PlumeTaskDetailDialog extends LitElement {
           ></plume-date-field>
         </div>
       </div>
-      ${hasCycles
-        ? html`
-          <div class="tdd-prop">
-            <span class="tdd-prop-label">Cycle</span>
-            <div class="tdd-prop-value">
-              <plume-select
-                .options="${cycleOptions}"
-                .value="${task.cycle_id ?? ""}"
-                @change="${(e: CustomEvent) => this._onCycleChange(e.detail)}"
-              ></plume-select>
-            </div>
-          </div>
-        `
-        : nothing}
+      ${
+        hasCycles
+          ? html`
+              <div class="tdd-prop">
+                <span class="tdd-prop-label">Cycle</span>
+                <div class="tdd-prop-value">
+                  <plume-select
+                    .options="${cycleOptions}"
+                    .value="${task.cycle_id ?? ""}"
+                    @change="${(e: CustomEvent) => this._onCycleChange(e.detail)}"
+                  ></plume-select>
+                </div>
+              </div>
+            `
+          : nothing
+      }
       <div class="tdd-prop">
         <span class="tdd-prop-label">Estimate</span>
         <div class="tdd-prop-value">
@@ -3445,9 +3563,8 @@ export class PlumeTaskDetailDialog extends LitElement {
             min="0"
             placeholder=${msg("Hours")}
             .value="${task.estimate?.toString() ?? ""}"
-            @input="${(
-              e: Event,
-            ) => this._onEstimateChange((e.target as HTMLInputElement).value)}"
+            @input="${(e: Event) =>
+              this._onEstimateChange((e.target as HTMLInputElement).value)}"
           ></plume-input>
         </div>
       </div>
@@ -3460,8 +3577,8 @@ export class PlumeTaskDetailDialog extends LitElement {
         <div class="tdd-confirm-box">
           <h3>Delete this task?</h3>
           <p>
-            This action cannot be undone. The task and its data will be permanently
-            removed.
+            This action cannot be undone. The task and its data will be
+            permanently removed.
           </p>
           <div class="tdd-confirm-actions">
             <plume-button variant="ghost" @click="${this._cancelDelete}">
@@ -3480,14 +3597,17 @@ export class PlumeTaskDetailDialog extends LitElement {
   }
 
   private _renderSubtaskDeleteConfirm() {
-    const subtask = this._subtasks.find((s) =>
-      s.id === this._confirmDeleteSubtaskId
+    const subtask = this._subtasks.find(
+      (s) => s.id === this._confirmDeleteSubtaskId,
     );
     const title = subtask?.title ?? "this subtask";
     return html`
-      <div class="tdd-confirm-overlay" @click="${(e: Event) => {
-        if (e.target === e.currentTarget) this._confirmDeleteSubtaskId = "";
-      }}">
+      <div
+        class="tdd-confirm-overlay"
+        @click="${(e: Event) => {
+          if (e.target === e.currentTarget) this._confirmDeleteSubtaskId = "";
+        }}"
+      >
         <div class="tdd-confirm-box">
           <h3>Delete subtask?</h3>
           <p>
@@ -3495,8 +3615,10 @@ export class PlumeTaskDetailDialog extends LitElement {
             cannot be undone.
           </p>
           <div class="tdd-confirm-actions">
-            <plume-button variant="ghost" @click="${() => (this
-              ._confirmDeleteSubtaskId = "")}">
+            <plume-button
+              variant="ghost"
+              @click="${() => (this._confirmDeleteSubtaskId = "")}"
+            >
               Cancel
             </plume-button>
             <plume-button
@@ -3504,9 +3626,11 @@ export class PlumeTaskDetailDialog extends LitElement {
               ?disabled="${this._deletingSubtask}"
               @click="${this._confirmDeleteSubtask}"
             >
-              ${this._deletingSubtask
-                ? html`<plume-spinner></plume-spinner>`
-                : "Delete subtask"}
+              ${
+                this._deletingSubtask
+                  ? html`<plume-spinner></plume-spinner>`
+                  : "Delete subtask"
+              }
             </plume-button>
           </div>
         </div>
@@ -3519,9 +3643,12 @@ export class PlumeTaskDetailDialog extends LitElement {
       (p) => p.id !== this.project?.id,
     );
     return html`
-      <div class="tdd-confirm-overlay" @click="${(e: Event) => {
-        if (e.target === e.currentTarget) this._showMoveModal = false;
-      }}">
+      <div
+        class="tdd-confirm-overlay"
+        @click="${(e: Event) => {
+          if (e.target === e.currentTarget) this._showMoveModal = false;
+        }}"
+      >
         <div class="tdd-confirm-box tdd-move-box">
           <h3>Move task to project</h3>
           <p class="tdd-move-hint">

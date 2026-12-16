@@ -141,7 +141,7 @@ Handlers annotated with `swaggo/swag`:
 
 ## UI Architecture
 
-The frontend is a Vite + Lit 3 + TypeScript SPA (Deno runtime). See
+The frontend is a Node.js-managed Vite + Lit 3 + TypeScript SPA. See
 `../../ui/AGENTS.md` for the authoritative frontend rules.
 
 ```

@@ -58,7 +58,12 @@ const PRIORITY_LABEL: Record<string, string> = {
 
 function getInitials(name?: string): string {
   if (!name) return "??";
-  return name.split(" ").map((n) => n[0]).join("").toUpperCase().slice(0, 2);
+  return name
+    .split(" ")
+    .map((n) => n[0])
+    .join("")
+    .toUpperCase()
+    .slice(0, 2);
 }
 
 interface TaskDragData {
@@ -479,18 +484,17 @@ export class PlumeKanbanBoard extends LitElement {
   protected render() {
     return html`
       <style>
-      ${KANBAN_STYLES}
+        ${KANBAN_STYLES}
       </style>
       ${this.statuses.map(
-        (s) =>
-          html`
-            <plume-kanban-column
-              .status="${s}"
-              .tasks="${this.grouped.get(s.id ?? "") ?? []}"
-              .projectId="${this.projectId}"
-              .showSubtasks="${this.showSubtasks}"
-            ></plume-kanban-column>
-          `,
+        (s) => html`
+          <plume-kanban-column
+            .status="${s}"
+            .tasks="${this.grouped.get(s.id ?? "") ?? []}"
+            .projectId="${this.projectId}"
+            .showSubtasks="${this.showSubtasks}"
+          ></plume-kanban-column>
+        `,
       )}
     `;
   }
@@ -675,8 +679,11 @@ export class PlumeKanbanColumn extends LitElement {
     const composerInCards = isEmpty && showComposer;
 
     return html`
-      <div ${ref(this.#columnRef)} class="kb-column" data-status-id="${this
-        .status.id}">
+      <div
+        ${ref(this.#columnRef)}
+        class="kb-column"
+        data-status-id="${this.status.id}"
+      >
         <div class="kb-column-header">
           <div class="kb-column-title">
             <span
@@ -692,21 +699,19 @@ export class PlumeKanbanColumn extends LitElement {
         </div>
 
         <div ${ref(this.#cardsRef)} class="kb-cards">
-          ${this.tasks.map(
-            (t) => {
-              const isSubtask = !!t.parent_task_id;
-              // When showSubtasks is on, subtask cards render indented with
-              // a ↳ parent reference so they're visually distinct from
-              // top-level tasks. When off, subtasks aren't in the list at all
-              // (the fetch defaults to top-level only).
-              return html`
-                <plume-kanban-card
-                  .task="${t}"
-                  .isSubtask="${this.showSubtasks && isSubtask}"
-                ></plume-kanban-card>
-              `;
-            },
-          )}
+          ${this.tasks.map((t) => {
+            const isSubtask = !!t.parent_task_id;
+            // When showSubtasks is on, subtask cards render indented with
+            // a ↳ parent reference so they're visually distinct from
+            // top-level tasks. When off, subtasks aren't in the list at all
+            // (the fetch defaults to top-level only).
+            return html`
+              <plume-kanban-card
+                .task="${t}"
+                .isSubtask="${this.showSubtasks && isSubtask}"
+              ></plume-kanban-card>
+            `;
+          })}
 
           <div
             ${ref(this.#indicatorRef)}
@@ -718,38 +723,45 @@ export class PlumeKanbanColumn extends LitElement {
             <span class="kb-drop-indicator-dot"></span>
           </div>
 
-          ${showInlineCTA
-            ? html`
-              <button
-                class="kb-add-cta"
-                @click="${() => {
-                  this._isAdding = true;
-                }}"
-              >
-                <plume-icon name="plus" size="16"></plume-icon>
-                Add task
-              </button>
-            `
-            : ""} ${showDropHint
-            ? html`
-              <div class="kb-drop-hint">${msg("Drop here")}</div>
-            `
-            : ""} ${composerInCards ? this.#renderComposer() : ""}
+          ${
+            showInlineCTA
+              ? html`
+                  <button
+                    class="kb-add-cta"
+                    @click="${() => {
+                      this._isAdding = true;
+                    }}"
+                  >
+                    <plume-icon name="plus" size="16"></plume-icon>
+                    Add task
+                  </button>
+                `
+              : ""
+          }
+          ${
+            showDropHint
+              ? html` <div class="kb-drop-hint">${msg("Drop here")}</div> `
+              : ""
+          }
+          ${composerInCards ? this.#renderComposer() : ""}
         </div>
 
-        ${!isEmpty && !showComposer
-          ? html`
-            <button
-              class="kb-add-ghost"
-              @click="${() => {
-                this._isAdding = true;
-              }}"
-            >
-              <plume-icon name="plus" size="16"></plume-icon>
-              Add task
-            </button>
-          `
-          : ""} ${!isEmpty && showComposer ? this.#renderComposer() : ""}
+        ${
+          !isEmpty && !showComposer
+            ? html`
+                <button
+                  class="kb-add-ghost"
+                  @click="${() => {
+                    this._isAdding = true;
+                  }}"
+                >
+                  <plume-icon name="plus" size="16"></plume-icon>
+                  Add task
+                </button>
+              `
+            : ""
+        }
+        ${!isEmpty && showComposer ? this.#renderComposer() : ""}
       </div>
     `;
   }
@@ -781,8 +793,9 @@ export class PlumeKanbanColumn extends LitElement {
           }}"
         ></plume-input>
         <div class="kb-composer-actions">
-          <span class="kb-composer-hint"><kbd>↵</kbd> add · <kbd>esc</kbd>
-            close</span>
+          <span class="kb-composer-hint"
+            ><kbd>↵</kbd> add · <kbd>esc</kbd> close</span
+          >
           <div style="display:flex;gap:var(--space-1)">
             <plume-button
               variant="outline"
@@ -791,7 +804,8 @@ export class PlumeKanbanColumn extends LitElement {
                 this._isAdding = false;
                 this._draft = "";
               }}"
-            >Cancel</plume-button>
+              >Cancel</plume-button
+            >
             <plume-button
               size="sm"
               ?disabled="${!this._draft.trim() || this._isCreating}"
@@ -897,93 +911,123 @@ export class PlumeKanbanCard extends LitElement {
         data-task-id="${t.id}"
         @click="${this.#onClick}"
       >
-        ${this.isSubtask && t.parent_title
-          ? html`
-            <div class="kb-card-parent" title="${t.parent_title}">
-              <plume-icon name="corner-up-left" size="11"></plume-icon>
-              <span class="kb-card-parent-title">${t.parent_title}</span>
-            </div>
-          `
-          : ""}
+        ${
+          this.isSubtask && t.parent_title
+            ? html`
+                <div class="kb-card-parent" title="${t.parent_title}">
+                  <plume-icon name="corner-up-left" size="11"></plume-icon>
+                  <span class="kb-card-parent-title">${t.parent_title}</span>
+                </div>
+              `
+            : ""
+        }
         <div class="kb-card-title">${t.title}</div>
-        ${this._subtaskCount > 0
-          ? html`
-            <div class="kb-subtask-progress-track">
-              <div
-                class="kb-subtask-progress-fill"
-                style="width: ${this._subtaskCount > 0
-                  ? Math.round(
-                    (this._completedSubtaskCount / this._subtaskCount) * 100,
-                  )
-                  : 0}%"
-              ></div>
-            </div>
-          `
-          : ""}
-        ${(t.labels ?? []).length > 0
-          ? html`
-            <div class="kb-card-labels">
-              ${(t.labels ?? []).slice(0, 4).map(
-                (l) =>
-                  html`<plume-label-chip .label="${l}"></plume-label-chip>`,
-              )}
-            </div>
-          `
-          : ""}
+        ${
+          this._subtaskCount > 0
+            ? html`
+                <div class="kb-subtask-progress-track">
+                  <div
+                    class="kb-subtask-progress-fill"
+                    style="width: ${
+                      this._subtaskCount > 0
+                        ? Math.round(
+                            (this._completedSubtaskCount / this._subtaskCount) *
+                              100,
+                          )
+                        : 0
+                    }%"
+                  ></div>
+                </div>
+              `
+            : ""
+        }
+        ${
+          (t.labels ?? []).length > 0
+            ? html`
+                <div class="kb-card-labels">
+                  ${(t.labels ?? [])
+                    .slice(0, 4)
+                    .map(
+                      (l) =>
+                        html`<plume-label-chip
+                          .label="${l}"
+                        ></plume-label-chip>`,
+                    )}
+                </div>
+              `
+            : ""
+        }
         <div class="kb-card-meta">
           <div>
-            ${hasPriority
-              ? html`
-                <span class="kb-priority">
-                  <span
-                    class="kb-priority-dot"
-                    style="background:${PRIORITY_DOT[t.priority ?? "none"] ??
-                      "var(--muted)"}"
-                  ></span>
-                  ${PRIORITY_LABEL[t.priority ?? "none"] ?? t.priority}
-                </span>
-              `
-              : ""}
-            ${this._subtaskCount > 0
-              ? html`
-                <div class="kb-subtask-progress-wrap"
-                  title="${this._completedSubtaskCount} of ${this
-                    ._subtaskCount} subtasks complete">
-                  <span class="kb-subtask-badge">
-                    <plume-icon name="list-checks" size="11"></plume-icon>
-                    ${this._completedSubtaskCount}/${this._subtaskCount}
-                  </span>
-                </div>
-              `
-              : ""}
+            ${
+              hasPriority
+                ? html`
+                    <span class="kb-priority">
+                      <span
+                        class="kb-priority-dot"
+                        style="background:${
+                          PRIORITY_DOT[t.priority ?? "none"] ?? "var(--muted)"
+                        }"
+                      ></span>
+                      ${PRIORITY_LABEL[t.priority ?? "none"] ?? t.priority}
+                    </span>
+                  `
+                : ""
+            }
+            ${
+              this._subtaskCount > 0
+                ? html`
+                    <div
+                      class="kb-subtask-progress-wrap"
+                      title="${this._completedSubtaskCount} of ${
+                        this._subtaskCount
+                      } subtasks complete"
+                    >
+                      <span class="kb-subtask-badge">
+                        <plume-icon name="list-checks" size="11"></plume-icon>
+                        ${this._completedSubtaskCount}/${this._subtaskCount}
+                      </span>
+                    </div>
+                  `
+                : ""
+            }
           </div>
           <div style="display:flex;align-items:center;gap:var(--space-1)">
-            ${assignees.length > 0
-              ? html`
-                <div class="kb-card-assignees">
-                  ${assignees.slice(0, 3).map(
-                    (a) =>
-                      html`
-                        <div class="kb-avatar" title="${a.name ?? ""}">
-                          ${getInitials(a.name)}
-                        </div>
-                      `,
-                  )} ${assignees.length > 3
-                    ? html`
-                      <div class="kb-avatar kb-avatar-more">
-                        +${assignees.length - 3}
-                      </div>
-                    `
-                    : ""}
-                </div>
-              `
-              : ""} ${dueDate
-              ? html`
-                <span class="kb-card-due ${isOverdue ? "overdue" : ""}">
-                  ${fmtDate(dueDate)}
-                </span>
-              `
-              : ""}
+            ${
+              assignees.length > 0
+                ? html`
+                    <div class="kb-card-assignees">
+                      ${assignees
+                        .slice(0, 3)
+                        .map(
+                          (a) => html`
+                            <div class="kb-avatar" title="${a.name ?? ""}">
+                              ${getInitials(a.name)}
+                            </div>
+                          `,
+                        )}
+                      ${
+                        assignees.length > 3
+                          ? html`
+                              <div class="kb-avatar kb-avatar-more">
+                                +${assignees.length - 3}
+                              </div>
+                            `
+                          : ""
+                      }
+                    </div>
+                  `
+                : ""
+            }
+            ${
+              dueDate
+                ? html`
+                    <span class="kb-card-due ${isOverdue ? "overdue" : ""}">
+                      ${fmtDate(dueDate)}
+                    </span>
+                  `
+                : ""
+            }
           </div>
         </div>
       </div>

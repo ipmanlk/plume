@@ -451,38 +451,51 @@ export class PlumeNavUser extends LitElement {
         title="${collapsed ? (user.name ?? msg("User")) : ""}"
         @click="${(e: Event) => this.#toggle(e)}"
       >
-        ${collapsed
-          ? html`<div class="collapsed-wrap">${avatar}</div>`
-          : avatar}
+        ${
+          collapsed ? html`<div class="collapsed-wrap">${avatar}</div>` : avatar
+        }
         <div class="info">
           <span class="name">${user.name}</span>
           <span class="email">${email}</span>
         </div>
         <plume-icon class="chevron" name="chevron-up" size="16"></plume-icon>
       </button>
-      ${this._open && !collapsed
-        ? html`
-          <div class="menu" role="menu">
-            <div class="head">
-              <plume-avatar size="sm">${init}</plume-avatar>
-              <div class="info">
-                <span class="name">${user.name}</span>
-                <span class="email">${email}</span>
+      ${
+        this._open && !collapsed
+          ? html`
+              <div class="menu" role="menu">
+                <div class="head">
+                  <plume-avatar size="sm">${init}</plume-avatar>
+                  <div class="info">
+                    <span class="name">${user.name}</span>
+                    <span class="email">${email}</span>
+                  </div>
+                </div>
+                <div class="sep"></div>
+                <button
+                  type="button"
+                  @click="${() => {
+                    this.#close();
+                    navigate("/preferences");
+                  }}"
+                >
+                  ${msg("Preferences")}
+                </button>
+                <div class="sep"></div>
+                <button
+                  type="button"
+                  class="danger"
+                  @click="${() => {
+                    this.#close();
+                    void logout();
+                  }}"
+                >
+                  ${msg("Sign out")}
+                </button>
               </div>
-            </div>
-            <div class="sep"></div>
-            <button type="button" @click="${() => {
-              this.#close();
-              navigate("/preferences");
-            }}">${msg("Preferences")}</button>
-            <div class="sep"></div>
-            <button type="button" class="danger" @click="${() => {
-              this.#close();
-              void logout();
-            }}">${msg("Sign out")}</button>
-          </div>
-        `
-        : ""}
+            `
+          : ""
+      }
     `;
   }
 }

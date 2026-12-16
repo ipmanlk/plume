@@ -85,9 +85,8 @@ export class PlumeCreateWorkspaceDialog extends LitElement {
       this.open = false;
       navigate("/");
     } catch (err) {
-      this._error = err instanceof Error
-        ? err.message
-        : msg("Failed to create workspace");
+      this._error =
+        err instanceof Error ? err.message : msg("Failed to create workspace");
     } finally {
       this._submitting = false;
     }
@@ -112,32 +111,35 @@ export class PlumeCreateWorkspaceDialog extends LitElement {
               type="text"
               placeholder="${msg("Acme Corp")}"
               .value="${this._name}"
-              @input="${(
-                e: Event,
-              ) => (this._name = (e.target as HTMLInputElement).value)}"
+              @input="${(e: Event) =>
+                (this._name = (e.target as HTMLInputElement).value)}"
               ?invalid="${!!this._error}"
             ></plume-input>
           </plume-field>
-          ${this._error
-            ? html`<div class="form-error">${this._error}</div>`
-            : nothing}
+          ${
+            this._error
+              ? html`<div class="form-error">${this._error}</div>`
+              : nothing
+          }
         </form>
         <div slot="footer">
           <plume-button
             variant="outline"
             type="button"
             @click="${() => (this.open = false)}"
-          >${msg("Cancel")}</plume-button>
+            >${msg("Cancel")}</plume-button
+          >
           <plume-button
             type="button"
             ?disabled="${this._submitting}"
             @click="${this._onSubmit}"
           >
-            ${this._submitting
-              ? html`<plume-spinner></plume-spinner><span>${
-                msg("Creating…")
-              }</span>`
-              : msg("Create workspace")}
+            ${
+              this._submitting
+                ? html`<plume-spinner></plume-spinner
+                    ><span>${msg("Creating…")}</span>`
+                : msg("Create workspace")
+            }
           </plume-button>
         </div>
       </plume-dialog>

@@ -175,9 +175,11 @@ export class PlumeNavProjects extends LitElement {
     const collapsed = !sidebarOpen.value && !sidebarIsMobile.value;
     const items = projects.value.projects;
 
-    const projectRow = (
-      p: { slug?: string; name?: string; color?: string },
-    ) => {
+    const projectRow = (p: {
+      slug?: string;
+      name?: string;
+      color?: string;
+    }) => {
       const slug = p.slug ?? "";
       const name = p.name ?? "";
       const active = path === `/projects/${slug}`;
@@ -192,8 +194,11 @@ export class PlumeNavProjects extends LitElement {
               navigate(`/projects/${slug}`);
             }}"
           >
-            <span class="badge" style="background-color: ${p
-              .color}" aria-hidden>
+            <span
+              class="badge"
+              style="background-color: ${p.color}"
+              aria-hidden
+            >
               ${initial}
             </span>
             <span class="name">${name}</span>
@@ -213,8 +218,8 @@ export class PlumeNavProjects extends LitElement {
       `;
       return collapsed
         ? html`
-          <plume-tooltip text="${name}" side="right">${row}</plume-tooltip>
-        `
+            <plume-tooltip text="${name}" side="right">${row}</plume-tooltip>
+          `
         : row;
     };
 
@@ -235,16 +240,16 @@ export class PlumeNavProjects extends LitElement {
     `;
     const addRowWrapped = collapsed
       ? html`
-        <plume-tooltip text="Add project" side="right">${addRow}</plume-tooltip>
-      `
+          <plume-tooltip text="Add project" side="right"
+            >${addRow}</plume-tooltip
+          >
+        `
       : addRow;
 
     return html`
       <div class="group">
         <div class="group-label">${msg("Projects")}</div>
-        <div class="menu">
-          ${items.map(projectRow)} ${addRowWrapped}
-        </div>
+        <div class="menu">${items.map(projectRow)} ${addRowWrapped}</div>
       </div>
     `;
   }

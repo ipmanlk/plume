@@ -31,7 +31,10 @@ const MENTION_CLASSES: Record<string, string> = {
 };
 
 function escapeHtml(s: string): string {
-  return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+  return s
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;");
 }
 
@@ -59,15 +62,16 @@ const mentionExt = {
     const id = token.mentionId || "";
     // @everyone is a literal mention (no id lookup): always labelled
     // "everyone" regardless of resolver availability.
-    const label = type === "everyone"
-      ? "everyone"
-      : resolveLabel(currentResolver, type, id);
+    const label =
+      type === "everyone"
+        ? "everyone"
+        : resolveLabel(currentResolver, type, id);
     const symbol = MENTION_SYMBOLS[type] || "@";
     const cls = MENTION_CLASSES[type] || "mention-user";
 
-    const chip = `<span class="mention-chip ${cls}" data-type="${
-      escapeHtml(type)
-    }" data-id="${escapeHtml(id)}">${symbol}${escapeHtml(label)}</span>`;
+    const chip = `<span class="mention-chip ${cls}" data-type="${escapeHtml(
+      type,
+    )}" data-id="${escapeHtml(id)}">${symbol}${escapeHtml(label)}</span>`;
 
     // Users and @everyone are plain chips (not links)
     if (type === "user" || type === "everyone") return chip;
@@ -78,9 +82,9 @@ const mentionExt = {
     else if (type === "task") {
       const pid = currentResolver?.tasks?.[id]?.project_id;
       if (pid) {
-        href = `/projects/${encodeURIComponent(pid)}?task=${
-          encodeURIComponent(id)
-        }`;
+        href = `/projects/${encodeURIComponent(pid)}?task=${encodeURIComponent(
+          id,
+        )}`;
       }
     }
 

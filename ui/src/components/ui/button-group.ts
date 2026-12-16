@@ -162,19 +162,21 @@ export class PlumeButtonGroup extends LitElement {
         </button>
         <div slot="content" class="menu">
           ${this.actions.map(
-            (a) =>
-              html`
-                <button
-                  class="menu-item ${a.destructive ? "destructive" : ""}"
-                  @click="${() => this._onActionClick(a)}"
-                >
-                  ${a.icon
+            (a) => html`
+              <button
+                class="menu-item ${a.destructive ? "destructive" : ""}"
+                @click="${() => this._onActionClick(a)}"
+              >
+                ${
+                  a.icon
                     ? html`
-                      <plume-icon name="${a.icon}" size="14"></plume-icon>
-                    `
-                    : null} ${a.label}
-                </button>
-              `,
+                        <plume-icon name="${a.icon}" size="14"></plume-icon>
+                      `
+                    : null
+                }
+                ${a.label}
+              </button>
+            `,
           )}
         </div>
       </plume-popover>

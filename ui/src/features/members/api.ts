@@ -80,9 +80,7 @@ export const membersApi = {
   },
 
   /** Create an invite token. */
-  async createInvite(
-    body: DtoCreateInviteRequest,
-  ): Promise<InviteCreated> {
+  async createInvite(body: DtoCreateInviteRequest): Promise<InviteCreated> {
     const { data } = await postInvites({
       body,
       throwOnError: true,

@@ -448,19 +448,21 @@ export class PlumeChatSearchDialog extends LitElement {
                     this._query = (e.target as HTMLInputElement).value;
                   }}"
                 />
-                ${hasQuery
-                  ? html`
-                    <button
-                      class="clear-btn"
-                      @click="${() => {
-                        this._query = "";
-                      }}"
-                      aria-label=${msg("Clear")}
-                    >
-                      <plume-icon name="x" size="14"></plume-icon>
-                    </button>
-                  `
-                  : nothing}
+                ${
+                  hasQuery
+                    ? html`
+                        <button
+                          class="clear-btn"
+                          @click="${() => {
+                            this._query = "";
+                          }}"
+                          aria-label=${msg("Clear")}
+                        >
+                          <plume-icon name="x" size="14"></plume-icon>
+                        </button>
+                      `
+                    : nothing
+                }
               </div>
               <plume-select
                 .options="${getScopeOptions()}"
@@ -498,127 +500,154 @@ export class PlumeChatSearchDialog extends LitElement {
 
           <!-- Results -->
           <div class="results-area">
-            ${this._loading
-              ? html`
-                <div class="state-msg">
-                  <span class="state-msg-icon">
-                    <plume-icon name="loader-2" size="20"></plume-icon>
-                  </span>
-                  <span>Searching messages…</span>
-                </div>
-              `
-              : !hasQuery
-              ? html`
-                <div class="state-msg">
-                  <span class="state-msg-icon">
-                    <plume-icon name="message-square" size="32"></plume-icon>
-                  </span>
-                  <span>Type a query to search</span>
-                  <span class="state-msg-sub">Search across channels, DMs, and file names</span>
-                </div>
-              `
-              : this._items.length === 0
-              ? html`
-                <div class="state-msg">
-                  <span class="state-msg-icon">
-                    <plume-icon name="search" size="32"></plume-icon>
-                  </span>
-                  <span>No results found</span>
-                  <span class="state-msg-sub">Try a different query or adjust filters</span>
-                </div>
-              `
-              : html`
-                ${this._items.map(
-                  (item) => {
-                    const msg = item.message;
-                    if (!msg) return nothing;
-                    const convName = item.conversation_name ?? "";
-                    const senderName = msg.sender?.name ?? "Unknown";
-                    const snippet = item.snippet;
-
-                    return html`
-                      <button
-                        type="button"
-                        class="result-item"
-                        @click="${() => this.#handleJump(item)}"
-                      >
-                        <div class="result-meta">
-                          <span class="result-conv">
-                            <plume-icon name="hash" size="12"></plume-icon>
-                            ${convName}
-                          </span>
-                          <span class="result-meta-dot">·</span>
-                          <span class="result-sender">${senderName}</span>
-                          <span class="result-meta-dot">·</span>
-                          <span>${formatMessageTime(
-                            msg.created_at ?? "",
-                          )}</span>
-                          ${msg.attachments && msg.attachments.length > 0
-                            ? html`
-                              <span class="result-meta-dot">·</span>
-                              <span class="result-badge">
-                                <plume-icon name="paperclip" size="12"></plume-icon>
-                                ${msg.attachments.length}
-                              </span>
-                            `
-                            : nothing} ${msg.pinned
-                            ? html`
-                              <span class="result-meta-dot">·</span>
-                              <span class="result-badge pin">
-                                <plume-icon name="pin" size="12"></plume-icon>
-                                Pinned
-                              </span>
-                            `
-                            : nothing}
-                        </div>
-                        <div class="result-content">
-                          ${snippet
-                            ? html`
-                              <div>${unsafeHTML(sanitizeHtml(snippet))}</div>
-                            `
-                            : html`
-                              <div>${stripHtml(msg.content ?? "").substring(
-                                0,
-                                300,
-                              )}</div>
-                            `}
-                        </div>
-                      </button>
-                    `;
-                  },
-                )} ${this._hasMore
-                  ? html`
-                    <div class="load-more-wrap">
-                      <plume-button
-                        variant="ghost"
-                        size="sm"
-                        ?disabled="${this._loadingMore}"
-                        @click="${this.#loadMore}"
-                      >
-                        ${this._loadingMore ? "Loading…" : "Load more"}
-                      </plume-button>
+            ${
+              this._loading
+                ? html`
+                    <div class="state-msg">
+                      <span class="state-msg-icon">
+                        <plume-icon name="loader-2" size="20"></plume-icon>
+                      </span>
+                      <span>Searching messages…</span>
                     </div>
                   `
-                  : nothing}
-              `}
+                : !hasQuery
+                  ? html`
+                      <div class="state-msg">
+                        <span class="state-msg-icon">
+                          <plume-icon
+                            name="message-square"
+                            size="32"
+                          ></plume-icon>
+                        </span>
+                        <span>Type a query to search</span>
+                        <span class="state-msg-sub"
+                          >Search across channels, DMs, and file names</span
+                        >
+                      </div>
+                    `
+                  : this._items.length === 0
+                    ? html`
+                        <div class="state-msg">
+                          <span class="state-msg-icon">
+                            <plume-icon name="search" size="32"></plume-icon>
+                          </span>
+                          <span>No results found</span>
+                          <span class="state-msg-sub"
+                            >Try a different query or adjust filters</span
+                          >
+                        </div>
+                      `
+                    : html`
+                        ${this._items.map((item) => {
+                          const msg = item.message;
+                          if (!msg) return nothing;
+                          const convName = item.conversation_name ?? "";
+                          const senderName = msg.sender?.name ?? "Unknown";
+                          const snippet = item.snippet;
+
+                          return html`
+                            <button
+                              type="button"
+                              class="result-item"
+                              @click="${() => this.#handleJump(item)}"
+                            >
+                              <div class="result-meta">
+                                <span class="result-conv">
+                                  <plume-icon
+                                    name="hash"
+                                    size="12"
+                                  ></plume-icon>
+                                  ${convName}
+                                </span>
+                                <span class="result-meta-dot">·</span>
+                                <span class="result-sender">${senderName}</span>
+                                <span class="result-meta-dot">·</span>
+                                <span
+                                  >${formatMessageTime(
+                                    msg.created_at ?? "",
+                                  )}</span
+                                >
+                                ${
+                                  msg.attachments && msg.attachments.length > 0
+                                    ? html`
+                                        <span class="result-meta-dot">·</span>
+                                        <span class="result-badge">
+                                          <plume-icon
+                                            name="paperclip"
+                                            size="12"
+                                          ></plume-icon>
+                                          ${msg.attachments.length}
+                                        </span>
+                                      `
+                                    : nothing
+                                }
+                                ${
+                                  msg.pinned
+                                    ? html`
+                                        <span class="result-meta-dot">·</span>
+                                        <span class="result-badge pin">
+                                          <plume-icon
+                                            name="pin"
+                                            size="12"
+                                          ></plume-icon>
+                                          Pinned
+                                        </span>
+                                      `
+                                    : nothing
+                                }
+                              </div>
+                              <div class="result-content">
+                                ${
+                                  snippet
+                                    ? html`
+                                        <div>
+                                          ${unsafeHTML(sanitizeHtml(snippet))}
+                                        </div>
+                                      `
+                                    : html`
+                                        <div>
+                                          ${stripHtml(
+                                            msg.content ?? "",
+                                          ).substring(0, 300)}
+                                        </div>
+                                      `
+                                }
+                              </div>
+                            </button>
+                          `;
+                        })}
+                        ${
+                          this._hasMore
+                            ? html`
+                                <div class="load-more-wrap">
+                                  <plume-button
+                                    variant="ghost"
+                                    size="sm"
+                                    ?disabled="${this._loadingMore}"
+                                    @click="${this.#loadMore}"
+                                  >
+                                    ${this._loadingMore ? "Loading…" : "Load more"}
+                                  </plume-button>
+                                </div>
+                              `
+                            : nothing
+                        }
+                      `
+            }
           </div>
         </div>
 
         <div slot="footer" class="footer">
-          ${total > 0
-            ? html`
-              <span class="count-badge">${total} result${total !== 1
-                ? "s"
-                : ""}</span>
-            `
-            : html`
-              <span></span>
-            `}
-          <plume-button
-            variant="ghost"
-            type="button"
-            @click="${this.#onClose}"
-          >
+          ${
+            total > 0
+              ? html`
+                  <span class="count-badge"
+                    >${total} result${total !== 1 ? "s" : ""}</span
+                  >
+                `
+              : html` <span></span> `
+          }
+          <plume-button variant="ghost" type="button" @click="${this.#onClose}">
             Close
           </plume-button>
         </div>

@@ -127,9 +127,9 @@ export class PlumeSetupPage extends LitElement {
             <plume-card class="done">
               <h1>Plume</h1>
               <p>${msg("This workspace has already been configured.")}</p>
-              <plume-button fluid @click="${() => navigate("/login")}">${msg(
-                "Go to login",
-              )}</plume-button>
+              <plume-button fluid @click="${() => navigate("/login")}"
+                >${msg("Go to login")}</plume-button
+              >
             </plume-card>
           </div>
         </plume-guest-layout>
@@ -145,13 +145,15 @@ export class PlumeSetupPage extends LitElement {
               <p>${msg("Set up your workspace")}</p>
             </div>
             <plume-stepper steps="2" current="${this.step}"></plume-stepper>
-            ${this.step === 0
-              ? html`
-                <div class="content-enter">${this.#renderStep0()}</div>
-              `
-              : html`
-                <div class="content-enter">${this.#renderStep1()}</div>
-              `}
+            ${
+              this.step === 0
+                ? html`
+                    <div class="content-enter">${this.#renderStep0()}</div>
+                  `
+                : html`
+                    <div class="content-enter">${this.#renderStep1()}</div>
+                  `
+            }
           </div>
         </div>
       </plume-guest-layout>
@@ -173,9 +175,8 @@ export class PlumeSetupPage extends LitElement {
               type="text"
               placeholder=${msg("Acme Corp")}
               .value="${live(this.orgName)}"
-              @input="${(
-                e: Event,
-              ) => (this.orgName = (e.target as HTMLInputElement).value)}"
+              @input="${(e: Event) =>
+                (this.orgName = (e.target as HTMLInputElement).value)}"
               ?invalid="${!!this.errors.orgName}"
             ></plume-input>
           </plume-field>
@@ -200,9 +201,8 @@ export class PlumeSetupPage extends LitElement {
               type="text"
               placeholder=${msg("Jane Doe")}
               .value="${live(this.name)}"
-              @input="${(
-                e: Event,
-              ) => (this.name = (e.target as HTMLInputElement).value)}"
+              @input="${(e: Event) =>
+                (this.name = (e.target as HTMLInputElement).value)}"
               ?invalid="${!!this.errors.name}"
             ></plume-input>
           </plume-field>
@@ -217,9 +217,8 @@ export class PlumeSetupPage extends LitElement {
               type="email"
               placeholder=${msg("jane@acme.com")}
               .value="${live(this.email)}"
-              @input="${(
-                e: Event,
-              ) => (this.email = (e.target as HTMLInputElement).value)}"
+              @input="${(e: Event) =>
+                (this.email = (e.target as HTMLInputElement).value)}"
               ?invalid="${!!this.errors.email}"
             ></plume-input>
           </plume-field>
@@ -234,29 +233,33 @@ export class PlumeSetupPage extends LitElement {
               type="password"
               placeholder=${msg("Min 8 characters")}
               .value="${live(this.password)}"
-              @input="${(
-                e: Event,
-              ) => (this.password = (e.target as HTMLInputElement).value)}"
+              @input="${(e: Event) =>
+                (this.password = (e.target as HTMLInputElement).value)}"
               ?invalid="${!!this.errors.password}"
             ></plume-input>
           </plume-field>
-          ${this.errors.form
-            ? html`
-              <div class="form-error">${this.errors.form}</div>
-            `
-            : null}
+          ${
+            this.errors.form
+              ? html` <div class="form-error">${this.errors.form}</div> `
+              : null
+          }
           <div class="row">
-            <plume-button variant="outline" type="button" @click="${() => (this
-              .step = 0)}"
-            >${msg("Back")}</plume-button>
+            <plume-button
+              variant="outline"
+              type="button"
+              @click="${() => (this.step = 0)}"
+              >${msg("Back")}</plume-button
+            >
             <plume-button type="submit" fluid ?disabled="${this.submitting}"
-            >${this.submitting
-              ? html`
-                <plume-spinner></plume-spinner><span>${msg(
-                  "Setting up...",
-                )}</span>
-              `
-              : msg("Create workspace")}</plume-button>
+              >${
+                this.submitting
+                  ? html`
+                      <plume-spinner></plume-spinner
+                      ><span>${msg("Setting up...")}</span>
+                    `
+                  : msg("Create workspace")
+              }</plume-button
+            >
           </div>
         </form>
       </plume-card>

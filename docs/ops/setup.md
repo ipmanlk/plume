@@ -2,7 +2,8 @@
 
 ## Prerequisites
 
-- **Go 1.26+** (see `go.mod` for current version) OR download the pre-built binary
+- **Go 1.27.5** (see `go.mod` for the minimum version) OR download the pre-built binary
+- **Node.js 26.15.0 and pnpm 12.29.0** to build from source (`mise install` installs pinned versions)
 - 50MB disk space for the binary + database + uploads
 
 ## Option 1: Download Pre-built Binary

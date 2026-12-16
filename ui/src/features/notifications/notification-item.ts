@@ -187,11 +187,7 @@ export class PlumeNotificationItem extends LitElement {
           <span class="title ${this.isRead ? "" : "unread"}">
             ${this.title}
           </span>
-          ${this.body
-            ? html`
-              <span class="body">${this.body}</span>
-            `
-            : null}
+          ${this.body ? html` <span class="body">${this.body}</span> ` : null}
           <span class="time">${timeAgoShort(this.createdAt)}</span>
         </div>
       </button>

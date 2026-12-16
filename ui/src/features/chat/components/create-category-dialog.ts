@@ -103,9 +103,8 @@ export class PlumeCreateCategoryDialog extends LitElement {
       showCreateCategory.value = false;
       this.#reset();
     } catch (err: unknown) {
-      this._error = err instanceof Error
-        ? err.message
-        : msg("Failed to create category.");
+      this._error =
+        err instanceof Error ? err.message : msg("Failed to create category.");
     } finally {
       this._creating = false;
     }
@@ -113,10 +112,12 @@ export class PlumeCreateCategoryDialog extends LitElement {
 
   #renderProjectPicker() {
     const allProjects = projects.value;
-    const options = allProjects.projects.map((p) => ({
-      value: p.id || "",
-      label: p.name || "",
-    })).filter((o) => o.value);
+    const options = allProjects.projects
+      .map((p) => ({
+        value: p.id || "",
+        label: p.name || "",
+      }))
+      .filter((o) => o.value);
 
     return html`
       <div style="margin-top:var(--space-2)">
@@ -154,18 +155,11 @@ export class PlumeCreateCategoryDialog extends LitElement {
               this._name = (e.target as HTMLInputElement).value;
             }}"
           ></plume-input>
-          ${this.#renderProjectPicker()} ${this._error
-            ? html`
-              <p class="error">${this._error}</p>
-            `
-            : ""}
+          ${this.#renderProjectPicker()}
+          ${this._error ? html` <p class="error">${this._error}</p> ` : ""}
         </div>
         <div slot="footer" class="footer">
-          <plume-button
-            variant="ghost"
-            type="button"
-            @click="${this.#onClose}"
-          >
+          <plume-button variant="ghost" type="button" @click="${this.#onClose}">
             Cancel
           </plume-button>
           <plume-button

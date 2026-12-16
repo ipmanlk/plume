@@ -461,36 +461,37 @@ export class PlumeStatusSettings extends LitElement {
   protected render() {
     return html`
       <style>
-      ${SS_STYLES}
+        ${SS_STYLES}
       </style>
       <div>
         <div class="ss-section-head">
           <h2 class="ss-title">${msg("Statuses")}</h2>
-          ${!this._adding
-            ? html`
-              <plume-button
-                variant="outline"
-                size="sm"
-                @click="${() => (this._adding = true)}"
-              >
-                <plume-icon name="plus" size="14"></plume-icon>
-                Add status
-              </plume-button>
-            `
-            : nothing}
+          ${
+            !this._adding
+              ? html`
+                  <plume-button
+                    variant="outline"
+                    size="sm"
+                    @click="${() => (this._adding = true)}"
+                  >
+                    <plume-icon name="plus" size="14"></plume-icon>
+                    Add status
+                  </plume-button>
+                `
+              : nothing
+          }
         </div>
 
         <div ${ref(this.#listRef)} class="ss-rows">
-          ${this._adding ? this.#renderAddRow() : nothing} ${this.statuses.map(
-            (s) =>
-              html`
-                <plume-status-row
-                  .status="${s}"
-                  @request-delete="${(
-                    e: CustomEvent,
-                  ) => (this._deleting = e.detail as DtoTaskStatusResponse)}"
-                ></plume-status-row>
-              `,
+          ${this._adding ? this.#renderAddRow() : nothing}
+          ${this.statuses.map(
+            (s) => html`
+              <plume-status-row
+                .status="${s}"
+                @request-delete="${(e: CustomEvent) =>
+                  (this._deleting = e.detail as DtoTaskStatusResponse)}"
+              ></plume-status-row>
+            `,
           )}
           <div
             ${ref(this.#indicatorRef)}
@@ -509,17 +510,26 @@ export class PlumeStatusSettings extends LitElement {
         heading="${`Delete "${this._deleting?.name ?? ""}" status?`}"
         @close="${() => (this._deleting = null)}"
       >
-        <p style="font-size:var(--text-sm);color:var(--muted-foreground);margin:0">
-          Tasks in this status will need to be moved. This action cannot be undone.
+        <p
+          style="font-size:var(--text-sm);color:var(--muted-foreground);margin:0"
+        >
+          Tasks in this status will need to be moved. This action cannot be
+          undone.
         </p>
         <div slot="footer" style="display:flex;gap:var(--space-2);width:100%">
           <span style="flex:1"></span>
-          <plume-button variant="outline" size="sm" @click="${() => (this
-            ._deleting = null)}"
-          >Cancel</plume-button>
-          <plume-button variant="destructive" size="sm" @click="${this
-            .#confirmDelete}"
-          >Delete status</plume-button>
+          <plume-button
+            variant="outline"
+            size="sm"
+            @click="${() => (this._deleting = null)}"
+            >Cancel</plume-button
+          >
+          <plume-button
+            variant="destructive"
+            size="sm"
+            @click="${this.#confirmDelete}"
+            >Delete status</plume-button
+          >
         </div>
       </plume-dialog>
     `;
@@ -528,7 +538,7 @@ export class PlumeStatusSettings extends LitElement {
   #renderAddRow() {
     const catLabel =
       getCategories().find((c) => c.value === this._newCategory)?.label ??
-        "Todo";
+      "Todo";
     return html`
       <div class="ss-add-row">
         <span class="ss-dot" style="background:${this._newColor}"></span>
@@ -537,9 +547,8 @@ export class PlumeStatusSettings extends LitElement {
           placeholder=${msg("Status name")}
           .value="${this._newName}"
           autofocus
-          @input="${(
-            e: Event,
-          ) => (this._newName = (e.target as HTMLInputElement).value)}"
+          @input="${(e: Event) =>
+            (this._newName = (e.target as HTMLInputElement).value)}"
           @keydown="${(e: KeyboardEvent) => {
             if (e.key === "Enter") this.#handleAdd();
             if (e.key === "Escape") {
@@ -556,19 +565,18 @@ export class PlumeStatusSettings extends LitElement {
           </button>
           <div slot="content" class="ss-pop">
             ${getCategories().map(
-              (c) =>
-                html`
-                  <button
-                    class="ss-menu-item"
-                    type="button"
-                    @click="${(e: Event) => {
-                      e.stopPropagation();
-                      this._newCategory = c.value;
-                    }}"
-                  >
-                    ${c.label}
-                  </button>
-                `,
+              (c) => html`
+                <button
+                  class="ss-menu-item"
+                  type="button"
+                  @click="${(e: Event) => {
+                    e.stopPropagation();
+                    this._newCategory = c.value;
+                  }}"
+                >
+                  ${c.label}
+                </button>
+              `,
             )}
           </div>
         </plume-popover>
@@ -604,24 +612,21 @@ export class PlumeStatusSettings extends LitElement {
           type="button"
           style="background:${value}"
           aria-label=${msg("Pick color")}
-        >
-        </button>
+        ></button>
         <div slot="content" class="ss-palette">
           ${getColorPalette().map(
-            (c) =>
-              html`
-                <button
-                  class="ss-swatch ${value === c.value ? "selected" : ""}"
-                  type="button"
-                  title="${c.label}"
-                  style="background:${c.value}"
-                  @click="${(e: Event) => {
-                    e.stopPropagation();
-                    onChange(c.value);
-                  }}"
-                >
-                </button>
-              `,
+            (c) => html`
+              <button
+                class="ss-swatch ${value === c.value ? "selected" : ""}"
+                type="button"
+                title="${c.label}"
+                style="background:${c.value}"
+                @click="${(e: Event) => {
+                  e.stopPropagation();
+                  onChange(c.value);
+                }}"
+              ></button>
+            `,
           )}
         </div>
       </plume-popover>
@@ -675,16 +680,19 @@ export class PlumeStatusRow extends LitElement {
 
   protected render() {
     return html`
-      <div ${ref(this.#rowRef)} class="ss-row" data-status-id="${this.status
-        .id}">
+      <div
+        ${ref(this.#rowRef)}
+        class="ss-row"
+        data-status-id="${this.status.id}"
+      >
         <span class="ss-grip">
           <plume-icon name="grip-vertical" size="14"></plume-icon>
         </span>
         <span class="ss-dot" style="background:${this.status.color}"></span>
         <span class="ss-name">${this.status.name}</span>
-        <span class="ss-category">${titleCase(
-          this.status.category ?? "",
-        )}</span>
+        <span class="ss-category"
+          >${titleCase(this.status.category ?? "")}</span
+        >
         <div class="ss-row-actions">
           <button
             class="ss-icon-btn destructive"

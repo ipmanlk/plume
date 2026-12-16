@@ -114,7 +114,7 @@ export class PlumeViewsPage extends LitElement {
       .grid > .view-card:nth-child(6) {
         animation-delay: calc(20 * var(--dur-instant));
       }
-      .grid > .view-card:nth-child(n+7) {
+      .grid > .view-card:nth-child(n + 7) {
         animation-delay: calc(24 * var(--dur-instant));
       }
       .view-card {
@@ -357,11 +357,7 @@ export class PlumeViewsPage extends LitElement {
           </div>
           <div class="view-actions">
             <plume-popover>
-              <button
-                slot="trigger"
-                class="kbd-btn"
-                title="${msg("Actions")}"
-              >
+              <button slot="trigger" class="kbd-btn" title="${msg("Actions")}">
                 <plume-icon name="more-horizontal" size="14"></plume-icon>
               </button>
               <div slot="content" class="kbd-menu">
@@ -401,22 +397,24 @@ export class PlumeViewsPage extends LitElement {
           </div>
         </div>
 
-        ${filterEntries.length > 0
-          ? html`
-            <div class="filters">
-              ${filterEntries.map(
-                ([k, v]) =>
-                  html`
-                    <span class="filter-tag">${humanizeValue(k, v)}</span>
-                  `,
-              )}
-            </div>
-          `
-          : null} ${view.project_name
-          ? html`
-            <span class="project-label">${view.project_name}</span>
-          `
-          : null}
+        ${
+          filterEntries.length > 0
+            ? html`
+                <div class="filters">
+                  ${filterEntries.map(
+                    ([k, v]) => html`
+                      <span class="filter-tag">${humanizeValue(k, v)}</span>
+                    `,
+                  )}
+                </div>
+              `
+            : null
+        }
+        ${
+          view.project_name
+            ? html` <span class="project-label">${view.project_name}</span> `
+            : null
+        }
       </div>
     `;
   }
@@ -427,9 +425,9 @@ export class PlumeViewsPage extends LitElement {
       // Remove from project views if present
       const pid = view.project_id;
       if (pid && this._projectViews.has(pid)) {
-        const list = this._projectViews.get(pid)!.filter((v) =>
-          v.id !== view.id
-        );
+        const list = this._projectViews
+          .get(pid)!
+          .filter((v) => v.id !== view.id);
         if (list.length > 0) {
           this._projectViews.set(pid, list);
         } else {
@@ -478,34 +476,40 @@ export class PlumeViewsPage extends LitElement {
           </div>
 
           <div class="page-content">
-            ${pinnedViews.length > 0
-              ? html`
-                <section>
-                  <div class="section-title">${msg("Pinned")}</div>
-                  <div class="grid">
-                    ${pinnedViews.map((v) => this._renderViewCard(v))}
-                  </div>
-                </section>
-              `
-              : null}
+            ${
+              pinnedViews.length > 0
+                ? html`
+                    <section>
+                      <div class="section-title">${msg("Pinned")}</div>
+                      <div class="grid">
+                        ${pinnedViews.map((v) => this._renderViewCard(v))}
+                      </div>
+                    </section>
+                  `
+                : null
+            }
 
             <section>
               <div class="section-title">${msg("Global Views")}</div>
-              ${visibleGlobalViews.length > 0
-                ? html`
-                  <div class="grid">
-                    ${visibleGlobalViews.map((v) => this._renderViewCard(v))}
-                  </div>
-                `
-                : html`
-                  <p class="empty">
-                    ${visibleProjectViews.length === 0
-                      ? msg(
-                        "No views yet. Navigate to a project, set filters, then save.",
-                      )
-                      : msg("No global views.")}
-                  </p>
-                `}
+              ${
+                visibleGlobalViews.length > 0
+                  ? html`
+                      <div class="grid">
+                        ${visibleGlobalViews.map((v) => this._renderViewCard(v))}
+                      </div>
+                    `
+                  : html`
+                      <p class="empty">
+                        ${
+                          visibleProjectViews.length === 0
+                            ? msg(
+                                "No views yet. Navigate to a project, set filters, then save.",
+                              )
+                            : msg("No global views.")
+                        }
+                      </p>
+                    `
+              }
             </section>
 
             ${visibleProjectViews.map((views) => {

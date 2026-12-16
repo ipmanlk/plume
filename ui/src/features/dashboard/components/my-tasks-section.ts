@@ -18,10 +18,7 @@ interface DashboardTask {
   due_at?: string;
 }
 
-function getPRIORITY_CONFIG(): Record<
-  string,
-  { icon: string; label: string }
-> {
+function getPRIORITY_CONFIG(): Record<string, { icon: string; label: string }> {
   return {
     urgent: { icon: "alert-circle", label: msg("Urgent") },
     high: { icon: "arrow-up", label: msg("High") },
@@ -157,40 +154,41 @@ export class PlumeMyTasksSection extends LitElement {
         </div>
         <ul class="task-list">
           ${tasks.slice(0, 8).map(
-            (task) =>
-              html`
-                <li>
-                  <button
-                    class="task-item"
-                    @click="${() =>
-                      navigate(
-                        `/projects/${task.project_slug}?task=${task.id}`,
-                      )}"
-                  >
-                    <span
-                      class="status-dot"
-                      style="background:${task.status_color}"
-                    ></span>
-                    <span class="task-title">${task.title}</span>
-                    <span class="task-project">${task.project_name}</span>
-                    ${task.priority !== "none"
+            (task) => html`
+              <li>
+                <button
+                  class="task-item"
+                  @click="${() =>
+                    navigate(`/projects/${task.project_slug}?task=${task.id}`)}"
+                >
+                  <span
+                    class="status-dot"
+                    style="background:${task.status_color}"
+                  ></span>
+                  <span class="task-title">${task.title}</span>
+                  <span class="task-project">${task.project_name}</span>
+                  ${
+                    task.priority !== "none"
                       ? (() => {
-                        const pc = getPRIORITY_CONFIG()[task.priority] ?? {
-                          icon: "minus",
-                          label: task.priority,
-                        };
-                        return html`
-                          <span class="badge">
-                            <plume-icon name="${pc
-                              .icon}" size="12"></plume-icon>
-                            ${pc.label}
-                          </span>
-                        `;
-                      })()
-                      : ""}
-                  </button>
-                </li>
-              `,
+                          const pc = getPRIORITY_CONFIG()[task.priority] ?? {
+                            icon: "minus",
+                            label: task.priority,
+                          };
+                          return html`
+                            <span class="badge">
+                              <plume-icon
+                                name="${pc.icon}"
+                                size="12"
+                              ></plume-icon>
+                              ${pc.label}
+                            </span>
+                          `;
+                        })()
+                      : ""
+                  }
+                </button>
+              </li>
+            `,
           )}
         </ul>
       </plume-card>
