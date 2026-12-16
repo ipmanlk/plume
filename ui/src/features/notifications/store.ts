@@ -27,15 +27,18 @@ const initial: NotificationState = {
 export const notifications = signal<NotificationState>({ ...initial });
 export const unreadCount = signal<number>(0);
 const seenNotificationEvents = new Set<string>();
+let notificationListGeneration = 0;
 
 // Actions
 /** Fetch the first page of notifications. */
 export async function fetchNotifications(unreadOnly?: boolean): Promise<void> {
+  const generation = ++notificationListGeneration;
   notifications.value = { ...initial, isLoading: true };
   try {
     const params: Record<string, string> = { limit: "20" };
     if (unreadOnly) params.unread_only = "true";
     const { data } = await getNotifications({ query: params });
+    if (generation !== notificationListGeneration) return;
     const result = data ?? { items: [], has_more: false };
     notifications.value = {
       items: result.items ?? [],
@@ -45,6 +48,7 @@ export async function fetchNotifications(unreadOnly?: boolean): Promise<void> {
       isFetchingMore: false,
     };
   } catch {
+    if (generation !== notificationListGeneration) return;
     notifications.value = { ...initial };
   }
 }
@@ -55,12 +59,14 @@ export async function fetchMoreNotifications(
 ): Promise<void> {
   const s = notifications.value;
   if (!s.hasMore || s.isFetchingMore) return;
+  const generation = notificationListGeneration;
   notifications.value = { ...s, isFetchingMore: true };
   try {
     const params: Record<string, string> = { limit: "20" };
     if (s.nextCursor) params.cursor = s.nextCursor;
     if (unreadOnly) params.unread_only = "true";
     const { data } = await getNotifications({ query: params });
+    if (generation !== notificationListGeneration) return;
     const result = data ?? { items: [], has_more: false };
     const current = notifications.value;
     const existingIDs = new Set(
@@ -81,6 +87,7 @@ export async function fetchMoreNotifications(
       isFetchingMore: false,
     };
   } catch {
+    if (generation !== notificationListGeneration) return;
     notifications.value = {
       ...notifications.value,
       isFetchingMore: false,
