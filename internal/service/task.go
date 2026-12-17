@@ -717,6 +717,14 @@ func (s *TaskService) recordTaskUpdateActivity(ctx context.Context, updated, old
 }
 
 func (s *TaskService) Delete(ctx context.Context, orgID, id, projectID string, mode domain.DeleteSubtaskMode, actorID string) error {
+	// Verify the task belongs to the URL's project before touching any rows.
+	// Without this, a caller with delete access on project A could cascade-
+	// delete subtasks of a task in project B (the subtree queries are org-
+	// scoped, not project-scoped) and still receive 204 when the parent
+	// delete matched no row.
+	if _, err := s.taskRepo.GetByID(ctx, orgID, id, projectID); err != nil {
+		return apperr.NotFound("task", err)
+	}
 	// Count direct children so we can enforce the chosen mode. 1-level nesting
 	// is enforced at create/update, so no recursion is needed.
 	count, err := s.taskRepo.CountSubtasks(ctx, orgID, id)

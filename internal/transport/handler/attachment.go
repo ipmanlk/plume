@@ -73,7 +73,7 @@ func (h *AttachmentHandler) List(w http.ResponseWriter, r *http.Request) {
 
 	attachments, err := h.svc.List(r.Context(), orgID, taskID, projectID)
 	if err != nil {
-		transport.ServerError(w, r, h.log, err)
+		transport.RespondWithError(w, r, h.log, err)
 		return
 	}
 	resp := make([]*dto.AttachmentResponse, len(attachments))

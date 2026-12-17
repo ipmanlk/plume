@@ -240,6 +240,13 @@ func (s *TaskTemplateService) Instantiate(ctx context.Context, orgID, projectID,
 	if err != nil {
 		return nil, err
 	}
+	project, err := s.projRepo.GetByID(ctx, orgID, projectID)
+	if err != nil {
+		return nil, fmt.Errorf("get template project: %w", err)
+	}
+	if project.IsArchived {
+		return nil, apperr.ErrProjectArchived
+	}
 
 	// When a TaskService is wired, delegate to Create so the new task gets
 	// proper notifications, WS broadcasts, and activity recording; same as

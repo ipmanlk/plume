@@ -112,6 +112,9 @@ func newE2EApp(t *testing.T) *e2eApp {
 	searchSvc := service.NewSearchService(searchRepo)
 	dashRepo := store.NewDashboardStore(q)
 	dashSvc := service.NewDashboardService(dashRepo)
+	accessChecker := service.NewAccessChecker(projectRepo, userRepo, pmRepo, taskRepo)
+	attachmentSvc := service.NewAttachmentService(store.NewAttachmentStore(q), taskRepo, storage.NewLocal(filepath.Join(tmpDir, "uploads")), accessChecker, store.NewTaskActivityStore(q), hub)
+	timeEntrySvc := service.NewTimeEntryService(store.NewTimeEntryStore(q, conn), taskRepo, accessChecker, store.NewTaskActivityStore(q), hub)
 
 	setupHandler := handler.NewSetupHandler(orgSvc, authSvc, logger)
 	authHandler := handler.NewAuthHandler(authSvc, userSvc, orgSvc, logger)
@@ -119,11 +122,12 @@ func newE2EApp(t *testing.T) *e2eApp {
 	statusHandler := handler.NewTaskStatusHandler(statusSvc, accessService, logger)
 	taskHandler := handler.NewTaskHandler(taskSvc, accessService, logger)
 	cycleHandler := handler.NewCycleHandler(cycleSvc, accessService, logger)
+	attachmentHandler := handler.NewAttachmentHandler(attachmentSvc, accessService, logger)
+	timeEntryHandler := handler.NewTimeEntryHandler(timeEntrySvc, accessService, logger)
 	userHandler := handler.NewUserHandler(userSvc, pmSvc, auditSvc, logger)
 	inviteHandler := handler.NewInviteHandler(inviteSvc, auditSvc, logger)
 	notifHandler := handler.NewNotificationHandler(notifSvc, logger)
 	searchHandler := handler.NewSearchHandler(searchSvc, logger)
-	accessChecker := service.NewAccessChecker(projectRepo, userRepo, pmRepo, taskRepo)
 	viewSvc := service.NewViewService(viewRepo, accessChecker)
 	viewHandler := handler.NewViewHandler(viewSvc, projectRepo, accessService, logger)
 	customFieldSvc := service.NewCustomFieldService(store.NewCustomFieldStore(q), projectRepo, taskRepo, accessChecker)
@@ -220,6 +224,16 @@ func newE2EApp(t *testing.T) *e2eApp {
 			r.Get("/api/projects/{id}/views", viewHandler.ListByProject)
 			r.Get("/api/projects/{id}/tasks/{taskId}/custom-fields", customFieldHandler.GetTaskValues)
 			r.Get("/api/projects/{id}/tasks/{taskId}/labels", labelHandler.GetTaskLabels)
+		})
+
+		r.Group(func(r chi.Router) {
+			r.Use(middleware.RequireProjectPermission(pmRepo, projectRepo, domain.PermProjectView))
+			r.Get("/api/projects/{id}/tasks/{taskId}/attachments", attachmentHandler.List)
+		})
+
+		r.Group(func(r chi.Router) {
+			r.Use(middleware.RequireProjectPermission(pmRepo, projectRepo, domain.PermTimeCreate))
+			r.Get("/api/projects/{id}/tasks/{taskId}/time-entries", timeEntryHandler.List)
 		})
 
 		r.Group(func(r chi.Router) {

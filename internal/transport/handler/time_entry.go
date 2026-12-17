@@ -43,7 +43,7 @@ func (h *TimeEntryHandler) List(w http.ResponseWriter, r *http.Request) {
 
 	entries, err := h.svc.List(r.Context(), orgID, taskID, projectID)
 	if err != nil {
-		transport.ServerError(w, r, h.log, err)
+		transport.RespondWithError(w, r, h.log, err)
 		return
 	}
 	resp := make([]*dto.TimeEntryResponse, len(entries))

@@ -1,6 +1,7 @@
 package e2e
 
 import (
+	"io"
 	"net/http"
 	"testing"
 )
@@ -521,4 +522,90 @@ func TestTaskLabelsErrorStatus(t *testing.T) {
 		t.Fatalf("missing task labels status = %d, want 403/404", resp.StatusCode)
 	}
 	resp.Body.Close()
+}
+
+func TestTaskDeleteRequiresTaskInURLProject(t *testing.T) {
+	app := newE2EApp(t)
+	setupOrg(t, app)
+	adminCookie := loginCookie(t, app)
+
+	projectA := createProject(t, app, adminCookie)
+	projectB := createProject(t, app, adminCookie)
+	statusResp := doJSON(t, http.MethodGet, app.URL("/api/projects/"+projectB+"/statuses"), nil, adminCookie)
+	requireStatus(t, statusResp, http.StatusOK, "list statuses")
+	var statuses []taskStatusResponse
+	readBodyJSON(t, statusResp, &statuses)
+	statusResp.Body.Close()
+
+	parentResp := doJSON(t, http.MethodPost, app.URL("/api/projects/"+projectB+"/tasks"), map[string]string{
+		"title": "Parent B", "status_id": statuses[0].ID,
+	}, adminCookie)
+	requireStatus(t, parentResp, http.StatusCreated, "create parent task")
+	var parent taskResponse
+	readBodyJSON(t, parentResp, &parent)
+	parentResp.Body.Close()
+
+	childResp := doJSON(t, http.MethodPost, app.URL("/api/projects/"+projectB+"/tasks"), map[string]string{
+		"title": "Child B", "status_id": statuses[0].ID, "parent_task_id": parent.ID,
+	}, adminCookie)
+	requireStatus(t, childResp, http.StatusCreated, "create child task")
+	var child taskResponse
+	readBodyJSON(t, childResp, &child)
+	childResp.Body.Close()
+
+	// A project-scoped admin on project A only must not be able to mutate a
+	// task in project B by binding project A in the URL.
+	userID, userCookie := inviteUserE2E(t, app, adminCookie, "Pat Admin", "proj-admin@test.com", "viewer")
+	addResp := doJSON(t, http.MethodPost, app.URL("/api/projects/"+projectA+"/members"), map[string]any{
+		"user_id": userID, "role": "admin",
+	}, adminCookie)
+	requireStatus(t, addResp, http.StatusCreated, "add project admin to project A")
+	addResp.Body.Close()
+
+	resp := doJSON(t, http.MethodDelete, app.URL("/api/projects/"+projectA+"/tasks/"+parent.ID+"?mode=cascade"), nil, userCookie)
+	requireStatus(t, resp, http.StatusNotFound, "reject cross-project task deletion")
+	resp.Body.Close()
+
+	// The parent and its child must still exist in project B.
+	for _, id := range []string{parent.ID, child.ID} {
+		check := doJSON(t, http.MethodGet, app.URL("/api/projects/"+projectB+"/tasks/"+id), nil, adminCookie)
+		requireStatus(t, check, http.StatusOK, "task still exists "+id)
+		check.Body.Close()
+	}
+}
+
+func TestTaskChildListsRejectURLProjectMismatch(t *testing.T) {
+	app := newE2EApp(t)
+	setupOrg(t, app)
+	cookie := loginCookie(t, app)
+
+	urlProjectID := createProject(t, app, cookie)
+	taskProjectID := createProject(t, app, cookie)
+	statusResp := doJSON(t, http.MethodGet, app.URL("/api/projects/"+taskProjectID+"/statuses"), nil, cookie)
+	requireStatus(t, statusResp, http.StatusOK, "list task project statuses")
+	var statuses []taskStatusResponse
+	readBodyJSON(t, statusResp, &statuses)
+	statusResp.Body.Close()
+
+	taskResp := doJSON(t, http.MethodPost, app.URL("/api/projects/"+taskProjectID+"/tasks"), map[string]string{
+		"title": "Task in another project", "status_id": statuses[0].ID,
+	}, cookie)
+	requireStatus(t, taskResp, http.StatusCreated, "create task in another project")
+	var task taskResponse
+	readBodyJSON(t, taskResp, &task)
+	taskResp.Body.Close()
+
+	paths := []string{
+		"/api/projects/" + urlProjectID + "/tasks/" + task.ID + "/comments",
+		"/api/projects/" + urlProjectID + "/tasks/" + task.ID + "/time-entries",
+		"/api/projects/" + urlProjectID + "/tasks/" + task.ID + "/attachments",
+	}
+	for _, path := range paths {
+		resp := doJSON(t, http.MethodGet, app.URL(path), nil, cookie)
+		if resp.StatusCode != http.StatusNotFound {
+			b, _ := io.ReadAll(resp.Body)
+			t.Errorf("GET %s: status = %d, want %d; body=%s", path, resp.StatusCode, http.StatusNotFound, b)
+		}
+		resp.Body.Close()
+	}
 }

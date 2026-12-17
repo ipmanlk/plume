@@ -56,7 +56,7 @@ func (h *CommentHandler) List(w http.ResponseWriter, r *http.Request) {
 
 	result, err := h.svc.ListByTask(r.Context(), orgID, taskID, projectID, before, limit)
 	if err != nil {
-		transport.ServerError(w, r, h.log, err)
+		transport.RespondWithError(w, r, h.log, err)
 		return
 	}
 	resp := &dto.CommentListResponse{

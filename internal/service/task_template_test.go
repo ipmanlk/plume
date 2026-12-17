@@ -17,6 +17,8 @@ func TestProcessDueRecurring_Throttle(t *testing.T) {
 	statusRepo := newMockTaskStatusRepo()
 	projRepo := newMockProjectRepo()
 	userRepo := newMockUserRepo()
+	projRepo.projectsByID["proj-1"] = &domain.Project{ID: "proj-1", OrgID: "org-1", Slug: "test-project"}
+	statusRepo.Create(nil, &domain.TaskStatus{ID: "status-1", ProjectID: "proj-1", Category: "todo"})
 
 	svc := NewTaskTemplateService(tmplRepo, taskRepo, statusRepo, projRepo, userRepo, nil)
 
@@ -55,6 +57,7 @@ func TestProcessDueRecurring_ConcurrentClaim(t *testing.T) {
 	statusRepo := newMockTaskStatusRepo()
 	projRepo := newMockProjectRepo()
 	userRepo := newMockUserRepo()
+	projRepo.projectsByID["proj-1"] = &domain.Project{ID: "proj-1", OrgID: "org-1", Slug: "test-project"}
 
 	// Seed a status so Instantiate can look it up
 	statusRepo.Create(nil, &domain.TaskStatus{ID: "status-1", ProjectID: "proj-1", Category: "todo"})
@@ -111,6 +114,7 @@ func TestProcessDueRecurring_InstantiateFailureStillAdvances(t *testing.T) {
 	statusRepo := newMockTaskStatusRepo()
 	projRepo := newMockProjectRepo()
 	userRepo := newMockUserRepo()
+	projRepo.projectsByID["proj-1"] = &domain.Project{ID: "proj-1", OrgID: "org-1", Slug: "test-project"}
 
 	statusRepo.Create(nil, &domain.TaskStatus{ID: "status-1", ProjectID: "proj-1", Category: "todo"})
 
@@ -139,6 +143,36 @@ func TestProcessDueRecurring_InstantiateFailureStillAdvances(t *testing.T) {
 	tmpl, _ := tmplRepo.GetByID(ctx, "org-1", "tmpl-1")
 	if tmpl.NextRunAt == nil || tmpl.NextRunAt.Equal(past) {
 		t.Errorf("expected next_run_at to be advanced past %v despite Instantiate failure, got %v", past, tmpl.NextRunAt)
+	}
+}
+
+func TestProcessDueRecurringSkipsArchivedProjects(t *testing.T) {
+	tmplRepo := newMockTemplateRepo()
+	taskRepo := newMockTaskRepo()
+	statusRepo := newMockTaskStatusRepo()
+	projRepo := newMockProjectRepo()
+	userRepo := newMockUserRepo()
+
+	projRepo.projectsByID["proj-1"] = &domain.Project{
+		ID: "proj-1", OrgID: "org-1", Slug: "archived-project", IsArchived: true,
+	}
+	statusRepo.Create(ctx, &domain.TaskStatus{ID: "status-1", ProjectID: "proj-1", Category: "todo"})
+	past := time.Date(2020, 1, 1, 0, 0, 0, 0, time.UTC)
+	tmplRepo.Create(ctx, &domain.TaskTemplate{
+		ID: "tmpl-archived", OrgID: "org-1", ProjectID: "proj-1",
+		Name: "Recurring", Priority: domain.PriorityMedium, StatusID: "status-1",
+		RecurrencePattern: domain.RecurrenceDaily, NextRunAt: &past, CreatedBy: "user-1",
+	})
+
+	taskSvc := NewTaskService(taskRepo, projRepo, statusRepo, newMockCycleRepo(), newMockNotificationService(), userRepo, newMockConversationRepo())
+	svc := NewTaskTemplateService(tmplRepo, taskRepo, statusRepo, projRepo, userRepo, nil)
+	svc.SetTaskService(taskSvc)
+
+	if err := svc.ProcessDueRecurring(ctx); err != nil {
+		t.Fatalf("ProcessDueRecurring: %v", err)
+	}
+	if len(taskRepo.tasksByID) != 0 {
+		t.Fatalf("created %d task(s) in archived project, want none", len(taskRepo.tasksByID))
 	}
 }
 
