@@ -374,3 +374,107 @@ func TestTaskBatchUpdate_StatusChange(t *testing.T) {
 		}
 	}
 }
+
+func TestTaskReadersCanViewActivityAndSubtasks(t *testing.T) {
+	app := newE2EApp(t)
+	setupOrg(t, app)
+	adminCookie := loginCookie(t, app)
+
+	projectID := createProject(t, app, adminCookie)
+	resp := doJSON(t, http.MethodGet, app.URL("/api/projects/"+projectID+"/statuses"), nil, adminCookie)
+	requireStatus(t, resp, http.StatusOK, "list statuses")
+	var statuses []taskStatusResponse
+	readBodyJSON(t, resp, &statuses)
+	resp.Body.Close()
+	statusID := statuses[0].ID
+
+	parentResp := doJSON(t, http.MethodPost, app.URL("/api/projects/"+projectID+"/tasks"), map[string]string{
+		"title": "Parent task", "status_id": statusID,
+	}, adminCookie)
+	requireStatus(t, parentResp, http.StatusCreated, "create parent task")
+	var parent taskResponse
+	readBodyJSON(t, parentResp, &parent)
+	parentResp.Body.Close()
+
+	childResp := doJSON(t, http.MethodPost, app.URL("/api/projects/"+projectID+"/tasks"), map[string]string{
+		"title": "Child task", "status_id": statusID, "parent_task_id": parent.ID,
+	}, adminCookie)
+	requireStatus(t, childResp, http.StatusCreated, "create child task")
+	childResp.Body.Close()
+
+	viewerID, viewerCookie := inviteUserE2E(t, app, adminCookie, "Vera Viewer", "task-viewer@test.com", "viewer")
+	addResp := doJSON(t, http.MethodPost, app.URL("/api/projects/"+projectID+"/members"), map[string]any{
+		"user_id": viewerID, "role": "viewer",
+	}, adminCookie)
+	requireStatus(t, addResp, http.StatusCreated, "add viewer to project")
+	addResp.Body.Close()
+
+	// Viewers have task:view and must be able to read the task's activity and
+	// subtasks, not just its core fields.
+	for _, path := range []string{
+		"/api/projects/" + projectID + "/tasks/" + parent.ID,
+		"/api/projects/" + projectID + "/tasks/" + parent.ID + "/activity",
+		"/api/projects/" + projectID + "/tasks/" + parent.ID + "/subtasks",
+	} {
+		readResp := doJSON(t, http.MethodGet, app.URL(path), nil, viewerCookie)
+		requireStatus(t, readResp, http.StatusOK, "viewer GET "+path)
+		readResp.Body.Close()
+	}
+
+	// Task reads must remain available in archived projects.
+	archiveResp := doJSON(t, http.MethodPost, app.URL("/api/projects/"+projectID+"/archive"), nil, adminCookie)
+	requireStatus(t, archiveResp, http.StatusNoContent, "archive project")
+	archiveResp.Body.Close()
+	for _, path := range []string{
+		"/api/projects/" + projectID + "/tasks/" + parent.ID + "/activity",
+		"/api/projects/" + projectID + "/tasks/" + parent.ID + "/subtasks",
+	} {
+		readResp := doJSON(t, http.MethodGet, app.URL(path), nil, viewerCookie)
+		requireStatus(t, readResp, http.StatusOK, "viewer GET archived "+path)
+		readResp.Body.Close()
+	}
+}
+
+func TestTaskCustomFieldValuesErrorStatus(t *testing.T) {
+	app := newE2EApp(t)
+	setupOrg(t, app)
+	adminCookie := loginCookie(t, app)
+
+	projectA := createProject(t, app, adminCookie)
+	statusResp := doJSON(t, http.MethodGet, app.URL("/api/projects/"+projectA+"/statuses"), nil, adminCookie)
+	requireStatus(t, statusResp, http.StatusOK, "list statuses")
+	var statuses []taskStatusResponse
+	readBodyJSON(t, statusResp, &statuses)
+	statusResp.Body.Close()
+
+	taskResp := doJSON(t, http.MethodPost, app.URL("/api/projects/"+projectA+"/tasks"), map[string]string{
+		"title": "Private task", "status_id": statuses[0].ID,
+	}, adminCookie)
+	requireStatus(t, taskResp, http.StatusCreated, "create private task")
+	var task taskResponse
+	readBodyJSON(t, taskResp, &task)
+	taskResp.Body.Close()
+
+	projectB := createProject(t, app, adminCookie)
+	viewerID, viewerCookie := inviteUserE2E(t, app, adminCookie, "Vera Viewer", "field-viewer@test.com", "viewer")
+	addResp := doJSON(t, http.MethodPost, app.URL("/api/projects/"+projectB+"/members"), map[string]any{
+		"user_id": viewerID, "role": "viewer",
+	}, adminCookie)
+	requireStatus(t, addResp, http.StatusCreated, "add viewer to project B")
+	addResp.Body.Close()
+
+	// A viewer with access to project B must not be able to read values for a
+	// task in project A, and the denial must not be reported as a 500.
+	resp := doJSON(t, http.MethodGet, app.URL("/api/projects/"+projectB+"/tasks/"+task.ID+"/custom-fields"), nil, viewerCookie)
+	if resp.StatusCode != http.StatusForbidden && resp.StatusCode != http.StatusNotFound {
+		t.Fatalf("forbidden task custom fields status = %d, want 403/404", resp.StatusCode)
+	}
+	resp.Body.Close()
+
+	// Missing or inaccessible tasks must not be reported as a 500.
+	resp = doJSON(t, http.MethodGet, app.URL("/api/projects/"+projectB+"/tasks/missing-task/custom-fields"), nil, viewerCookie)
+	if resp.StatusCode != http.StatusNotFound && resp.StatusCode != http.StatusForbidden {
+		t.Fatalf("missing task custom fields status = %d, want 403/404", resp.StatusCode)
+	}
+	resp.Body.Close()
+}

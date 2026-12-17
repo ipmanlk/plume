@@ -126,6 +126,8 @@ func newE2EApp(t *testing.T) *e2eApp {
 	accessChecker := service.NewAccessChecker(projectRepo, userRepo, pmRepo, taskRepo)
 	viewSvc := service.NewViewService(viewRepo, accessChecker)
 	viewHandler := handler.NewViewHandler(viewSvc, projectRepo, accessService, logger)
+	customFieldSvc := service.NewCustomFieldService(store.NewCustomFieldStore(q), projectRepo, taskRepo, accessChecker)
+	customFieldHandler := handler.NewCustomFieldHandler(customFieldSvc, logger)
 	dashSvc = service.NewDashboardService(dashRepo)
 	dashHandler := handler.NewDashboardHandler(dashSvc, logger)
 	auditHandler := handler.NewAuditHandler(auditSvc, logger)
@@ -214,6 +216,7 @@ func newE2EApp(t *testing.T) *e2eApp {
 			r.Get("/api/projects/{id}/cycles", cycleHandler.List)
 			r.Get("/api/projects/{id}/cycles/active", cycleHandler.GetActive)
 			r.Get("/api/projects/{id}/views", viewHandler.ListByProject)
+			r.Get("/api/projects/{id}/tasks/{taskId}/custom-fields", customFieldHandler.GetTaskValues)
 		})
 
 		r.Group(func(r chi.Router) {
@@ -282,6 +285,8 @@ func newE2EApp(t *testing.T) *e2eApp {
 
 		r.Group(func(r chi.Router) {
 			r.Use(middleware.RequireProjectPermission(pmRepo, projectRepo, domain.PermTaskView))
+			r.Get("/api/projects/{id}/tasks/{taskId}/activity", taskHandler.ListActivity)
+			r.Get("/api/projects/{id}/tasks/{taskId}/subtasks", taskHandler.ListSubtasks)
 			r.Get("/api/projects/{id}/tasks/{taskId}/comments", commentHandler.List)
 		})
 

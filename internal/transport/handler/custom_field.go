@@ -156,7 +156,7 @@ func (h *CustomFieldHandler) GetTaskValues(w http.ResponseWriter, r *http.Reques
 
 	values, err := h.svc.GetTaskValues(r.Context(), userID, orgID, taskID)
 	if err != nil {
-		transport.ServerError(w, r, h.log, err)
+		transport.RespondWithError(w, r, h.log, err)
 		return
 	}
 	transport.JSON(w, r, http.StatusOK, values)

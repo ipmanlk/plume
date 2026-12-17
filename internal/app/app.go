@@ -683,8 +683,6 @@ func New(cfg config.Config) (*App, error) {
 			r.Put("/api/projects/{id}/tasks/{taskId}", taskHandler.Update)
 			r.Patch("/api/projects/{id}/tasks/{taskId}/position", taskHandler.Move)
 			r.Post("/api/projects/{id}/tasks/{taskId}/move", taskHandler.MoveToProject)
-			r.Get("/api/projects/{id}/tasks/{taskId}/activity", taskHandler.ListActivity)
-			r.Get("/api/projects/{id}/tasks/{taskId}/subtasks", taskHandler.ListSubtasks)
 			r.Post("/api/projects/{id}/tasks/{taskId}/subtasks/reorder", taskHandler.ReorderSubtasks)
 			r.Post("/api/projects/{id}/tasks/{taskId}/dependencies", taskDepHandler.Add)
 			r.Delete("/api/projects/{id}/tasks/{taskId}/dependencies/{blocksTaskId}", taskDepHandler.Remove)
@@ -751,6 +749,8 @@ func New(cfg config.Config) (*App, error) {
 
 		r.Group(func(r chi.Router) {
 			r.Use(middleware.RequireProjectPermission(pmRepo, projectRepo, domain.PermTaskView))
+			r.Get("/api/projects/{id}/tasks/{taskId}/activity", taskHandler.ListActivity)
+			r.Get("/api/projects/{id}/tasks/{taskId}/subtasks", taskHandler.ListSubtasks)
 			r.Get("/api/projects/{id}/tasks/{taskId}/comments", commentHandler.List)
 			r.Get("/api/projects/{id}/tasks/{taskId}/dependencies/blocking", taskDepHandler.ListBlocking)
 			r.Get("/api/projects/{id}/tasks/{taskId}/dependencies/blocked", taskDepHandler.ListBlocked)
