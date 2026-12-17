@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"errors"
 	"fmt"
 	"log/slog"
 	"net/http"
@@ -68,8 +69,12 @@ func (h *InviteHandler) Create(w http.ResponseWriter, r *http.Request) {
 		ProjectAssignments: projectAssignments,
 	}, callerRole)
 	if err != nil {
-		if err == apperr.ErrForbidden {
+		if errors.Is(err, apperr.ErrForbidden) {
 			transport.LocalizedErrorJSON(w, r, http.StatusForbidden, "forbidden", "ErrInvitePermissionDenied")
+			return
+		}
+		if errors.Is(err, apperr.ErrInvalidInput) {
+			transport.RespondWithError(w, r, h.log, err)
 			return
 		}
 		h.log.Error("create invite", "error", err)

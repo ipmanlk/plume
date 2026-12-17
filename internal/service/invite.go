@@ -65,11 +65,18 @@ func (s *InviteService) Create(ctx context.Context, params domain.CreateInvitePa
 		return nil, "", apperr.ErrForbidden
 	}
 
+	// Assigning project roles on an invite is a project membership change.
+	// Callers without project:members.manage must not be able to grant a
+	// project role (e.g. project admin) through an invite.
+	if len(params.ProjectAssignments) > 0 && !domain.HasPermission(callerRole, domain.PermProjectMembersManage) {
+		return nil, "", apperr.ErrForbidden
+	}
+
 	// Validate every assignment before creating the invite so one invalid
 	// project cannot leave behind a live invite or a partial assignment set.
 	for _, a := range params.ProjectAssignments {
 		if a.Role != domain.RoleAdmin && a.Role != domain.RoleMember && a.Role != domain.RoleViewer && a.Role != domain.RoleGuest {
-			return nil, "", fmt.Errorf("invalid project role: %s", a.Role)
+			return nil, "", apperr.InvalidInput(fmt.Sprintf("invalid project role: %s", a.Role))
 		}
 		if s.projRepo != nil {
 			if _, err := s.projRepo.GetByID(ctx, params.OrgID, a.ProjectID); err != nil {

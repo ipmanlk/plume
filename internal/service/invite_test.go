@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"errors"
 	"testing"
 	"time"
 
@@ -343,6 +344,42 @@ func (m *mockInviteRepo) AcceptInvite(ctx context.Context, inviteID, userID stri
 	return m.IncrementUseCount(ctx, inviteID)
 }
 
+// TestInviteService_Create_ProjectAssignmentsRequireManagePermission verifies
+// that only roles with project:members.manage can attach project roles to an
+// invite. Org members may invite viewers/guests, but must not be able to grant
+// project permissions they do not manage.
+func TestInviteService_Create_ProjectAssignmentsRequireManagePermission(t *testing.T) {
+	userRepo := newMockUserRepo()
+	inviteRepo := newMockInviteRepo()
+	projRepo := newMockProjectRepo()
+	projRepo.projectsByID["proj-1"] = &domain.Project{ID: "proj-1", OrgID: "org-1"}
+	svc := NewInviteService(userRepo, newMockAccountRepo(), inviteRepo, newMockProjectMemberRepo(), newMockOrgRepo(false), projRepo, newMockMailer(false), "", nil)
+
+	params := domain.CreateInviteParams{
+		OrgID: "org-1", InvitedBy: "u1", Role: domain.RoleViewer,
+		ProjectAssignments: []domain.InviteProjectAssignment{
+			{ProjectID: "proj-1", Role: domain.RoleAdmin},
+		},
+	}
+
+	if _, _, err := svc.Create(context.Background(), params, domain.RoleMember); err != apperr.ErrForbidden {
+		t.Errorf("member with project assignment err = %v, want ErrForbidden", err)
+	}
+	if len(inviteRepo.invitesByID) != 0 {
+		t.Errorf("rejected invite persisted %d rows, want 0", len(inviteRepo.invitesByID))
+	}
+
+	if _, _, err := svc.Create(context.Background(), params, domain.RoleAdmin); err != nil {
+		t.Errorf("admin with project assignment err = %v, want nil", err)
+	}
+
+	// Members may still create invites without project assignments.
+	params.ProjectAssignments = nil
+	if _, _, err := svc.Create(context.Background(), params, domain.RoleMember); err != nil {
+		t.Errorf("member without project assignment err = %v, want nil", err)
+	}
+}
+
 // TestInviteService_Create_RejectsCrossOrgProjectAssignment verifies that a
 // project assignment whose ProjectID belongs to a different org is
 // rejected. Without this, a malicious inviter could grant membership in a
@@ -367,14 +404,25 @@ func TestInviteService_Create_RejectsCrossOrgProjectAssignment(t *testing.T) {
 		t.Fatalf("same-org assignment should succeed, got %v", err)
 	}
 
-	// Cross-org project assignment → rejected.
+	// Cross-org project assignment → rejected as invalid input.
 	_, _, err = svc.Create(context.Background(), domain.CreateInviteParams{
 		OrgID: "org-1", InvitedBy: "u1", Role: domain.RoleMember,
 		ProjectAssignments: []domain.InviteProjectAssignment{
 			{ProjectID: "proj-2", Role: domain.RoleMember}, // foreign org
 		},
 	}, domain.RoleOwner)
-	if err == nil {
-		t.Fatal("expected error for cross-org project assignment, got nil")
+	if !errors.Is(err, apperr.ErrInvalidInput) {
+		t.Fatalf("cross-org assignment err = %v, want ErrInvalidInput", err)
+	}
+
+	// Unsupported project role → rejected as invalid input.
+	_, _, err = svc.Create(context.Background(), domain.CreateInviteParams{
+		OrgID: "org-1", InvitedBy: "u1", Role: domain.RoleMember,
+		ProjectAssignments: []domain.InviteProjectAssignment{
+			{ProjectID: "proj-1", Role: domain.RoleOwner},
+		},
+	}, domain.RoleOwner)
+	if !errors.Is(err, apperr.ErrInvalidInput) {
+		t.Fatalf("invalid project role err = %v, want ErrInvalidInput", err)
 	}
 }

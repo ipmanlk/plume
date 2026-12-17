@@ -298,6 +298,46 @@ func TestMembersAdminCannotChangeOwnerActiveStatus(t *testing.T) {
 	}
 }
 
+func TestMembersMemberCannotAssignProjectsInInvite(t *testing.T) {
+	app := newE2EApp(t)
+	setupOrg(t, app)
+	ownerCookie := loginCookie(t, app)
+	projectID := createProject(t, app, ownerCookie)
+
+	_, memberCookie := inviteUserE2E(t, app, ownerCookie, "Member", "member@test.com", "member")
+
+	// Org members can invite viewers/guests, but they lack
+	// project:members.manage. They must not be able to grant a project role
+	// (especially project admin) through the invite.
+	resp := doJSON(t, http.MethodPost, app.URL("/api/invites"), map[string]any{
+		"role": "viewer",
+		"project_assignments": []map[string]string{
+			{"project_id": projectID, "role": "admin"},
+		},
+	}, memberCookie)
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusForbidden {
+		t.Fatalf("member create invite with project assignment status = %d, want 403", resp.StatusCode)
+	}
+}
+
+func TestMembersInviteInvalidProjectReturnsBadRequest(t *testing.T) {
+	app := newE2EApp(t)
+	setupOrg(t, app)
+	ownerCookie := loginCookie(t, app)
+
+	resp := doJSON(t, http.MethodPost, app.URL("/api/invites"), map[string]any{
+		"role": "member",
+		"project_assignments": []map[string]string{
+			{"project_id": "missing-project", "role": "member"},
+		},
+	}, ownerCookie)
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusBadRequest {
+		t.Fatalf("invite with invalid project status = %d, want 400", resp.StatusCode)
+	}
+}
+
 func TestMembersInvite_DuplicateEmail(t *testing.T) {
 	app := newE2EApp(t)
 	setupOrg(t, app)
