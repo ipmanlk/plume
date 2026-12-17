@@ -43,6 +43,10 @@ Thumbs.db
 /tests/tear/node_modules/
 /tests/tear/.bin/
 
+# Temporary local Tear hunt work; already tracked suite files remain tracked.
+/tear-hunt/
+/tests/tear/
+
 # shadcn MCP / agent skill artifacts (auto-installed, not project source)
 /.agents/skills/
 /skills-lock.json
