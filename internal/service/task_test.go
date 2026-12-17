@@ -1243,3 +1243,37 @@ func TestTaskService_BatchUpdate_RecordsActivityWithStatusNames(t *testing.T) {
 		}
 	}
 }
+
+func TestTaskService_BatchUpdate_RejectsInvalidAssignees(t *testing.T) {
+	taskRepo := newMockTaskRepo()
+	projRepo := newMockProjectRepo()
+	statusRepo := newMockTaskStatusRepo()
+	cycleRepo := newMockCycleRepo()
+	userRepo := newMockUserRepo()
+
+	projRepo.projectsByID["proj-1"] = &domain.Project{ID: "proj-1", OrgID: "org-1", Slug: "p"}
+	statusRepo.statusesByID["status-todo"] = &domain.TaskStatus{ID: "status-todo", ProjectID: "proj-1"}
+	taskRepo.tasksByID["t1"] = &domain.Task{
+		ID: "t1", OrgID: "org-1", ProjectID: "proj-1",
+		Title: "T", StatusID: "status-todo", Priority: "none",
+	}
+	seedUser(userRepo, "user-valid", "org-1")
+	seedUser(userRepo, "user-other", "org-2")
+	_ = userRepo.Create(context.Background(), &domain.User{ID: "user-inactive", OrgID: "org-1", Email: "inactive@test.com", IsActive: false})
+
+	svc := NewTaskService(taskRepo, projRepo, statusRepo, cycleRepo, newMockNotificationService(), userRepo, newMockConversationRepo())
+
+	for _, mode := range []string{domain.AssigneeModeReplace, domain.AssigneeModeAdd} {
+		for _, invalid := range []string{"user-other", "user-inactive", "missing"} {
+			_, err := svc.BatchUpdate(context.Background(), "org-1", domain.BatchUpdateParams{
+				TaskIDs:      []string{"t1"},
+				ProjectID:    "proj-1",
+				AssigneeIDs:  []string{"user-valid", invalid},
+				AssigneeMode: mode,
+			}, "user-1")
+			if err == nil {
+				t.Fatalf("mode=%s assignee=%q: expected invalid assignee to be rejected", mode, invalid)
+			}
+		}
+	}
+}

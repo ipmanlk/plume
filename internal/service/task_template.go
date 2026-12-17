@@ -112,23 +112,8 @@ func (s *TaskTemplateService) Create(ctx context.Context, p domain.CreateTaskTem
 		return nil, apperr.InvalidInput("status does not belong to project")
 	}
 
-	// Validate assignees
-	if len(p.AssigneeIDs) > 0 {
-		users, err := s.userRepo.ListByIDs(ctx, p.AssigneeIDs)
-		if err != nil {
-			return nil, fmt.Errorf("validate assignees: %w", err)
-		}
-		found := make(map[string]bool, len(users))
-		for _, u := range users {
-			if u.OrgID == p.OrgID && u.IsActive {
-				found[u.ID] = true
-			}
-		}
-		for _, id := range p.AssigneeIDs {
-			if !found[id] {
-				return nil, apperr.InvalidInput("assignee " + id + " is not a member of this organization")
-			}
-		}
+	if err := s.validateAssignees(ctx, p.OrgID, p.AssigneeIDs); err != nil {
+		return nil, err
 	}
 
 	// Compute next_run_at for recurring templates
@@ -159,6 +144,29 @@ func (s *TaskTemplateService) Create(ctx context.Context, p domain.CreateTaskTem
 	return t, nil
 }
 
+// validateAssignees checks that every user ID belongs to orgID and is active.
+func (s *TaskTemplateService) validateAssignees(ctx context.Context, orgID string, ids []string) error {
+	if len(ids) == 0 {
+		return nil
+	}
+	users, err := s.userRepo.ListByIDs(ctx, ids)
+	if err != nil {
+		return fmt.Errorf("validate assignees: %w", err)
+	}
+	found := make(map[string]bool, len(users))
+	for _, u := range users {
+		if u.OrgID == orgID && u.IsActive {
+			found[u.ID] = true
+		}
+	}
+	for _, id := range ids {
+		if !found[id] {
+			return apperr.InvalidInput("assignee " + id + " is not a member of this organization")
+		}
+	}
+	return nil
+}
+
 func (s *TaskTemplateService) Update(ctx context.Context, p domain.UpdateTaskTemplateParams) (*domain.TaskTemplate, error) {
 	existing, err := s.templateRepo.GetByID(ctx, p.OrgID, p.ID)
 	if err != nil {
@@ -186,6 +194,9 @@ func (s *TaskTemplateService) Update(ctx context.Context, p domain.UpdateTaskTem
 	}
 	if status.ProjectID != existing.ProjectID {
 		return nil, apperr.InvalidInput("status does not belong to project")
+	}
+	if err := s.validateAssignees(ctx, p.OrgID, p.AssigneeIDs); err != nil {
+		return nil, err
 	}
 
 	// Recompute next_run if recurrence changed

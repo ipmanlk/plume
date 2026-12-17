@@ -194,6 +194,13 @@ func (s *AuthService) ValidateSession(ctx context.Context, tokenString string) (
 		return nil, apperr.ErrUserDeactivated
 	}
 
+	// The role is snapshotted into the session at login. If it changed since
+	// (demotion/promotion), the HTTP path already revoked the session; this
+	// catches any that slipped through, matching ValidateSessionByID.
+	if user.Role != session.Role {
+		return nil, apperr.ErrForbidden
+	}
+
 	return session, nil
 }
 

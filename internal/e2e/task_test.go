@@ -478,3 +478,47 @@ func TestTaskCustomFieldValuesErrorStatus(t *testing.T) {
 	}
 	resp.Body.Close()
 }
+
+func TestTaskLabelsErrorStatus(t *testing.T) {
+	app := newE2EApp(t)
+	setupOrg(t, app)
+	adminCookie := loginCookie(t, app)
+
+	projectA := createProject(t, app, adminCookie)
+	statusResp := doJSON(t, http.MethodGet, app.URL("/api/projects/"+projectA+"/statuses"), nil, adminCookie)
+	requireStatus(t, statusResp, http.StatusOK, "list statuses")
+	var statuses []taskStatusResponse
+	readBodyJSON(t, statusResp, &statuses)
+	statusResp.Body.Close()
+
+	taskResp := doJSON(t, http.MethodPost, app.URL("/api/projects/"+projectA+"/tasks"), map[string]string{
+		"title": "Private task", "status_id": statuses[0].ID,
+	}, adminCookie)
+	requireStatus(t, taskResp, http.StatusCreated, "create private task")
+	var task taskResponse
+	readBodyJSON(t, taskResp, &task)
+	taskResp.Body.Close()
+
+	projectB := createProject(t, app, adminCookie)
+	viewerID, viewerCookie := inviteUserE2E(t, app, adminCookie, "Vera Viewer", "label-viewer@test.com", "viewer")
+	addResp := doJSON(t, http.MethodPost, app.URL("/api/projects/"+projectB+"/members"), map[string]any{
+		"user_id": viewerID, "role": "viewer",
+	}, adminCookie)
+	requireStatus(t, addResp, http.StatusCreated, "add viewer to project B")
+	addResp.Body.Close()
+
+	// A viewer with access to project B must not be able to read labels for a
+	// task in project A, and the denial must map to 403/404, not 500.
+	resp := doJSON(t, http.MethodGet, app.URL("/api/projects/"+projectB+"/tasks/"+task.ID+"/labels"), nil, viewerCookie)
+	if resp.StatusCode != http.StatusForbidden && resp.StatusCode != http.StatusNotFound {
+		t.Fatalf("forbidden task labels status = %d, want 403/404", resp.StatusCode)
+	}
+	resp.Body.Close()
+
+	// Missing tasks must map to 403/404, not 500.
+	resp = doJSON(t, http.MethodGet, app.URL("/api/projects/"+projectB+"/tasks/missing-task/labels"), nil, viewerCookie)
+	if resp.StatusCode != http.StatusNotFound && resp.StatusCode != http.StatusForbidden {
+		t.Fatalf("missing task labels status = %d, want 403/404", resp.StatusCode)
+	}
+	resp.Body.Close()
+}

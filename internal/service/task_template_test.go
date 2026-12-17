@@ -249,3 +249,36 @@ func TestParseDayNums(t *testing.T) {
 		}
 	}
 }
+
+func TestTaskTemplateService_UpdateRejectsInvalidAssignees(t *testing.T) {
+	tmplRepo := newMockTemplateRepo()
+	taskRepo := newMockTaskRepo()
+	statusRepo := newMockTaskStatusRepo()
+	projRepo := newMockProjectRepo()
+	userRepo := newMockUserRepo()
+
+	statusRepo.Create(ctx, &domain.TaskStatus{ID: "status-1", ProjectID: "proj-1", Category: "todo"})
+	seedUser(userRepo, "user-other", "org-2")
+	_ = userRepo.Create(ctx, &domain.User{ID: "user-inactive", OrgID: "org-1", Email: "inactive@test.com", IsActive: false})
+
+	tmplRepo.Create(ctx, &domain.TaskTemplate{
+		ID: "tmpl-1", OrgID: "org-1", ProjectID: "proj-1", Name: "Existing", StatusID: "status-1",
+	})
+
+	svc := NewTaskTemplateService(tmplRepo, taskRepo, statusRepo, projRepo, userRepo, nil)
+
+	for _, assigneeID := range []string{"user-other", "user-inactive", "missing"} {
+		_, err := svc.Update(ctx, domain.UpdateTaskTemplateParams{
+			ID: "tmpl-1", OrgID: "org-1", ProjectID: "proj-1", Name: "Updated", StatusID: "status-1",
+			AssigneeIDs: []string{assigneeID},
+		})
+		if err == nil {
+			t.Fatalf("expected invalid assignee %q to be rejected", assigneeID)
+		}
+	}
+
+	stored, _ := tmplRepo.GetByID(ctx, "org-1", "tmpl-1")
+	if len(stored.AssigneeIDs) != 0 {
+		t.Fatalf("expected no assignees persisted after rejected updates, got %v", stored.AssigneeIDs)
+	}
+}

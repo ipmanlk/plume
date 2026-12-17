@@ -914,6 +914,14 @@ func (s *TaskService) BatchUpdate(ctx context.Context, orgID string, p domain.Ba
 		mode != domain.AssigneeModeRemove {
 		return nil, apperr.InvalidInput("invalid assignee mode")
 	}
+	// Adding/replacing assignees must use active members of this org, matching
+	// Create/Update. Remove mode only drops existing assignee rows, so skip its
+	// IDs (an inactive user must still be removable).
+	if mode != domain.AssigneeModeRemove {
+		if err := s.validateAssignees(ctx, orgID, p.AssigneeIDs); err != nil {
+			return nil, err
+		}
+	}
 
 	// Fetch all project statuses once so we can resolve each task's current
 	// status category without N+1 queries, then sync completed_at.

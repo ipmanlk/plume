@@ -128,6 +128,8 @@ func newE2EApp(t *testing.T) *e2eApp {
 	viewHandler := handler.NewViewHandler(viewSvc, projectRepo, accessService, logger)
 	customFieldSvc := service.NewCustomFieldService(store.NewCustomFieldStore(q), projectRepo, taskRepo, accessChecker)
 	customFieldHandler := handler.NewCustomFieldHandler(customFieldSvc, logger)
+	labelSvc := service.NewLabelService(store.NewLabelStore(q, conn), accessChecker, store.NewTaskActivityStore(q), taskRepo, hub)
+	labelHandler := handler.NewLabelHandler(labelSvc, logger)
 	dashSvc = service.NewDashboardService(dashRepo)
 	dashHandler := handler.NewDashboardHandler(dashSvc, logger)
 	auditHandler := handler.NewAuditHandler(auditSvc, logger)
@@ -217,6 +219,7 @@ func newE2EApp(t *testing.T) *e2eApp {
 			r.Get("/api/projects/{id}/cycles/active", cycleHandler.GetActive)
 			r.Get("/api/projects/{id}/views", viewHandler.ListByProject)
 			r.Get("/api/projects/{id}/tasks/{taskId}/custom-fields", customFieldHandler.GetTaskValues)
+			r.Get("/api/projects/{id}/tasks/{taskId}/labels", labelHandler.GetTaskLabels)
 		})
 
 		r.Group(func(r chi.Router) {

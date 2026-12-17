@@ -592,3 +592,25 @@ func TestAuthService_ValidateResetToken_Unknown(t *testing.T) {
 		t.Error("ValidateResetToken() for unknown token = nil, want error")
 	}
 }
+
+func TestAuthService_ValidateSession_RejectsStaleRole(t *testing.T) {
+	userRepo := newMockUserRepo()
+	accountRepo := newMockAccountRepo()
+	sessionRepo := newMockSessionRepo()
+	svc := NewAuthService(accountRepo, userRepo, sessionRepo, newMockPasswordResetRepo(), newMockMailer(false), "", testJWTSecret, nil)
+
+	user := addTestUser(userRepo, accountRepo, "stale@test.com", "password")
+	_, _, token, err := svc.Login(context.Background(), domain.LoginParams{Email: "stale@test.com", Password: "password"})
+	if err != nil {
+		t.Fatalf("Login() error = %v", err)
+	}
+	if _, err := svc.ValidateSession(context.Background(), token); err != nil {
+		t.Fatalf("ValidateSession() error = %v", err)
+	}
+
+	// Simulate a demotion whose best-effort session revocation failed.
+	user.Role = domain.RoleViewer
+	if _, err := svc.ValidateSession(context.Background(), token); !errors.Is(err, apperr.ErrForbidden) {
+		t.Fatalf("ValidateSession() with stale role error = %v, want ErrForbidden", err)
+	}
+}

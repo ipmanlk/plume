@@ -173,7 +173,7 @@ func (h *LabelHandler) GetTaskLabels(w http.ResponseWriter, r *http.Request) {
 	taskID := chi.URLParam(r, "taskId")
 	labels, err := h.svc.GetTaskLabels(r.Context(), userID, orgID, taskID)
 	if err != nil {
-		transport.ServerError(w, r, h.log, err)
+		transport.RespondWithError(w, r, h.log, err)
 		return
 	}
 	resp := make([]*dto.LabelResponse, len(labels))
