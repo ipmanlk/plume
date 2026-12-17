@@ -74,7 +74,12 @@ func (s *InviteService) Create(ctx context.Context, params domain.CreateInvitePa
 
 	// Validate every assignment before creating the invite so one invalid
 	// project cannot leave behind a live invite or a partial assignment set.
+	seenProjectIDs := make(map[string]struct{}, len(params.ProjectAssignments))
 	for _, a := range params.ProjectAssignments {
+		if _, exists := seenProjectIDs[a.ProjectID]; exists {
+			return nil, "", apperr.InvalidInput("duplicate project assignment: " + a.ProjectID)
+		}
+		seenProjectIDs[a.ProjectID] = struct{}{}
 		if a.Role != domain.RoleAdmin && a.Role != domain.RoleMember && a.Role != domain.RoleViewer && a.Role != domain.RoleGuest {
 			return nil, "", apperr.InvalidInput(fmt.Sprintf("invalid project role: %s", a.Role))
 		}
@@ -105,15 +110,8 @@ func (s *InviteService) Create(ctx context.Context, params domain.CreateInvitePa
 		ExpiresAt: expiresAt,
 	}
 
-	if err := s.inviteRepo.Create(ctx, invite); err != nil {
-		return nil, "", fmt.Errorf("create invite: %w", err)
-	}
-
-	// Store project assignments if provided
-	for _, a := range params.ProjectAssignments {
-		if err := s.inviteRepo.AddInviteProject(ctx, invite.ID, a.ProjectID, a.Role); err != nil {
-			return nil, "", fmt.Errorf("add invite project: %w", err)
-		}
+	if err := s.inviteRepo.CreateWithProjects(ctx, invite, params.ProjectAssignments); err != nil {
+		return nil, "", fmt.Errorf("create invite with project assignments: %w", err)
 	}
 
 	// Best-effort invite email. The token is always returned in the API

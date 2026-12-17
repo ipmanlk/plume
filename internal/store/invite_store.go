@@ -39,12 +39,38 @@ func (s *InviteStore) toDomain(i sqlc.UserInvite) *domain.UserInvite {
 }
 
 func (s *InviteStore) Create(ctx context.Context, invite *domain.UserInvite) error {
+	return createUserInvite(ctx, s.q, invite)
+}
+
+// CreateWithProjects inserts the invite and all project assignments in one
+// transaction so an assignment failure cannot leave an invite whose token was
+// never returned to the caller.
+func (s *InviteStore) CreateWithProjects(ctx context.Context, invite *domain.UserInvite, assignments []domain.InviteProjectAssignment) error {
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+
+	q := s.q.WithTx(tx)
+	if err := createUserInvite(ctx, q, invite); err != nil {
+		return err
+	}
+	for _, assignment := range assignments {
+		if err := addInviteProject(ctx, q, invite.ID, assignment.ProjectID, assignment.Role); err != nil {
+			return err
+		}
+	}
+	return tx.Commit()
+}
+
+func createUserInvite(ctx context.Context, q *sqlc.Queries, invite *domain.UserInvite) error {
 	var maxUses *int64
 	if invite.MaxUses != nil {
 		v := int64(*invite.MaxUses)
 		maxUses = &v
 	}
-	return s.q.CreateUserInvite(ctx, sqlc.CreateUserInviteParams{
+	return q.CreateUserInvite(ctx, sqlc.CreateUserInviteParams{
 		ID:        invite.ID,
 		OrgID:     invite.OrgID,
 		Email:     invite.Email,
@@ -111,7 +137,11 @@ func (s *InviteStore) RecordAcceptance(ctx context.Context, inviteID, userID str
 }
 
 func (s *InviteStore) AddInviteProject(ctx context.Context, inviteID, projectID string, role domain.Role) error {
-	return s.q.AddInviteProject(ctx, sqlc.AddInviteProjectParams{
+	return addInviteProject(ctx, s.q, inviteID, projectID, role)
+}
+
+func addInviteProject(ctx context.Context, q *sqlc.Queries, inviteID, projectID string, role domain.Role) error {
+	return q.AddInviteProject(ctx, sqlc.AddInviteProjectParams{
 		InviteID:  inviteID,
 		ProjectID: projectID,
 		Role:      string(role),

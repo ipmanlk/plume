@@ -29,11 +29,13 @@ type AccountRepository interface {
 	GetByID(ctx context.Context, id string) (*domain.Account, error)
 	Create(ctx context.Context, account *domain.Account) error
 	UpdatePassword(ctx context.Context, id, passwordHash string) error
+	UpdatePasswordAndRevokeSessions(ctx context.Context, accountID, passwordHash string) error
 	Exists(ctx context.Context) (bool, error)
 }
 
 type UserInviteRepository interface {
 	Create(ctx context.Context, invite *domain.UserInvite) error
+	CreateWithProjects(ctx context.Context, invite *domain.UserInvite, assignments []domain.InviteProjectAssignment) error
 	GetByTokenHash(ctx context.Context, hash string) (*domain.UserInvite, error)
 	ListByOrg(ctx context.Context, orgID string, limit int) ([]*domain.UserInvite, error)
 	Delete(ctx context.Context, orgID, id string) error

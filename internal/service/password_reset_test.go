@@ -188,6 +188,8 @@ func TestAuthService_ConfirmPasswordReset_RevokesExistingSessions(t *testing.T) 
 	accountRepo := newMockAccountRepo()
 	sessionRepo := newMockSessionRepo()
 	resetRepo := newMockPasswordResetRepo()
+	accountRepo.userRepo = userRepo
+	accountRepo.sessionRepo = sessionRepo
 	svc := NewAuthService(accountRepo, userRepo, sessionRepo, resetRepo, newMockMailer(false), "", testJWTSecret, nil)
 
 	u := addTestUser(userRepo, accountRepo, "alice@test.com", "old-password")

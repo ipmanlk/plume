@@ -2,6 +2,7 @@ package store
 
 import (
 	"context"
+	"database/sql"
 
 	"ipmanlk/plume/internal/domain"
 	"ipmanlk/plume/internal/port"
@@ -12,11 +13,12 @@ import (
 // credential (password_hash) + globally-unique login key (email). See
 // docs/api/workspaces.md.
 type AccountStore struct {
-	q *sqlc.Queries
+	q  *sqlc.Queries
+	db *sql.DB
 }
 
-func NewAccountStore(q *sqlc.Queries) *AccountStore {
-	return &AccountStore{q: q}
+func NewAccountStore(q *sqlc.Queries, db *sql.DB) *AccountStore {
+	return &AccountStore{q: q, db: db}
 }
 
 var _ port.AccountRepository = (*AccountStore)(nil)
@@ -62,6 +64,30 @@ func (s *AccountStore) UpdatePassword(ctx context.Context, id, passwordHash stri
 		ID:           id,
 		PasswordHash: passwordHash,
 	})
+}
+
+// UpdatePasswordAndRevokeSessions applies an account-wide credential change
+// and deletes every session belonging to any of its workspace memberships in
+// one transaction. A storage failure therefore cannot leave the new password
+// active while old sessions remain valid.
+func (s *AccountStore) UpdatePasswordAndRevokeSessions(ctx context.Context, accountID, passwordHash string) error {
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+
+	q := s.q.WithTx(tx)
+	if err := q.UpdateAccountPassword(ctx, sqlc.UpdateAccountPasswordParams{
+		ID:           accountID,
+		PasswordHash: passwordHash,
+	}); err != nil {
+		return err
+	}
+	if err := q.DeleteAccountSessions(ctx, &accountID); err != nil {
+		return err
+	}
+	return tx.Commit()
 }
 
 func (s *AccountStore) Exists(ctx context.Context) (bool, error) {

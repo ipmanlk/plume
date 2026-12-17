@@ -4942,8 +4942,8 @@ paths:
   /projects/{id}/tasks/{taskId}/comments:
     get:
       description: 'Returns comments for a task (oldest first within the loaded page).
-        Cursor-paginated: pass `before` (the oldest loaded created_at) + `limit` to
-        load older comments.'
+        Cursor-paginated: pass `before` (the previous response''s `next_cursor`) +
+        `limit` to load older comments.'
       parameters:
       - description: Project ID
         in: path
@@ -4955,7 +4955,7 @@ paths:
         name: taskId
         required: true
         type: string
-      - description: Cursor (created_at of oldest loaded comment)
+      - description: Opaque cursor from the previous response
         in: query
         name: before
         type: string

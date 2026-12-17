@@ -131,6 +131,27 @@ func TestTaskService_Update_ReparentsTask(t *testing.T) {
 	}
 }
 
+func TestTaskService_Update_RejectsReparentingTaskWithSubtasks(t *testing.T) {
+	svc, taskRepo := newSubtaskTestSvc(t)
+	taskRepo.tasksByID["parent-2"] = &domain.Task{
+		ID: "parent-2", OrgID: "org-1", ProjectID: "proj-1",
+		Title: "Parent 2", StatusID: "status-1", Priority: "none",
+	}
+	newParent := "parent-2"
+
+	err := svc.Update(context.Background(), "user-1", &domain.Task{
+		ID: "parent-1", OrgID: "org-1", ProjectID: "proj-1",
+		Title: "Parent", StatusID: "status-1", Priority: "none",
+		ParentID: &newParent,
+	})
+	if !errors.Is(err, apperr.ErrInvalidInput) {
+		t.Fatalf("Update reparenting task with a child error = %v, want ErrInvalidInput", err)
+	}
+	if taskRepo.tasksByID["parent-1"].ParentID != nil {
+		t.Fatal("parent task was mutated despite rejecting a hierarchy deeper than one level")
+	}
+}
+
 func TestTaskService_Update_ClearsParent(t *testing.T) {
 	svc, taskRepo := newSubtaskTestSvc(t)
 	// Promote child-1 to top-level by clearing its parent.

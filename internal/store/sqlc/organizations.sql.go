@@ -79,7 +79,7 @@ SELECT o.id, o.name, o.slug, o.message_edit_window_minutes, o.created_at, o.upda
        u.role AS user_role, u.is_active AS user_is_active
 FROM organizations o
 INNER JOIN users u ON u.org_id = o.id
-WHERE u.account_id = ?
+WHERE u.account_id = ? AND u.is_active = 1
 ORDER BY u.updated_at DESC
 `
 

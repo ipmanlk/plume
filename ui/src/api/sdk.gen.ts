@@ -1112,7 +1112,7 @@ export const deleteProjectsByIdTasksByTaskIdAttachmentsByAttachmentId = <ThrowOn
 /**
  * List task comments
  *
- * Returns comments for a task (oldest first within the loaded page). Cursor-paginated: pass `before` (the oldest loaded created_at) + `limit` to load older comments.
+ * Returns comments for a task (oldest first within the loaded page). Cursor-paginated: pass `before` (the previous response's `next_cursor`) + `limit` to load older comments.
  */
 export const getProjectsByIdTasksByTaskIdComments = <ThrowOnError extends boolean = false>(options: Options<GetProjectsByIdTasksByTaskIdCommentsData, ThrowOnError>): RequestResult<GetProjectsByIdTasksByTaskIdCommentsResponses, unknown, ThrowOnError> => (options.client ?? client).get<GetProjectsByIdTasksByTaskIdCommentsResponses, unknown, ThrowOnError>({ url: '/projects/{id}/tasks/{taskId}/comments', ...options });
 

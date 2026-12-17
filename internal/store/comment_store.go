@@ -2,8 +2,12 @@ package store
 
 import (
 	"context"
+	"encoding/base64"
+	"encoding/json"
+	"fmt"
 	"time"
 
+	"ipmanlk/plume/internal/apperr"
 	"ipmanlk/plume/internal/domain"
 	"ipmanlk/plume/internal/port"
 	"ipmanlk/plume/internal/store/sqlc"
@@ -19,6 +23,47 @@ func NewCommentStore(q *sqlc.Queries) *CommentStore {
 
 var _ port.CommentRepository = (*CommentStore)(nil)
 
+type commentCursor struct {
+	CreatedAt string `json:"created_at"`
+	ID        string `json:"id"`
+}
+
+func encodeCommentCursor(createdAt time.Time, id string) string {
+	cursor, _ := json.Marshal(commentCursor{
+		CreatedAt: createdAt.Format("2006-01-02 15:04:05.999999999"),
+		ID:        id,
+	})
+	return base64.RawURLEncoding.EncodeToString(cursor)
+}
+
+func decodeCommentCursor(cursor string) (string, string, error) {
+	if cursor == "" {
+		return "", "", nil
+	}
+
+	data, err := base64.RawURLEncoding.DecodeString(cursor)
+	if err == nil {
+		var parsed commentCursor
+		if json.Unmarshal(data, &parsed) == nil && parsed.CreatedAt != "" && parsed.ID != "" {
+			if _, parseErr := time.Parse("2006-01-02 15:04:05.999999999", parsed.CreatedAt); parseErr == nil {
+				return parsed.CreatedAt, parsed.ID, nil
+			}
+		}
+	}
+
+	// Accept legacy timestamp-only cursors during rolling upgrades. New
+	// responses always include the ID tie-breaker.
+	for _, layout := range timeLayouts {
+		if parsed, parseErr := time.Parse(layout, cursor); parseErr == nil {
+			return parsed.Format("2006-01-02 15:04:05.999999999"), "", nil
+		}
+	}
+	if parsed, parseErr := time.Parse(time.RFC3339Nano, cursor); parseErr == nil {
+		return parsed.Format("2006-01-02 15:04:05.999999999"), "", nil
+	}
+	return "", "", apperr.InvalidInput("invalid comment cursor")
+}
+
 func (s *CommentStore) GetByID(ctx context.Context, orgID, id string) (*domain.Comment, error) {
 	c, err := s.q.GetCommentByID(ctx, sqlc.GetCommentByIDParams{ID: id, OrgID: orgID})
 	if err != nil {
@@ -32,11 +77,20 @@ func (s *CommentStore) ListByTask(ctx context.Context, filter domain.CommentFilt
 	if limit <= 0 || limit > 100 {
 		limit = 50
 	}
+	beforeCreatedAt, beforeID, err := decodeCommentCursor(filter.BeforeCursor)
+	if err != nil {
+		return nil, fmt.Errorf("decode comment cursor: %w", err)
+	}
+	var beforeIDPtr *string
+	if beforeID != "" {
+		beforeIDPtr = &beforeID
+	}
 	rows, err := s.q.ListCommentsByTask(ctx, sqlc.ListCommentsByTaskParams{
-		TaskID:       filter.TaskID,
-		OrgID:        filter.OrgID,
-		BeforeCursor: filter.BeforeCursor,
-		Limit:        int64(limit),
+		TaskID:          filter.TaskID,
+		OrgID:           filter.OrgID,
+		BeforeCreatedAt: beforeCreatedAt,
+		BeforeID:        beforeIDPtr,
+		Limit:           int64(limit),
 	})
 	if err != nil {
 		return nil, err
@@ -52,7 +106,7 @@ func (s *CommentStore) ListByTask(ctx context.Context, filter domain.CommentFilt
 	result := &domain.CommentListResult{Items: items}
 	if len(items) == limit {
 		result.HasMore = true
-		result.NextCursor = items[0].CreatedAt.Format(time.RFC3339Nano)
+		result.NextCursor = encodeCommentCursor(items[0].CreatedAt, items[0].ID)
 	}
 	return result, nil
 }

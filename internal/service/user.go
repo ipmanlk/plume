@@ -261,22 +261,5 @@ func (s *UserService) ChangePassword(ctx context.Context, orgID, userID, current
 		}
 	}
 
-	if err := s.accountRepo.UpdatePassword(ctx, account.ID, hash); err != nil {
-		return err
-	}
-
-	// Passwords belong to the global account, while sessions belong to an
-	// individual workspace membership. Revoke each membership's sessions so
-	// changing the credential takes effect in every workspace.
-	memberships, err := s.userRepo.ListByAccount(ctx, user.AccountID)
-	if err != nil {
-		slog.Warn("list memberships after password change failed", "account_id", user.AccountID, "error", err)
-		return nil
-	}
-	for _, membership := range memberships {
-		if err := s.sessionRepo.DeleteByUser(ctx, membership.ID); err != nil {
-			slog.Warn("revoke sessions after password change failed", "user_id", membership.ID, "error", err)
-		}
-	}
-	return nil
+	return s.accountRepo.UpdatePasswordAndRevokeSessions(ctx, account.ID, hash)
 }

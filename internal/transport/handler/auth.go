@@ -148,6 +148,9 @@ func (h *AuthHandler) Me(w http.ResponseWriter, r *http.Request) {
 func (h *AuthHandler) buildWorkspaces(ctx context.Context, memberships []*domain.User, activeOrgID string) []*dto.WorkspaceResponse {
 	out := make([]*dto.WorkspaceResponse, 0, len(memberships))
 	for _, m := range memberships {
+		if !m.IsActive {
+			continue
+		}
 		org, err := h.org.GetByID(ctx, m.OrgID)
 		if err != nil || org == nil {
 			continue

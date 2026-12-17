@@ -162,9 +162,9 @@ func (s *OrgStore) CreateOrgWithUser(ctx context.Context, org *domain.Organizati
 	return tx.Commit()
 }
 
-// ListForAccount returns every org the given account is a member of, paired
-// with the account's role and active flag in that org. Used by the workspace
-// switcher list. Joins users(membership) on organizations.
+// ListForAccount returns every active org membership for the given account,
+// paired with the account's role in that org. Used by the workspace switcher
+// list. Joins users(membership) on organizations.
 func (s *OrgStore) ListForAccount(ctx context.Context, accountID string) ([]*domain.Workspace, error) {
 	rows, err := s.q.ListOrganizationsByAccount(ctx, &accountID)
 	if err != nil {

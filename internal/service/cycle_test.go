@@ -2,9 +2,11 @@ package service
 
 import (
 	"context"
+	"errors"
 	"testing"
 	"time"
 
+	"ipmanlk/plume/internal/apperr"
 	"ipmanlk/plume/internal/domain"
 )
 
@@ -298,6 +300,36 @@ func TestCycleService_Complete_MoveToTarget(t *testing.T) {
 	t2, _ := taskRepo.GetByID(context.Background(), "org-1", "t2", "proj-1")
 	if t2.CycleID == nil || *t2.CycleID != "c1" {
 		t.Errorf("expected completed task to stay in c1, got cycle_id = %v", t2.CycleID)
+	}
+}
+
+func TestCycleService_Complete_RejectsCompletedMoveTarget(t *testing.T) {
+	cycleRepo := newMockCycleRepo()
+	taskRepo := newMockTaskRepo()
+	cycleRepo.taskRepo = taskRepo
+	svc := NewCycleService(cycleRepo, newMockProjectRepo(), taskRepo, nil)
+
+	cycleRepo.cyclesByID["source"] = &domain.Cycle{
+		ID: "source", OrgID: "org-1", ProjectID: "proj-1", IsActive: true,
+	}
+	cycleRepo.cyclesByID["completed-target"] = &domain.Cycle{
+		ID: "completed-target", OrgID: "org-1", ProjectID: "proj-1", IsCompleted: true,
+	}
+	taskRepo.tasksByID["task-1"] = &domain.Task{
+		ID: "task-1", OrgID: "org-1", ProjectID: "proj-1", CycleID: ptr("source"),
+	}
+
+	_, err := svc.Complete(context.Background(), "", "org-1", "source", "proj-1", "completed-target")
+	if !errors.Is(err, apperr.ErrInvalidInput) {
+		t.Fatalf("Complete() error = %v, want ErrInvalidInput", err)
+	}
+	source := cycleRepo.cyclesByID["source"]
+	if source.IsCompleted || !source.IsActive {
+		t.Fatalf("source cycle changed after rejected completion: %+v", source)
+	}
+	task := taskRepo.tasksByID["task-1"]
+	if task.CycleID == nil || *task.CycleID != "source" {
+		t.Fatalf("incomplete task moved after rejected completion: %+v", task)
 	}
 }
 

@@ -377,24 +377,10 @@ func (s *AuthService) ConfirmPasswordReset(ctx context.Context, token, newPasswo
 		return fmt.Errorf("invalidate reset tokens: %w", err)
 	}
 
-	if err := s.accountRepo.UpdatePassword(ctx, reset.AccountID, hash); err != nil {
-		return err
-	}
-
-	// Revoke all active sessions for this account so a stolen cookie from
-	// before the reset (e.g. via XSS or device theft) can no longer be used.
-	// Mirrors UserService.ChangePassword's session-revocation behavior.
-	users, err := s.userRepo.ListByAccount(ctx, reset.AccountID)
-	if err != nil {
-		return fmt.Errorf("list memberships: %w", err)
-	}
-	for _, u := range users {
-		if err := s.sessionRepo.DeleteByUser(ctx, u.ID); err != nil {
-			slog.Warn("revoke sessions after password reset failed", "user_id", u.ID, "error", err)
-		}
-	}
-
-	return nil
+	// Revoke sessions from every workspace atomically with the credential
+	// update so a storage failure cannot leave the new password active while
+	// pre-reset sessions remain valid.
+	return s.accountRepo.UpdatePasswordAndRevokeSessions(ctx, reset.AccountID, hash)
 }
 
 // ValidateResetToken checks whether a password-reset token is valid

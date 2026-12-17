@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"sort"
+	"strings"
 	"testing"
 	"time"
 
@@ -520,6 +521,50 @@ func TestAuthService_ValidateResetToken_Success(t *testing.T) {
 
 	if err := svc.ValidateResetToken(context.Background(), token); err != nil {
 		t.Errorf("ValidateResetToken() for valid token = %v, want nil", err)
+	}
+}
+
+func TestAuthService_ConfirmPasswordReset_ReturnsSessionRevocationError(t *testing.T) {
+	userRepo := newMockUserRepo()
+	accountRepo := newMockAccountRepo()
+	sessionRepo := newMockSessionRepo()
+	resetRepo := newMockPasswordResetRepo()
+	accountRepo.userRepo = userRepo
+	accountRepo.sessionRepo = sessionRepo
+	svc := NewAuthService(accountRepo, userRepo, sessionRepo, resetRepo, newMockMailer(false), "", testJWTSecret, nil)
+
+	user := addTestUser(userRepo, accountRepo, "reset-revoke-error@test.com", "old-password")
+	account := accountRepo.accountsByID[user.AccountID]
+	originalHash := account.PasswordHash
+	if err := sessionRepo.Create(context.Background(), &domain.Session{
+		ID: "reset-revoke-error-session", UserID: user.ID, OrgID: user.OrgID,
+	}); err != nil {
+		t.Fatalf("Create session: %v", err)
+	}
+	accountRepo.updatePasswordAndRevokeError = errors.New("session db unavailable")
+
+	token, tokenHash, err := auth.NewTokenService().GenerateRandomToken()
+	if err != nil {
+		t.Fatalf("GenerateRandomToken() error = %v", err)
+	}
+	if err := resetRepo.Create(context.Background(), &domain.PasswordReset{
+		ID:        "reset-revoke-error",
+		AccountID: user.AccountID,
+		TokenHash: tokenHash,
+		ExpiresAt: time.Now().UTC().Add(time.Hour),
+	}); err != nil {
+		t.Fatalf("resetRepo.Create() error = %v", err)
+	}
+
+	err = svc.ConfirmPasswordReset(context.Background(), token, "new-password")
+	if err == nil || !strings.Contains(err.Error(), "session db unavailable") {
+		t.Fatalf("ConfirmPasswordReset() error = %v, want session revocation error", err)
+	}
+	if account.PasswordHash != originalHash {
+		t.Error("password changed despite atomic session-revocation failure")
+	}
+	if _, err := sessionRepo.GetByID(context.Background(), "reset-revoke-error-session"); err != nil {
+		t.Errorf("session was deleted despite atomic operation failure: %v", err)
 	}
 }
 

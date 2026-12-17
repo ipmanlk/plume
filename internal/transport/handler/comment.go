@@ -24,12 +24,12 @@ func NewCommentHandler(svc port.CommentService, accessSvc port.AccessService, lo
 }
 
 // @Summary		List task comments
-// @Description	Returns comments for a task (oldest first within the loaded page). Cursor-paginated: pass `before` (the oldest loaded created_at) + `limit` to load older comments.
+// @Description	Returns comments for a task (oldest first within the loaded page). Cursor-paginated: pass `before` (the previous response's `next_cursor`) + `limit` to load older comments.
 // @Tags			comments
 // @Produce		json
 // @Param			id		path	string	true	"Project ID"
 // @Param			taskId	path	string	true	"Task ID"
-// @Param			before	query	string	false	"Cursor (created_at of oldest loaded comment)"
+// @Param			before	query	string	false	"Opaque cursor from the previous response"
 // @Param			limit	query	int		false	"Page size (default 50, max 100)"
 // @Success		200		{object}	dto.CommentListResponse
 // @Router			/projects/{id}/tasks/{taskId}/comments [get]

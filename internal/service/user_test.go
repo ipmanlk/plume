@@ -21,6 +21,8 @@ func newTestUserService(t *testing.T) (svc *UserService, userRepo *mockUserRepo,
 	userRepo = newMockUserRepo()
 	accountRepo = newMockAccountRepo()
 	sessionRepo = newMockSessionRepo()
+	accountRepo.userRepo = userRepo
+	accountRepo.sessionRepo = sessionRepo
 	store := storage.NewLocal(t.TempDir())
 	svc = NewUserService(userRepo, sessionRepo, accountRepo, store, newMockPasswordResetRepo())
 	return
@@ -168,6 +170,32 @@ func TestUserService_ChangePassword_RevokesSessionsAcrossWorkspaces(t *testing.T
 	}
 	if _, ok := sessionRepo.sessionsByID["session-other-account"]; !ok {
 		t.Error("session belonging to another account was revoked")
+	}
+}
+
+func TestUserService_ChangePassword_ReturnsSessionRevocationError(t *testing.T) {
+	svc, userRepo, accountRepo, sessionRepo := newTestUserService(t)
+	user, account := addTestUserWithAccount(
+		userRepo, accountRepo, "acct-revoke-error", "user-revoke-error", "org-1",
+		"Alice", "revoke-error@x.com", "old-password",
+	)
+	originalHash := account.PasswordHash
+	if err := sessionRepo.Create(context.Background(), &domain.Session{
+		ID: "revoke-error-session", UserID: user.ID, OrgID: user.OrgID,
+	}); err != nil {
+		t.Fatalf("Create session: %v", err)
+	}
+	accountRepo.updatePasswordAndRevokeError = errors.New("session db unavailable")
+
+	err := svc.ChangePassword(context.Background(), user.OrgID, user.ID, "old-password", "newpass123")
+	if err == nil || !strings.Contains(err.Error(), "session db unavailable") {
+		t.Fatalf("ChangePassword() error = %v, want session revocation error", err)
+	}
+	if account.PasswordHash != originalHash {
+		t.Error("password changed despite atomic session-revocation failure")
+	}
+	if _, err := sessionRepo.GetByID(context.Background(), "revoke-error-session"); err != nil {
+		t.Errorf("session was deleted despite atomic operation failure: %v", err)
 	}
 }
 

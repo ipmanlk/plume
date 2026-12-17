@@ -490,6 +490,13 @@ func (s *TaskService) Update(ctx context.Context, actorID string, t *domain.Task
 		if *t.ParentID == t.ID {
 			return apperr.InvalidInput("a task cannot be its own parent")
 		}
+		subtaskCount, err := s.taskRepo.CountSubtasks(ctx, t.OrgID, t.ID)
+		if err != nil {
+			return fmt.Errorf("count task children: %w", err)
+		}
+		if subtaskCount > 0 {
+			return apperr.InvalidInput("a task with subtasks cannot become a subtask")
+		}
 		parent, err := s.taskRepo.GetByID(ctx, t.OrgID, *t.ParentID, t.ProjectID)
 		if err != nil {
 			return apperr.InvalidInput("parent task not found")
@@ -1348,11 +1355,22 @@ func (s *TaskService) moveSubtasks(ctx context.Context, repo port.TaskRepository
 		// Look up the subtask's source status so we can sync completed_at
 		// to the target status category (subtasks may be in a different
 		// source status than the parent).
-		srcSubStatus, err := s.statusRepo.GetByID(ctx, st.StatusID)
+		var srcSubCategory string
+		if categoryReader, ok := repo.(interface {
+			GetTaskStatusCategory(context.Context, string) (string, error)
+		}); ok {
+			srcSubCategory, err = categoryReader.GetTaskStatusCategory(ctx, st.StatusID)
+		} else {
+			var srcSubStatus *domain.TaskStatus
+			srcSubStatus, err = s.statusRepo.GetByID(ctx, st.StatusID)
+			if err == nil {
+				srcSubCategory = srcSubStatus.Category
+			}
+		}
 		if err != nil {
 			return fmt.Errorf("get source status for subtask %s: %w", st.ID, err)
 		}
-		subCompletedAt := updatedCompletedAt(st.CompletedAt, srcSubStatus.Category, targetCategory, time.Now())
+		subCompletedAt := updatedCompletedAt(st.CompletedAt, srcSubCategory, targetCategory, time.Now())
 
 		// Move the subtask, preserving its parent_task_id (the parent was
 		// already moved above). We use a dedicated query variant that keeps
@@ -1366,6 +1384,7 @@ func (s *TaskService) moveSubtasks(ctx context.Context, repo port.TaskRepository
 		st.CompletedAt = subCompletedAt
 		st.ProjectID = toProjectID
 		st.StatusID = toStatusID
+		st.CycleID = nil
 		st.ParentID = &parentID
 		if err := repo.Update(ctx, st); err != nil {
 			return err

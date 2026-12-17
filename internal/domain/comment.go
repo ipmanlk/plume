@@ -43,7 +43,7 @@ type CommentFilter struct {
 	TaskID string
 	// OrgID scopes the query so a foreign-org task_id cannot read comments.
 	OrgID string
-	// BeforeCursor is the created_at of the oldest loaded comment.
+	// BeforeCursor is an opaque cursor returned by the previous page.
 	// Empty = load the newest page.
 	BeforeCursor string
 	Limit        int

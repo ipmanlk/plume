@@ -261,10 +261,13 @@ func (m *mockUserRepo) ListByIDs(ctx context.Context, ids []string) ([]*domain.U
 
 // mockAccountRepo is a port.AccountRepository for service tests.
 type mockAccountRepo struct {
-	accountsByEmail   map[string]*domain.Account
-	accountsByID      map[string]*domain.Account
-	created           *domain.Account
-	updatePasswordErr error // when non-nil, UpdatePassword returns this error
+	accountsByEmail              map[string]*domain.Account
+	accountsByID                 map[string]*domain.Account
+	created                      *domain.Account
+	updatePasswordErr            error // when non-nil, UpdatePassword returns this error
+	updatePasswordAndRevokeError error
+	userRepo                     *mockUserRepo
+	sessionRepo                  *mockSessionRepo
 }
 
 func newMockAccountRepo() *mockAccountRepo {
@@ -305,6 +308,31 @@ func (m *mockAccountRepo) UpdatePassword(ctx context.Context, id, passwordHash s
 	a, ok := m.accountsByID[id]
 	if !ok {
 		return errors.New("not found")
+	}
+	a.PasswordHash = passwordHash
+	return nil
+}
+
+func (m *mockAccountRepo) UpdatePasswordAndRevokeSessions(_ context.Context, accountID, passwordHash string) error {
+	if m.updatePasswordAndRevokeError != nil {
+		return m.updatePasswordAndRevokeError
+	}
+	a, ok := m.accountsByID[accountID]
+	if !ok {
+		return errors.New("not found")
+	}
+	if m.userRepo != nil && m.sessionRepo != nil {
+		userIDs := make(map[string]struct{})
+		for _, user := range m.userRepo.usersByID {
+			if user.AccountID == accountID {
+				userIDs[user.ID] = struct{}{}
+			}
+		}
+		for sessionID, session := range m.sessionRepo.sessionsByID {
+			if _, ok := userIDs[session.UserID]; ok {
+				delete(m.sessionRepo.sessionsByID, sessionID)
+			}
+		}
 	}
 	a.PasswordHash = passwordHash
 	return nil

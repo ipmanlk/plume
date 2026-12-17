@@ -188,8 +188,8 @@ func (s *OrganizationService) Exists(ctx context.Context) (bool, error) {
 	return s.orgRepo.Exists(ctx)
 }
 
-// ListForAccount returns every workspace (org + the account's role) the
-// account is a member of, newest membership first. Powers the switcher list.
+// ListForAccount returns every workspace (org + the account's role) where the
+// account has an active membership, newest membership first. Powers the switcher list.
 func (s *OrganizationService) ListForAccount(ctx context.Context, accountID string) ([]*domain.Workspace, error) {
 	return s.orgRepo.ListForAccount(ctx, accountID)
 }

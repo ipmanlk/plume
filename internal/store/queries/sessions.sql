@@ -27,3 +27,7 @@ DELETE FROM sessions WHERE id = ?;
 
 -- name: DeleteUserSessions :exec
 DELETE FROM sessions WHERE user_id = ?;
+
+-- name: DeleteAccountSessions :exec
+DELETE FROM sessions
+WHERE user_id IN (SELECT id FROM users WHERE account_id = ?);

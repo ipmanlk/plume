@@ -4691,7 +4691,7 @@ export type GetProjectsByIdTasksByTaskIdCommentsData = {
     };
     query?: {
         /**
-         * Cursor (created_at of oldest loaded comment)
+         * Opaque cursor from the previous response
          */
         before?: string;
         /**

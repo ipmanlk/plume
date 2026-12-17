@@ -11,10 +11,10 @@ INNER JOIN users u ON u.id = c.author_id
 WHERE c.id = ? AND c.org_id = ? AND c.deleted_at IS NULL;
 
 -- name: ListCommentsByTask :many
--- Paginated: returns the newest @limit comments older than @before_cursor
--- (or the newest @limit if before_cursor is empty). Ordered ASC so the
--- thread reads top-to-bottom. Pass the oldest loaded created_at as the
--- next before_cursor to load the previous page.
+-- Paginated: returns the newest @limit comments older than the cursor
+-- (or the newest @limit if before_created_at is empty). Ordered ASC so the
+-- thread reads top-to-bottom. The composite timestamp/id cursor keeps paging
+-- stable when multiple comments share the same created_at value.
 -- Org-scoped (org_id) so a foreign-org task_id cannot be used to read comments.
 SELECT c.id, c.org_id, c.task_id, c.project_id, c.author_id, c.content, c.parent_id,
        c.created_at, c.updated_at, c.edited_at, c.deleted_at,
@@ -24,8 +24,15 @@ INNER JOIN users u ON u.id = c.author_id
 WHERE c.task_id = ?
   AND c.org_id = ?
   AND c.deleted_at IS NULL
-  AND (sqlc.narg('before_cursor') = '' OR c.created_at < sqlc.narg('before_cursor'))
-ORDER BY c.created_at DESC
+   AND (
+     sqlc.narg('before_created_at') = ''
+     OR c.created_at < sqlc.narg('before_created_at')
+     OR (
+       c.created_at = sqlc.narg('before_created_at')
+       AND c.id < sqlc.narg('before_id')
+     )
+   )
+ORDER BY c.created_at DESC, c.id DESC
 LIMIT @limit;
 
 -- name: UpdateComment :exec

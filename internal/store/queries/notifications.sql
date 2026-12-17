@@ -62,6 +62,7 @@ SELECT t.id AS task_id, t.title AS task_title, t.due_at, t.status_id,
        p.slug AS project_slug
 FROM tasks t
 JOIN task_assignees ta ON ta.task_id = t.id
+JOIN users u ON u.id = ta.user_id AND u.org_id = t.org_id AND u.is_active = 1
 JOIN projects p ON p.id = t.project_id
 WHERE t.due_at IS NOT NULL
   AND t.completed_at IS NULL

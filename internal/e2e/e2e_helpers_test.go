@@ -83,9 +83,9 @@ func newE2EApp(t *testing.T) *e2eApp {
 	linkStore := store.NewChannelProjectLinkStore(q, conn)
 	permStore := store.NewChannelPermissionStore(q)
 
-	authSvc := service.NewAuthService(store.NewAccountStore(q), userRepo, sessionRepo, store.NewPasswordResetStore(q), service.NewMailer(config.SMTPConfig{}, logger), "", "e2e-test-secret", i18n.NewBundle())
-	orgSvc := service.NewOrganizationService(orgRepo, userRepo, store.NewAccountStore(q), sessionRepo, "e2e-test-secret")
-	userSvc := service.NewUserService(userRepo, sessionRepo, store.NewAccountStore(q), storage.NewLocal(filepath.Join(tmpDir, "uploads")), store.NewPasswordResetStore(q))
+	authSvc := service.NewAuthService(store.NewAccountStore(q, conn), userRepo, sessionRepo, store.NewPasswordResetStore(q), service.NewMailer(config.SMTPConfig{}, logger), "", "e2e-test-secret", i18n.NewBundle())
+	orgSvc := service.NewOrganizationService(orgRepo, userRepo, store.NewAccountStore(q, conn), sessionRepo, "e2e-test-secret")
+	userSvc := service.NewUserService(userRepo, sessionRepo, store.NewAccountStore(q, conn), storage.NewLocal(filepath.Join(tmpDir, "uploads")), store.NewPasswordResetStore(q))
 
 	pmRepo := store.NewProjectMemberStore(q, conn)
 	pmSvc := service.NewProjectMemberService(pmRepo, userRepo, projectRepo)
@@ -98,7 +98,7 @@ func newE2EApp(t *testing.T) *e2eApp {
 
 	pmHandler := handler.NewProjectMemberHandler(pmSvc, accessService, auditSvc, logger)
 
-	inviteSvc := service.NewInviteService(userRepo, store.NewAccountStore(q), store.NewInviteStore(q, conn), pmRepo, orgRepo, projectRepo, service.NewMailer(config.SMTPConfig{}, logger), "", i18n.NewBundle())
+	inviteSvc := service.NewInviteService(userRepo, store.NewAccountStore(q, conn), store.NewInviteStore(q, conn), pmRepo, orgRepo, projectRepo, service.NewMailer(config.SMTPConfig{}, logger), "", i18n.NewBundle())
 
 	hub := ws.NewHub(logger)
 	go hub.Run()

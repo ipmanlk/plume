@@ -100,6 +100,19 @@ func (q *Queries) GetStatusByID(ctx context.Context, id string) (TaskStatus, err
 	return i, err
 }
 
+const getTaskStatusCategory = `-- name: GetTaskStatusCategory :one
+SELECT category
+FROM task_statuses
+WHERE id = ?
+`
+
+func (q *Queries) GetTaskStatusCategory(ctx context.Context, id string) (string, error) {
+	row := q.db.QueryRowContext(ctx, getTaskStatusCategory, id)
+	var category string
+	err := row.Scan(&category)
+	return category, err
+}
+
 const listStatusesByProject = `-- name: ListStatusesByProject :many
 SELECT id, project_id, name, color, position, category, is_default
 FROM task_statuses

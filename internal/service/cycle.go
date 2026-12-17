@@ -159,10 +159,6 @@ func (s *CycleService) Complete(ctx context.Context, userID, orgID, id, projectI
 		return nil, err
 	}
 
-	cycle.IsCompleted = true
-	cycle.IsActive = false
-	cycle.UpdatedAt = time.Now()
-
 	plan := domain.CycleCompletionPlan{
 		OrgID:            cycle.OrgID,
 		ProjectID:        projectID,
@@ -178,8 +174,12 @@ func (s *CycleService) Complete(ctx context.Context, userID, orgID, id, projectI
 		if moveToCycleID == id {
 			return nil, apperr.InvalidInput("move-to cycle must be different from the completed cycle")
 		}
-		if _, err := s.cycleRepo.GetByID(ctx, moveToCycleID, projectID); err != nil {
+		targetCycle, err := s.cycleRepo.GetByID(ctx, moveToCycleID, projectID)
+		if err != nil {
 			return nil, apperr.InvalidInput("move-to cycle does not belong to this project")
+		}
+		if targetCycle.IsCompleted {
+			return nil, apperr.InvalidInput("move-to cycle is already completed")
 		}
 		plan.MoveTargetCycleID = moveToCycleID
 	} else {
@@ -211,6 +211,11 @@ func (s *CycleService) Complete(ctx context.Context, userID, orgID, id, projectI
 			plan.SetActiveCycleID = ""
 		}
 	}
+
+	cycle.IsCompleted = true
+	cycle.IsActive = false
+	cycle.UpdatedAt = time.Now()
+	plan.CompletedCycle = *cycle
 
 	if err := s.cycleRepo.CompleteCycle(ctx, plan); err != nil {
 		return nil, err

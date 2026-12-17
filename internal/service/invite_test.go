@@ -297,6 +297,20 @@ func (m *mockInviteRepo) Create(ctx context.Context, invite *domain.UserInvite) 
 	return nil
 }
 
+func (m *mockInviteRepo) CreateWithProjects(ctx context.Context, invite *domain.UserInvite, assignments []domain.InviteProjectAssignment) error {
+	if err := m.Create(ctx, invite); err != nil {
+		return err
+	}
+	for _, assignment := range assignments {
+		if err := m.AddInviteProject(ctx, invite.ID, assignment.ProjectID, assignment.Role); err != nil {
+			delete(m.invitesByID, invite.ID)
+			delete(m.invitesByHash, invite.TokenHash)
+			return err
+		}
+	}
+	return nil
+}
+
 func (m *mockInviteRepo) GetByTokenHash(ctx context.Context, hash string) (*domain.UserInvite, error) {
 	i, ok := m.invitesByHash[hash]
 	if !ok {
@@ -424,5 +438,38 @@ func TestInviteService_Create_RejectsCrossOrgProjectAssignment(t *testing.T) {
 	}, domain.RoleOwner)
 	if !errors.Is(err, apperr.ErrInvalidInput) {
 		t.Fatalf("invalid project role err = %v, want ErrInvalidInput", err)
+	}
+}
+
+func TestInviteService_Create_RejectsDuplicateProjectAssignments(t *testing.T) {
+	inviteRepo := newMockInviteRepo()
+	projectRepo := newMockProjectRepo()
+	projectRepo.projectsByID["project-1"] = &domain.Project{ID: "project-1", OrgID: "org-1"}
+	svc := NewInviteService(
+		newMockUserRepo(),
+		newMockAccountRepo(),
+		inviteRepo,
+		newMockProjectMemberRepo(),
+		newMockOrgRepo(false),
+		projectRepo,
+		newMockMailer(false),
+		"",
+		nil,
+	)
+
+	_, _, err := svc.Create(context.Background(), domain.CreateInviteParams{
+		OrgID:     "org-1",
+		InvitedBy: "u1",
+		Role:      domain.RoleMember,
+		ProjectAssignments: []domain.InviteProjectAssignment{
+			{ProjectID: "project-1", Role: domain.RoleMember},
+			{ProjectID: "project-1", Role: domain.RoleViewer},
+		},
+	}, domain.RoleOwner)
+	if !errors.Is(err, apperr.ErrInvalidInput) {
+		t.Fatalf("Create() error = %v, want ErrInvalidInput", err)
+	}
+	if len(inviteRepo.invitesByID) != 0 {
+		t.Fatalf("duplicate assignment persisted %d invites, want 0", len(inviteRepo.invitesByID))
 	}
 }

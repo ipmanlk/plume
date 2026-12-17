@@ -4624,7 +4624,7 @@ const docTemplate = `{
         },
         "/projects/{id}/tasks/{taskId}/comments": {
             "get": {
-                "description": "Returns comments for a task (oldest first within the loaded page). Cursor-paginated: pass ` + "`" + `before` + "`" + ` (the oldest loaded created_at) + ` + "`" + `limit` + "`" + ` to load older comments.",
+                "description": "Returns comments for a task (oldest first within the loaded page). Cursor-paginated: pass ` + "`" + `before` + "`" + ` (the previous response's ` + "`" + `next_cursor` + "`" + `) + ` + "`" + `limit` + "`" + ` to load older comments.",
                 "produces": [
                     "application/json"
                 ],
@@ -4649,7 +4649,7 @@ const docTemplate = `{
                     },
                     {
                         "type": "string",
-                        "description": "Cursor (created_at of oldest loaded comment)",
+                        "description": "Opaque cursor from the previous response",
                         "name": "before",
                         "in": "query"
                     },

@@ -189,7 +189,7 @@ func New(cfg config.Config) (*App, error) {
 
 	orgRepo := store.NewOrgStore(queries, conn)
 	userRepo := store.NewUserStore(queries, conn)
-	accountRepo := store.NewAccountStore(queries)
+	accountRepo := store.NewAccountStore(queries, conn)
 	sessionRepo := store.NewSessionStore(queries)
 	projectRepo := store.NewProjectStore(queries, conn)
 	statusRepo := store.NewTaskStatusStore(queries, conn)

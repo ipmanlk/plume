@@ -99,16 +99,24 @@ INNER JOIN users u ON u.id = c.author_id
 WHERE c.task_id = ?
   AND c.org_id = ?
   AND c.deleted_at IS NULL
-  AND (?3 = '' OR c.created_at < ?3)
-ORDER BY c.created_at DESC
+   AND (
+     ?3 = ''
+     OR c.created_at < ?3
+     OR (
+       c.created_at = ?3
+       AND c.id < ?4
+     )
+   )
+ORDER BY c.created_at DESC, c.id DESC
 LIMIT ?
 `
 
 type ListCommentsByTaskParams struct {
-	TaskID       string
-	OrgID        string
-	BeforeCursor interface{}
-	Limit        int64
+	TaskID          string
+	OrgID           string
+	BeforeCreatedAt interface{}
+	BeforeID        *string
+	Limit           int64
 }
 
 type ListCommentsByTaskRow struct {
@@ -128,16 +136,17 @@ type ListCommentsByTaskRow struct {
 	AuthorAvatarUrl *string
 }
 
-// Paginated: returns the newest @limit comments older than @before_cursor
-// (or the newest @limit if before_cursor is empty). Ordered ASC so the
-// thread reads top-to-bottom. Pass the oldest loaded created_at as the
-// next before_cursor to load the previous page.
+// Paginated: returns the newest @limit comments older than the cursor
+// (or the newest @limit if before_created_at is empty). Ordered ASC so the
+// thread reads top-to-bottom. The composite timestamp/id cursor keeps paging
+// stable when multiple comments share the same created_at value.
 // Org-scoped (org_id) so a foreign-org task_id cannot be used to read comments.
 func (q *Queries) ListCommentsByTask(ctx context.Context, arg ListCommentsByTaskParams) ([]ListCommentsByTaskRow, error) {
 	rows, err := q.db.QueryContext(ctx, listCommentsByTask,
 		arg.TaskID,
 		arg.OrgID,
-		arg.BeforeCursor,
+		arg.BeforeCreatedAt,
+		arg.BeforeID,
 		arg.Limit,
 	)
 	if err != nil {

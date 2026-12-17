@@ -9,6 +9,11 @@ SELECT id, project_id, name, color, position, category, is_default
 FROM task_statuses
 WHERE id = ?;
 
+-- name: GetTaskStatusCategory :one
+SELECT category
+FROM task_statuses
+WHERE id = ?;
+
 -- name: CreateStatus :exec
 INSERT INTO task_statuses (id, project_id, name, color, position, category, is_default)
 VALUES (?, ?, ?, ?, ?, ?, ?);

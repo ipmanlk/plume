@@ -112,3 +112,20 @@ func TestOrgStore_CreateOrgWithUser_RollbackOnFailure(t *testing.T) {
 		t.Errorf("existing org name = %q, want %q", existing.Name, "Existing")
 	}
 }
+
+func TestOrgStore_ListForAccountExcludesInactiveMemberships(t *testing.T) {
+	ctx, store, conn, _ := setupOrgStoreTest(t)
+	mustExec(t, conn, `INSERT INTO accounts (id, email, password_hash) VALUES ('acct-workspaces', 'workspaces@test.com', 'hash')`)
+	mustExec(t, conn, `INSERT INTO organizations (id, name, slug) VALUES ('active-org', 'Active', 'active')`)
+	mustExec(t, conn, `INSERT INTO organizations (id, name, slug) VALUES ('inactive-org', 'Inactive', 'inactive')`)
+	mustExec(t, conn, `INSERT INTO users (id, account_id, org_id, name, email, role, is_active) VALUES ('active-user', 'acct-workspaces', 'active-org', 'Active', 'workspaces@test.com', 'member', 1)`)
+	mustExec(t, conn, `INSERT INTO users (id, account_id, org_id, name, email, role, is_active) VALUES ('inactive-user', 'acct-workspaces', 'inactive-org', 'Inactive', 'workspaces@test.com', 'member', 0)`)
+
+	workspaces, err := store.ListForAccount(ctx, "acct-workspaces")
+	if err != nil {
+		t.Fatalf("ListForAccount: %v", err)
+	}
+	if len(workspaces) != 1 || workspaces[0].Organization.ID != "active-org" {
+		t.Fatalf("ListForAccount() = %+v, want only active-org", workspaces)
+	}
+}

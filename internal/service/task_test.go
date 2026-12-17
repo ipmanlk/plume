@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"ipmanlk/plume/internal/domain"
+	"ipmanlk/plume/internal/port"
 )
 
 func TestTaskService_Create_Success(t *testing.T) {
@@ -844,6 +845,7 @@ func TestTaskService_MoveToProject_MovesSubtasks(t *testing.T) {
 	statusRepo.statusesByID["status-dst"] = &domain.TaskStatus{ID: "status-dst", ProjectID: "proj-2", Category: "todo"}
 
 	parentID := "parent-1"
+	sourceCycleID := "cycle-src"
 	taskRepo.tasksByID["parent-1"] = &domain.Task{
 		ID: "parent-1", OrgID: "org-1", ProjectID: "proj-1",
 		Title: "Parent", StatusID: "status-src", Priority: "none",
@@ -851,7 +853,7 @@ func TestTaskService_MoveToProject_MovesSubtasks(t *testing.T) {
 	taskRepo.tasksByID["child-1"] = &domain.Task{
 		ID: "child-1", OrgID: "org-1", ProjectID: "proj-1",
 		Title: "Child 1", StatusID: "status-src", Priority: "none",
-		ParentID: &parentID,
+		ParentID: &parentID, CycleID: &sourceCycleID,
 	}
 	// Nested subtask (grandchild)
 	taskRepo.tasksByID["grandchild-1"] = &domain.Task{
@@ -860,7 +862,8 @@ func TestTaskService_MoveToProject_MovesSubtasks(t *testing.T) {
 		ParentID: ptrString("child-1"),
 	}
 
-	svc := NewTaskService(taskRepo, projRepo, statusRepo, cycleRepo, newMockNotificationService(), newMockUserRepo(), newMockConversationRepo())
+	repo := copiedSubtaskTaskRepo{TaskRepository: taskRepo}
+	svc := NewTaskService(repo, projRepo, statusRepo, cycleRepo, newMockNotificationService(), newMockUserRepo(), newMockConversationRepo())
 
 	_, err := svc.MoveToProject(context.Background(), "org-1", "parent-1", "proj-1", "proj-2", "status-dst", "user-1")
 	if err != nil {
@@ -879,6 +882,9 @@ func TestTaskService_MoveToProject_MovesSubtasks(t *testing.T) {
 	if child.ParentID == nil || *child.ParentID != "parent-1" {
 		t.Errorf("child ParentID = %v, want parent-1", child.ParentID)
 	}
+	if child.CycleID != nil {
+		t.Errorf("child CycleID = %v, want nil after moving to another project", *child.CycleID)
+	}
 	// Grandchild moved + still linked to child
 	gc := taskRepo.tasksByID["grandchild-1"]
 	if gc.ProjectID != "proj-2" {
@@ -887,6 +893,29 @@ func TestTaskService_MoveToProject_MovesSubtasks(t *testing.T) {
 	if gc.ParentID == nil || *gc.ParentID != "child-1" {
 		t.Errorf("grandchild ParentID = %v, want child-1", gc.ParentID)
 	}
+}
+
+type copiedSubtaskTaskRepo struct {
+	port.TaskRepository
+}
+
+func (r copiedSubtaskTaskRepo) ListSubtasks(ctx context.Context, orgID, parentID string) ([]*domain.Task, error) {
+	subtasks, err := r.TaskRepository.ListSubtasks(ctx, orgID, parentID)
+	if err != nil {
+		return nil, err
+	}
+	copies := make([]*domain.Task, len(subtasks))
+	for i, task := range subtasks {
+		copy := *task
+		copies[i] = &copy
+	}
+	return copies, nil
+}
+
+func (r copiedSubtaskTaskRepo) RunInTransaction(ctx context.Context, fn func(port.TaskRepository) error) error {
+	return r.TaskRepository.RunInTransaction(ctx, func(tx port.TaskRepository) error {
+		return fn(copiedSubtaskTaskRepo{TaskRepository: tx})
+	})
 }
 
 func TestTaskService_MoveToProject_SyncsSubtaskCompletedAt(t *testing.T) {

@@ -42,6 +42,51 @@ func TestTaskDependencyService_Add_RejectsSelfAndLongCycle(t *testing.T) {
 	}
 }
 
+func TestTaskDependencyService_RemoveRequiresAccessToBlockingTask(t *testing.T) {
+	taskRepo := newMockTaskRepo()
+	taskRepo.tasksByID["task-a"] = &domain.Task{ID: "task-a", OrgID: "org-1", ProjectID: "project-a"}
+	taskRepo.tasksByID["task-b"] = &domain.Task{
+		ID: "task-b", OrgID: "org-1", ProjectID: "project-b", Title: "Confidential task",
+	}
+	depRepo := newMockTaskDepRepo()
+	if err := depRepo.Add(context.Background(), "task-a", "task-b"); err != nil {
+		t.Fatal(err)
+	}
+	activityRepo := newMockTaskActivityRepo()
+	access := dependencyAccessChecker{visibleTaskIDs: map[string]bool{"task-a": true}}
+	svc := NewTaskDependencyService(depRepo, taskRepo, access, activityRepo, nil)
+
+	err := svc.Remove(context.Background(), "viewer", "org-1", "task-a", "task-b")
+	if !errors.Is(err, apperr.ErrForbidden) {
+		t.Fatalf("Remove error = %v, want ErrForbidden for inaccessible blocking task", err)
+	}
+	if !depRepo.edges["task-a"]["task-b"] {
+		t.Fatal("inaccessible dependency was removed")
+	}
+	if len(activityRepo.entries) != 0 {
+		t.Fatalf("recorded activity for inaccessible task: %+v", activityRepo.entries)
+	}
+}
+
+type dependencyAccessChecker struct {
+	visibleTaskIDs map[string]bool
+}
+
+func (a dependencyAccessChecker) RequireProjectAccess(context.Context, string, string, string, domain.Permission) error {
+	return nil
+}
+
+func (a dependencyAccessChecker) RequireTaskAccess(_ context.Context, _, _, taskID string, _ domain.Permission) error {
+	if !a.visibleTaskIDs[taskID] {
+		return apperr.ErrForbidden
+	}
+	return nil
+}
+
+func (a dependencyAccessChecker) RequireOrgAccess(context.Context, string, string, domain.Permission) error {
+	return nil
+}
+
 // mockTaskDepRepo is an in-memory TaskDependencyRepository for service tests.
 type mockTaskDepRepo struct {
 	// edges: taskID -> set of blocksTaskID

@@ -25,6 +25,14 @@ func NewTaskStore(q *sqlc.Queries, db *sql.DB) *TaskStore {
 
 var _ port.TaskRepository = (*TaskStore)(nil)
 
+// GetTaskStatusCategory reads through the store's current query scope. During
+// project moves this lets the service read a subtask's source status inside
+// the task transaction rather than deadlocking on the single-connection DB
+// pool through TaskStatusStore.
+func (s *TaskStore) GetTaskStatusCategory(ctx context.Context, statusID string) (string, error) {
+	return s.q.GetTaskStatusCategory(ctx, statusID)
+}
+
 type taskRow struct {
 	ID              string
 	OrgID           string

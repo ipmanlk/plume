@@ -53,7 +53,7 @@ func NewSeeder(db *sql.DB) *Seeder {
 		ctx: context.Background(),
 		stores: &Stores{
 			Org:                store.NewOrgStore(q, db),
-			Account:            store.NewAccountStore(q),
+			Account:            store.NewAccountStore(q, db),
 			User:               store.NewUserStore(q, db),
 			Project:            store.NewProjectStore(q, db),
 			TaskStatus:         store.NewTaskStatusStore(q, db),

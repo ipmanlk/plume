@@ -13,6 +13,20 @@ ldflags at build time).
 - Frontend tooling standardized on Node.js 26 LTS with pnpm; Go upgraded
   to 1.27.5 and both runtimes are pinned with mise
 
+### Fixed
+- Task and cycle integrity: project moves no longer block on the SQLite
+  connection pool or retain source-cycle IDs on subtasks; reparenting a task
+  with children and moving tasks into completed cycles are rejected
+- Task dependency removal now enforces access to the blocking task
+- Duplicate invite project assignments are rejected before writes, and invite
+  creation rolls back atomically if an assignment write fails
+- Comment pagination now advances deterministically across matching timestamps
+- Notification fetches retain live events and ignore stale unread-count
+  responses; due reminders skip inactive workspace members
+- Password changes and resets update credentials and revoke sessions across
+  workspaces atomically
+- Inactive workspace memberships no longer appear as switcher choices
+
 ## [0.1.1] - 2026-08-30
 
 ### Fixed

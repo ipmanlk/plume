@@ -141,11 +141,19 @@ func (s *TaskDependencyService) Remove(ctx context.Context, userID, orgID, taskI
 		return apperr.NotFound("task", err)
 	}
 
-	// Fetch the blocking task title before removing the edge.
-	blockingTitle := ""
-	if blockTask, err := s.taskRepo.GetByIDAndOrg(ctx, orgID, blocksTaskID); err == nil {
-		blockingTitle = blockTask.Title
+	// The blocking task may belong to a different project. Require view
+	// access before removing the edge so callers cannot manipulate hidden
+	// dependencies or learn the other task's title through activity history.
+	blockingTask, err := s.taskRepo.GetByIDAndOrg(ctx, orgID, blocksTaskID)
+	if err != nil {
+		return apperr.NotFound("blocking task", err)
 	}
+	if s.access != nil {
+		if err := s.access.RequireTaskAccess(ctx, userID, orgID, blockingTask.ID, domain.PermTaskView); err != nil {
+			return err
+		}
+	}
+	blockingTitle := blockingTask.Title
 
 	if err := s.depRepo.Remove(ctx, taskID, blocksTaskID); err != nil {
 		return err

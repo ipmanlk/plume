@@ -382,11 +382,18 @@ func TestSetupHandler_Setup_AlreadyComplete(t *testing.T) {
 func TestAuthHandler_Login_Success(t *testing.T) {
 	auth := &mockAuthService{
 		loginFn: func(_ context.Context, p domain.LoginParams) (*domain.Account, []*domain.User, string, error) {
-			return &domain.Account{ID: "acct-1", Email: p.Email}, []*domain.User{{ID: "user-1", AccountID: "acct-1", OrgID: "org-1", Email: p.Email, Name: "Alice", Role: domain.RoleMember, IsActive: true}}, "session-token", nil
+			return &domain.Account{ID: "acct-1", Email: p.Email}, []*domain.User{
+				{ID: "user-1", AccountID: "acct-1", OrgID: "org-1", Email: p.Email, Name: "Alice", Role: domain.RoleMember, IsActive: true},
+				{ID: "user-2", AccountID: "acct-1", OrgID: "org-2", Email: p.Email, Name: "Alice", Role: domain.RoleMember, IsActive: false},
+			}, "session-token", nil
 		},
 	}
 	user := &mockUserService{}
-	org := &mockOrgService{}
+	org := &mockOrgService{
+		getByIDFn: func(_ context.Context, id string) (*domain.Organization, error) {
+			return &domain.Organization{ID: id, Name: id, Slug: id}, nil
+		},
+	}
 	h := NewAuthHandler(auth, user, org, slog.Default())
 
 	body := jsonBody(map[string]string{"email": "alice@test.com", "password": "password"})
@@ -402,6 +409,12 @@ func TestAuthHandler_Login_Success(t *testing.T) {
 	json.NewDecoder(w.Body).Decode(&resp)
 	if resp["email"] != "alice@test.com" {
 		t.Errorf("email = %v, want alice@test.com", resp["email"])
+	}
+	workspaces, ok := resp["workspaces"].([]any)
+	if !ok || len(workspaces) != 1 {
+		t.Errorf("workspaces = %v, want only the active membership", resp["workspaces"])
+	} else if workspaceID := workspaces[0].(map[string]any)["id"]; workspaceID != "org-1" {
+		t.Errorf("workspace id = %v, want active org-1", workspaceID)
 	}
 	// Verify cookie was set
 	cookies := w.Result().Cookies()
