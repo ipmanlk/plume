@@ -77,6 +77,18 @@ func EnsureConversationManageAccess(
 	return convAccessGuard(w, r, accessSvc, convID, true, "manage")
 }
 
+// EnsureConversationPermissionsAccess writes an error response and returns
+// false when the authenticated user lacks the channel-level "permissions"
+// permission in the given conversation.
+func EnsureConversationPermissionsAccess(
+	w http.ResponseWriter,
+	r *http.Request,
+	accessSvc port.AccessService,
+	convID string,
+) bool {
+	return convAccessGuard(w, r, accessSvc, convID, true, "permissions")
+}
+
 // convAccessGuard is the shared body of the conversation-access guards.
 // It reads identity from context, calls the AccessService, and writes an
 // HTTP error response when access is denied.
@@ -108,6 +120,8 @@ func convAccessGuard(
 			err = accessSvc.EnsureConversationSendAccess(ctx, orgID, userID, domain.Role(roleStr), convID)
 		case "manage":
 			err = accessSvc.EnsureConversationManageAccess(ctx, orgID, userID, domain.Role(roleStr), convID)
+		case "permissions":
+			err = accessSvc.EnsureConversationPermissionsAccess(ctx, orgID, userID, domain.Role(roleStr), convID)
 		default:
 			transport.LocalizedErrorJSON(w, r, http.StatusForbidden, "forbidden", "ErrUnknownPermissionCheck")
 			return false

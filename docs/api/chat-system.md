@@ -82,14 +82,20 @@ See `internal/service/channel_permission.go` for the full resolution logic.
 ## Route Registration
 
 All chat routes live under the auth-protected middleware group in
-`internal/app/app.go`. Four permission tiers:
+`internal/app/app.go`. Three org-permission tiers gate the route groups, and
+conversation-level management is further authorized per channel:
 
 | Tier   | Permission            | Routes                                                                                    |
 | ------ | --------------------- | ----------------------------------------------------------------------------------------- |
-| Read   | `chat:read`           | List conversations, messages, replies, pinned, members, read status, categories, presence  |
+| Read   | `chat:read`           | List conversations, messages, replies, pinned, members, read status, categories, presence, and management routes (further gated by channel permissions) |
 | Send   | `chat:send`           | Send/edit/delete messages, pin/unpin, reactions, upload files, set presence               |
 | Create | `chat:channel.create` | POST `/api/conversations` (new channel/DM/group)                                          |
-| Manage | `chat:channel.manage` | Update/delete conversations, reorder, members CRUD, project links, permissions CRUD |
+
+Management routes (`PATCH`/`DELETE /api/conversations/{id}`, position, members
+CRUD, project links) require resolved `channel:manage` in the target
+conversation. Permission rule and user-override edits
+(`PUT /api/conversations/{id}/permissions`, `PUT /api/conversations/{id}/user-overrides`)
+require resolved `channel:permissions`. Org owners/admins always hold both.
 
 **Full route map (from `app.go`):**
 
@@ -129,13 +135,15 @@ PermChatSend:
 PermChatChannelCreate:
   POST /api/conversations
 
-PermChatChannelManage:
+PermChatRead + channel:manage:
   PATCH  /api/conversations/{id}
   DELETE /api/conversations/{id}
   PATCH  /api/conversations/{id}/position
   POST   /api/conversations/{id}/members
   DELETE /api/conversations/{id}/members/{user_id}
   PUT    /api/conversations/{id}/projects
+
+PermChatRead + channel:permissions:
   PUT    /api/conversations/{id}/permissions
   PUT    /api/conversations/{id}/user-overrides
 ```

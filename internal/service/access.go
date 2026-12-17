@@ -114,10 +114,16 @@ func (a *accessService) EnsureConversationManageAccess(
 	return a.ensureConv(ctx, orgID, userID, role, convID, true, "manage")
 }
 
+func (a *accessService) EnsureConversationPermissionsAccess(
+	ctx context.Context, orgID, userID string, role domain.Role, convID string,
+) error {
+	return a.ensureConv(ctx, orgID, userID, role, convID, true, "permissions")
+}
+
 // ensureConv is the shared body of the conversation access checks.
 //
 // If usePermissions is true, it resolves channel permissions and checks the
-// named permission (send/manage). Otherwise it checks view access via
+// named permission (send/manage/permissions). Otherwise it checks view access via
 // UserHasAccess (when a ChannelPermissionService is available) or falls back
 // to explicit conversation membership.
 func (a *accessService) ensureConv(
@@ -138,6 +144,10 @@ func (a *accessService) ensureConv(
 			case "manage":
 				if !perms.CanManage {
 					return apperr.Forbidden("you do not have manage permission in this conversation")
+				}
+			case "permissions":
+				if !perms.CanPermissions {
+					return apperr.Forbidden("you do not have permission-editing rights in this conversation")
 				}
 			}
 			return nil

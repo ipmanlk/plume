@@ -319,6 +319,8 @@ func newE2EApp(t *testing.T) *e2eApp {
 			r.Get("/api/conversations/{id}", convHandler.GetByID)
 			r.Get("/api/conversations/{id}/messages", msgHandler.ListMessages)
 			r.Get("/api/conversations/{id}/my-permissions", permHandler.ResolvePermissions)
+			r.Get("/api/conversations/{id}/permissions", permHandler.GetPermissions)
+			r.Get("/api/conversations/{id}/user-overrides", permHandler.GetUserOverrides)
 			r.Get("/api/conversations/{id}/members", convHandler.ListMembers)
 			r.Get("/api/conversations/{id}/pinned", convHandler.PinnedMessages)
 			r.Get("/api/conversations/{id}/access", convHandler.ListAccess)
@@ -338,10 +340,12 @@ func newE2EApp(t *testing.T) *e2eApp {
 		})
 
 		r.Group(func(r chi.Router) {
-			r.Use(middleware.RequirePermission(domain.PermChatChannelManage))
+			r.Use(middleware.RequirePermission(domain.PermChatRead))
 			r.Patch("/api/conversations/{id}", convHandler.Update)
 			r.Delete("/api/conversations/{id}", convHandler.Delete)
 			r.Put("/api/conversations/{id}/projects", convHandler.SetProjectLinks)
+			r.Put("/api/conversations/{id}/permissions", permHandler.SetPermissions)
+			r.Put("/api/conversations/{id}/user-overrides", permHandler.SetUserOverrides)
 			r.Post("/api/conversations/{id}/members", convHandler.AddMembers)
 		})
 

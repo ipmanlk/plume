@@ -858,7 +858,12 @@ func New(cfg config.Config) (*App, error) {
 		})
 
 		r.Group(func(r chi.Router) {
-			r.Use(middleware.RequirePermission(domain.PermChatChannelManage))
+			// Management endpoints are authorized per conversation by the
+			// handler's resolved channel:manage / channel:permissions guards,
+			// so members can be delegated management without the org-wide
+			// chat:channel.manage permission. Require chat:read to keep the
+			// route gate aligned with all chat access tiers.
+			r.Use(middleware.RequirePermission(domain.PermChatRead))
 			r.Patch("/api/conversations/{id}", convHandler.Update)
 			r.Delete("/api/conversations/{id}", convHandler.Delete)
 			r.Patch("/api/conversations/{id}/position", convHandler.UpdatePosition)

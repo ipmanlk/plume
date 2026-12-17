@@ -271,3 +271,77 @@ func TestChatE2E_DeleteCategoryCascade(t *testing.T) {
 		requireStatus(t, resp, http.StatusOK, "getDeletedChannel_"+id)
 	}
 }
+
+func TestChatChannelPermissionsSeparateFromManage(t *testing.T) {
+	app := newE2EApp(t)
+	setupOrg(t, app)
+	adminCookie := loginCookie(t, app)
+	channelID := createChannelE2E(t, app, adminCookie, "delegated-channel", "")
+
+	memberID, memberCookie := inviteUserE2E(t, app, adminCookie, "Mina Member", "mina@test.com", "member")
+	addResp := doJSON(t, http.MethodPost, app.URL("/api/conversations/"+channelID+"/members"), map[string]any{
+		"user_ids": []string{memberID},
+	}, adminCookie)
+	requireStatus(t, addResp, http.StatusOK, "admin adds member to channel")
+	addResp.Body.Close()
+
+	// Grant the member channel:permissions but not channel:manage.
+	setRules := func(rules []map[string]any) {
+		t.Helper()
+		resp := doJSON(t, http.MethodPut, app.URL("/api/conversations/"+channelID+"/permissions"), map[string]any{
+			"rules": rules,
+		}, adminCookie)
+		requireStatus(t, resp, http.StatusOK, "admin set channel permission rules")
+		resp.Body.Close()
+	}
+	setRules([]map[string]any{
+		{"role": "member", "permission": "channel:permissions", "allow": true},
+		{"role": "member", "permission": "channel:manage", "allow": false},
+	})
+
+	// channel:permissions must allow editing rules without channel:manage.
+	permResp := doJSON(t, http.MethodPut, app.URL("/api/conversations/"+channelID+"/permissions"), map[string]any{
+		"rules": []map[string]any{
+			{"role": "member", "permission": "channel:permissions", "allow": true},
+			{"role": "member", "permission": "channel:manage", "allow": false},
+		},
+	}, memberCookie)
+	requireStatus(t, permResp, http.StatusOK, "member with channel:permissions updates rules")
+	permResp.Body.Close()
+
+	overrideResp := doJSON(t, http.MethodPut, app.URL("/api/conversations/"+channelID+"/user-overrides"), map[string]any{
+		"overrides": []map[string]any{
+			{"user_id": memberID, "permission": "channel:send", "allow": true},
+		},
+	}, memberCookie)
+	requireStatus(t, overrideResp, http.StatusOK, "member with channel:permissions updates overrides")
+	overrideResp.Body.Close()
+
+	// channel:permissions alone must not allow managing the channel itself.
+	patchResp := doJSON(t, http.MethodPatch, app.URL("/api/conversations/"+channelID), map[string]string{
+		"name": "must-not-rename",
+	}, memberCookie)
+	requireStatus(t, patchResp, http.StatusForbidden, "permissions-only member cannot rename channel")
+	patchResp.Body.Close()
+
+	// Now flip: grant channel:manage but deny channel:permissions.
+	setRules([]map[string]any{
+		{"role": "member", "permission": "channel:manage", "allow": true},
+		{"role": "member", "permission": "channel:permissions", "allow": false},
+	})
+
+	renameResp := doJSON(t, http.MethodPatch, app.URL("/api/conversations/"+channelID), map[string]string{
+		"name": "delegated-rename",
+	}, memberCookie)
+	requireStatus(t, renameResp, http.StatusOK, "member with channel:manage renames channel")
+	renameResp.Body.Close()
+
+	deniedPerm := doJSON(t, http.MethodPut, app.URL("/api/conversations/"+channelID+"/permissions"), map[string]any{
+		"rules": []map[string]any{
+			{"role": "member", "permission": "channel:manage", "allow": true},
+			{"role": "member", "permission": "channel:permissions", "allow": false},
+		},
+	}, memberCookie)
+	requireStatus(t, deniedPerm, http.StatusForbidden, "manage-only member cannot update permissions")
+	deniedPerm.Body.Close()
+}

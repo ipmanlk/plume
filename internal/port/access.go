@@ -34,4 +34,8 @@ type AccessService interface {
 	// EnsureConversationManageAccess returns nil if the caller has
 	// channel:manage in the conversation.
 	EnsureConversationManageAccess(ctx context.Context, orgID, userID string, role domain.Role, convID string) error
+
+	// EnsureConversationPermissionsAccess returns nil if the caller has
+	// channel:permissions in the conversation.
+	EnsureConversationPermissionsAccess(ctx context.Context, orgID, userID string, role domain.Role, convID string) error
 }

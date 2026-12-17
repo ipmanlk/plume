@@ -23,11 +23,12 @@ import (
 // importing the service package while still exercising the access-guard
 // call sites.
 type mockAccessService struct {
-	ensureProjectAccessFn            func(ctx context.Context, orgID, userID string, role domain.Role, projectID string) error
-	resolveProjectEffectiveRoleFn    func(ctx context.Context, orgID, userID string, role domain.Role, projectID string) (domain.Role, error)
-	ensureConversationAccessFn       func(ctx context.Context, orgID, userID string, role domain.Role, convID string) error
-	ensureConversationSendAccessFn   func(ctx context.Context, orgID, userID string, role domain.Role, convID string) error
-	ensureConversationManageAccessFn func(ctx context.Context, orgID, userID string, role domain.Role, convID string) error
+	ensureProjectAccessFn                 func(ctx context.Context, orgID, userID string, role domain.Role, projectID string) error
+	resolveProjectEffectiveRoleFn         func(ctx context.Context, orgID, userID string, role domain.Role, projectID string) (domain.Role, error)
+	ensureConversationAccessFn            func(ctx context.Context, orgID, userID string, role domain.Role, convID string) error
+	ensureConversationSendAccessFn        func(ctx context.Context, orgID, userID string, role domain.Role, convID string) error
+	ensureConversationManageAccessFn      func(ctx context.Context, orgID, userID string, role domain.Role, convID string) error
+	ensureConversationPermissionsAccessFn func(ctx context.Context, orgID, userID string, role domain.Role, convID string) error
 }
 
 var _ port.AccessService = (*mockAccessService)(nil)
@@ -59,6 +60,12 @@ func (m *mockAccessService) EnsureConversationSendAccess(ctx context.Context, or
 func (m *mockAccessService) EnsureConversationManageAccess(ctx context.Context, orgID, userID string, role domain.Role, convID string) error {
 	if m.ensureConversationManageAccessFn != nil {
 		return m.ensureConversationManageAccessFn(ctx, orgID, userID, role, convID)
+	}
+	return nil
+}
+func (m *mockAccessService) EnsureConversationPermissionsAccess(ctx context.Context, orgID, userID string, role domain.Role, convID string) error {
+	if m.ensureConversationPermissionsAccessFn != nil {
+		return m.ensureConversationPermissionsAccessFn(ctx, orgID, userID, role, convID)
 	}
 	return nil
 }
@@ -94,6 +101,16 @@ func accessSvcFromPerm(perm port.ChannelPermissionService) port.AccessService {
 			}
 			p, err := perm.ResolvePermissions(ctx, orgID, convID, userID, role)
 			if err != nil || p == nil || !p.CanManage {
+				return apperr.ErrForbidden
+			}
+			return nil
+		},
+		ensureConversationPermissionsAccessFn: func(ctx context.Context, orgID, userID string, role domain.Role, convID string) error {
+			if perm == nil {
+				return nil
+			}
+			p, err := perm.ResolvePermissions(ctx, orgID, convID, userID, role)
+			if err != nil || p == nil || !p.CanPermissions {
 				return apperr.ErrForbidden
 			}
 			return nil

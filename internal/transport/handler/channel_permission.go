@@ -99,10 +99,10 @@ func (h *ChannelPermissionHandler) SetPermissions(w http.ResponseWriter, r *http
 		}
 	}
 
-	// Requires resolved channel:manage permission. Org owners/admins always
-	// pass (they are immune to channel-level rules), so they can configure
-	// permissions on channels they have not joined.
-	if !EnsureConversationManageAccess(w, r, h.accessSvc, id) {
+	// Requires resolved channel:permissions permission. Org owners/admins
+	// always pass (they are immune to channel-level rules), so they can
+	// configure permissions on channels they have not joined.
+	if !EnsureConversationPermissionsAccess(w, r, h.accessSvc, id) {
 		return
 	}
 
@@ -159,10 +159,10 @@ func (h *ChannelPermissionHandler) SetUserOverrides(w http.ResponseWriter, r *ht
 		return
 	}
 
-	// Requires resolved channel:manage permission. Org owners/admins always
-	// pass (they are immune to channel-level rules), so they can configure
-	// overrides on channels they have not joined.
-	if !EnsureConversationManageAccess(w, r, h.accessSvc, id) {
+	// Requires resolved channel:permissions permission. Org owners/admins
+	// always pass (they are immune to channel-level rules), so they can
+	// configure overrides on channels they have not joined.
+	if !EnsureConversationPermissionsAccess(w, r, h.accessSvc, id) {
 		return
 	}
 
