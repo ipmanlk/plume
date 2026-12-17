@@ -180,7 +180,7 @@ type UserService interface {
 	ListUsers(ctx context.Context, orgID string, filter domain.UserFilter) (*domain.UserListResult, error)
 	GetByID(ctx context.Context, orgID, id string) (*domain.User, error)
 	UpdateRole(ctx context.Context, orgID, id string, role domain.Role, callerRole domain.Role, callerID string) error
-	UpdateActive(ctx context.Context, orgID, id string, active bool, callerID string) error
+	UpdateActive(ctx context.Context, orgID, id string, active bool, callerRole domain.Role, callerID string) error
 	UpdateProfile(ctx context.Context, orgID, userID, name string, avatarURL *string) (*domain.User, error)
 	UploadAvatar(ctx context.Context, orgID, userID string, file io.Reader, filename, contentType string, size int64) (*domain.User, error)
 	ChangePassword(ctx context.Context, orgID, userID, currentPassword, newPassword string) error

@@ -222,16 +222,38 @@ func TestUserService_UpdateActive_Guards(t *testing.T) {
 	svc := NewUserService(userRepo, sessionRepo, accountRepo, store)
 
 	owner := &domain.User{ID: "owner1", OrgID: "org-1", Name: "Owner", Email: "o@test.com", Role: domain.RoleOwner, IsActive: true}
-	userRepo.usersByID["owner1"] = owner
-	userRepo.usersByEmail["o@test.com"] = owner
+	owner2 := &domain.User{ID: "owner2", OrgID: "org-1", Name: "Owner Two", Email: "o2@test.com", Role: domain.RoleOwner, IsActive: true}
+	member := &domain.User{ID: "member1", OrgID: "org-1", Name: "Member", Email: "m@test.com", Role: domain.RoleMember, IsActive: true}
+	for _, u := range []*domain.User{owner, owner2, member} {
+		userRepo.usersByID[u.ID] = u
+		userRepo.usersByEmail[u.Email] = u
+	}
 
-	err := svc.UpdateActive(context.Background(), "org-1", "owner1", false, "owner1")
+	err := svc.UpdateActive(context.Background(), "org-1", "owner1", false, domain.RoleOwner, "owner1")
 	if err != apperr.ErrForbidden {
 		t.Errorf("self-deactivation err = %v, want ErrForbidden", err)
 	}
 
-	// can't deactivate last owner
-	err = svc.UpdateActive(context.Background(), "org-1", "owner1", false, "admin1")
+	// An admin must not be able to change an owner's active status, even when
+	// multiple owners exist.
+	err = svc.UpdateActive(context.Background(), "org-1", "owner1", false, domain.RoleAdmin, "admin1")
+	if err != apperr.ErrForbidden {
+		t.Errorf("admin deactivating owner err = %v, want ErrForbidden", err)
+	}
+	err = svc.UpdateActive(context.Background(), "org-1", "owner1", true, domain.RoleAdmin, "admin1")
+	if err != apperr.ErrForbidden {
+		t.Errorf("admin reactivating owner err = %v, want ErrForbidden", err)
+	}
+
+	// A non-member-manager role is rejected at the service boundary too.
+	err = svc.UpdateActive(context.Background(), "org-1", "member1", false, domain.RoleMember, "member2")
+	if err != apperr.ErrForbidden {
+		t.Errorf("member deactivating member err = %v, want ErrForbidden", err)
+	}
+
+	// An owner cannot deactivate the last active owner.
+	owner.IsActive = false
+	err = svc.UpdateActive(context.Background(), "org-1", "owner2", false, domain.RoleOwner, "owner1")
 	if err == nil {
 		t.Error("expected error deactivating last owner, got nil")
 	}

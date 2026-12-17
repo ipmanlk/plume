@@ -164,7 +164,7 @@ func (m *mockUserService) ListUsers(ctx context.Context, orgID string, filter do
 func (m *mockUserService) UpdateRole(ctx context.Context, orgID, id string, role domain.Role, callerRole domain.Role, callerID string) error {
 	return nil
 }
-func (m *mockUserService) UpdateActive(ctx context.Context, orgID, id string, active bool, callerID string) error {
+func (m *mockUserService) UpdateActive(ctx context.Context, orgID, id string, active bool, callerRole domain.Role, callerID string) error {
 	return nil
 }
 func (m *mockUserService) UpdateProfile(ctx context.Context, orgID, userID, name string, avatarURL *string) (*domain.User, error) {

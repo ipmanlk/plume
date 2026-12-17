@@ -150,6 +150,8 @@ func (h *UserHandler) UpdateActive(w http.ResponseWriter, r *http.Request) {
 	id := chi.URLParam(r, "id")
 	orgID, _ := transport.OrgIDFromContext(r.Context())
 	callerID, _ := transport.UserIDFromContext(r.Context())
+	callerRoleStr, _ := transport.RoleFromContext(r.Context())
+	callerRole := domain.Role(callerRoleStr)
 
 	var req dto.UpdateUserActiveRequest
 	if err := dto.BindAndValidate(r, &req); err != nil {
@@ -157,7 +159,7 @@ func (h *UserHandler) UpdateActive(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if err := h.svc.UpdateActive(r.Context(), orgID, id, req.IsActive, callerID); err != nil {
+	if err := h.svc.UpdateActive(r.Context(), orgID, id, req.IsActive, callerRole, callerID); err != nil {
 		transport.RespondWithError(w, r, h.log, err)
 		return
 	}

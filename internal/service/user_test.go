@@ -187,7 +187,7 @@ func TestUserService_UpdateActive_DeactivationDeleteSessionsFailure(t *testing.T
 
 	sessionRepo.deleteByUserErr = errors.New("session db unavailable")
 
-	err := svc.UpdateActive(context.Background(), user.OrgID, user.ID, false, "someone-else")
+	err := svc.UpdateActive(context.Background(), user.OrgID, user.ID, false, domain.RoleOwner, "someone-else")
 	if err == nil {
 		t.Fatal("UpdateActive() expected error when session deletion fails, got nil")
 	}
@@ -216,7 +216,7 @@ func TestUserService_UpdateActive_ReactivationDoesNotDeleteSessions(t *testing.T
 	// Seed an existing session so we can detect deletion.
 	sessionRepo.Create(context.Background(), &domain.Session{ID: "react-sess", UserID: user.ID, OrgID: user.OrgID})
 
-	err := svc.UpdateActive(context.Background(), user.OrgID, user.ID, true, "someone-else")
+	err := svc.UpdateActive(context.Background(), user.OrgID, user.ID, true, domain.RoleOwner, "someone-else")
 	if err != nil {
 		t.Fatalf("UpdateActive() reactivation error = %v", err)
 	}

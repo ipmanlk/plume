@@ -252,6 +252,52 @@ func TestMembersInvite_RoleCap(t *testing.T) {
 	}
 }
 
+func TestMembersAdminCannotChangeOwnerActiveStatus(t *testing.T) {
+	app := newE2EApp(t)
+	setupOrg(t, app)
+	ownerCookie := loginCookie(t, app)
+
+	_, adminCookie := inviteUserE2E(t, app, ownerCookie, "Admin Two", "admin2@test.com", "admin")
+	owner2ID, _ := inviteUserE2E(t, app, ownerCookie, "Owner Two", "owner2@test.com", "member")
+
+	// Promote the second user to owner so there are two owners.
+	resp := doJSON(t, http.MethodPut, app.URL("/api/users/"+owner2ID+"/role"), map[string]string{"role": "owner"}, ownerCookie)
+	requireStatus(t, resp, http.StatusOK, "promote owner2")
+	resp.Body.Close()
+
+	// An admin must not be able to deactivate a peer owner, mirroring the
+	// role-change hierarchy rule.
+	resp = doJSON(t, http.MethodPut, app.URL("/api/users/"+owner2ID+"/active"), map[string]bool{"is_active": false}, adminCookie)
+	resp.Body.Close()
+	if resp.StatusCode != http.StatusForbidden {
+		t.Fatalf("admin deactivates owner status = %d, want 403", resp.StatusCode)
+	}
+
+	// The original owner may deactivate the second owner (one active owner
+	// remains), but an admin must not be able to reactivate them either.
+	resp = doJSON(t, http.MethodPut, app.URL("/api/users/"+owner2ID+"/active"), map[string]bool{"is_active": false}, ownerCookie)
+	requireStatus(t, resp, http.StatusOK, "owner deactivates owner2")
+	resp.Body.Close()
+
+	resp = doJSON(t, http.MethodPut, app.URL("/api/users/"+owner2ID+"/active"), map[string]bool{"is_active": true}, adminCookie)
+	resp.Body.Close()
+	if resp.StatusCode != http.StatusForbidden {
+		t.Fatalf("admin reactivates owner status = %d, want 403", resp.StatusCode)
+	}
+
+	// Confirm the owner remained inactive after the rejected reactivation.
+	resp = doJSON(t, http.MethodGet, app.URL("/api/users/"+owner2ID), nil, ownerCookie)
+	defer resp.Body.Close()
+	requireStatus(t, resp, http.StatusOK, "get owner2")
+	var fetched struct {
+		IsActive bool `json:"is_active"`
+	}
+	readBodyJSON(t, resp, &fetched)
+	if fetched.IsActive {
+		t.Error("owner2 was reactivated by admin")
+	}
+}
+
 func TestMembersInvite_DuplicateEmail(t *testing.T) {
 	app := newE2EApp(t)
 	setupOrg(t, app)

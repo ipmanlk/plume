@@ -109,8 +109,12 @@ func (s *UserService) UpdateRole(ctx context.Context, orgID, id string, newRole 
 	return nil
 }
 
-func (s *UserService) UpdateActive(ctx context.Context, orgID, id string, active bool, callerID string) error {
+func (s *UserService) UpdateActive(ctx context.Context, orgID, id string, active bool, callerRole domain.Role, callerID string) error {
 	if id == callerID {
+		return apperr.ErrForbidden
+	}
+
+	if !domain.HasPermission(callerRole, domain.PermOrgMembersManage) {
 		return apperr.ErrForbidden
 	}
 
@@ -118,6 +122,9 @@ func (s *UserService) UpdateActive(ctx context.Context, orgID, id string, active
 		target, err := repo.GetByID(ctx, orgID, id)
 		if err != nil {
 			return err
+		}
+		if callerRole == domain.RoleAdmin && target.Role == domain.RoleOwner {
+			return apperr.ErrForbidden
 		}
 		if !active && target.Role == domain.RoleOwner && target.IsActive {
 			ownerCount, err := repo.CountOwners(ctx, orgID)
