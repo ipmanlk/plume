@@ -85,7 +85,7 @@ func newE2EApp(t *testing.T) *e2eApp {
 
 	authSvc := service.NewAuthService(store.NewAccountStore(q), userRepo, sessionRepo, store.NewPasswordResetStore(q), service.NewMailer(config.SMTPConfig{}, logger), "", "e2e-test-secret", i18n.NewBundle())
 	orgSvc := service.NewOrganizationService(orgRepo, userRepo, store.NewAccountStore(q), sessionRepo, "e2e-test-secret")
-	userSvc := service.NewUserService(userRepo, sessionRepo, store.NewAccountStore(q), storage.NewLocal(filepath.Join(tmpDir, "uploads")))
+	userSvc := service.NewUserService(userRepo, sessionRepo, store.NewAccountStore(q), storage.NewLocal(filepath.Join(tmpDir, "uploads")), store.NewPasswordResetStore(q))
 
 	pmRepo := store.NewProjectMemberStore(q, conn)
 	pmSvc := service.NewProjectMemberService(pmRepo, userRepo, projectRepo)

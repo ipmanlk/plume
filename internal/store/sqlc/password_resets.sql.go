@@ -66,6 +66,19 @@ func (q *Queries) GetPasswordResetByTokenHash(ctx context.Context, tokenHash str
 	return i, err
 }
 
+const invalidatePasswordResetsByAccount = `-- name: InvalidatePasswordResetsByAccount :exec
+UPDATE password_resets
+SET used_at = datetime('now')
+WHERE account_id = ? AND used_at IS NULL
+`
+
+// Invalidates every outstanding reset token for an account after a password
+// is reset/changed, so older tokens cannot be replayed to reset it again.
+func (q *Queries) InvalidatePasswordResetsByAccount(ctx context.Context, accountID string) error {
+	_, err := q.db.ExecContext(ctx, invalidatePasswordResetsByAccount, accountID)
+	return err
+}
+
 const markPasswordResetUsed = `-- name: MarkPasswordResetUsed :execrows
 UPDATE password_resets
 SET used_at = datetime('now')

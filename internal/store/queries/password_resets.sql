@@ -14,6 +14,13 @@ UPDATE password_resets
 SET used_at = datetime('now')
 WHERE id = ? AND used_at IS NULL;
 
+-- name: InvalidatePasswordResetsByAccount :exec
+-- Invalidates every outstanding reset token for an account after a password
+-- is reset/changed, so older tokens cannot be replayed to reset it again.
+UPDATE password_resets
+SET used_at = datetime('now')
+WHERE account_id = ? AND used_at IS NULL;
+
 -- name: DeleteUsedAndExpiredPasswordResets :execrows
 -- Cleanup for rows that no longer serve any purpose: consumed tokens and
 -- expired-but-never-used ones.

@@ -1618,6 +1618,16 @@ func (m *mockPasswordResetRepo) MarkUsed(ctx context.Context, id string) (bool, 
 	return false, errors.New("not found")
 }
 
+func (m *mockPasswordResetRepo) InvalidateByAccount(ctx context.Context, accountID string) error {
+	now := time.Now()
+	for _, r := range m.tokens {
+		if r.AccountID == accountID && r.UsedAt == nil {
+			r.UsedAt = &now
+		}
+	}
+	return nil
+}
+
 func (m *mockPasswordResetRepo) DeleteExpired(ctx context.Context) error {
 	return nil
 }

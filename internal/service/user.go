@@ -25,10 +25,11 @@ const (
 )
 
 type UserService struct {
-	userRepo    port.UserRepository
-	sessionRepo port.SessionRepository
-	accountRepo port.AccountRepository
-	storage     storage.Storage
+	userRepo          port.UserRepository
+	sessionRepo       port.SessionRepository
+	accountRepo       port.AccountRepository
+	passwordResetRepo port.PasswordResetRepository
+	storage           storage.Storage
 }
 
 var _ port.UserService = (*UserService)(nil)
@@ -38,12 +39,14 @@ func NewUserService(
 	sessionRepo port.SessionRepository,
 	accountRepo port.AccountRepository,
 	storage storage.Storage,
+	passwordResetRepo port.PasswordResetRepository,
 ) *UserService {
 	return &UserService{
-		userRepo:    userRepo,
-		sessionRepo: sessionRepo,
-		accountRepo: accountRepo,
-		storage:     storage,
+		userRepo:          userRepo,
+		sessionRepo:       sessionRepo,
+		accountRepo:       accountRepo,
+		passwordResetRepo: passwordResetRepo,
+		storage:           storage,
 	}
 }
 
@@ -248,6 +251,14 @@ func (s *UserService) ChangePassword(ctx context.Context, orgID, userID, current
 	hash, err := auth.HashPassword(newPassword)
 	if err != nil {
 		return fmt.Errorf("hash password: %w", err)
+	}
+
+	// Any outstanding password-reset tokens for this account become obsolete
+	// once the password is changed.
+	if s.passwordResetRepo != nil {
+		if err := s.passwordResetRepo.InvalidateByAccount(ctx, account.ID); err != nil {
+			return fmt.Errorf("invalidate reset tokens: %w", err)
+		}
 	}
 
 	if err := s.accountRepo.UpdatePassword(ctx, account.ID, hash); err != nil {

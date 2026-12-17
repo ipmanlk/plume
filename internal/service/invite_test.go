@@ -172,7 +172,7 @@ func TestUserService_UpdateRole_Guards(t *testing.T) {
 	sessionRepo := newMockSessionRepo()
 	accountRepo := newMockAccountRepo()
 	store := storage.NewLocal(t.TempDir())
-	svc := NewUserService(userRepo, sessionRepo, accountRepo, store)
+	svc := NewUserService(userRepo, sessionRepo, accountRepo, store, newMockPasswordResetRepo())
 
 	// seed: owner1, admin1, member1
 	owner := &domain.User{ID: "owner1", OrgID: "org-1", Name: "Owner", Email: "o@test.com", Role: domain.RoleOwner, IsActive: true}
@@ -220,7 +220,7 @@ func TestUserService_UpdateActive_Guards(t *testing.T) {
 	sessionRepo := newMockSessionRepo()
 	accountRepo := newMockAccountRepo()
 	store := storage.NewLocal(t.TempDir())
-	svc := NewUserService(userRepo, sessionRepo, accountRepo, store)
+	svc := NewUserService(userRepo, sessionRepo, accountRepo, store, newMockPasswordResetRepo())
 
 	owner := &domain.User{ID: "owner1", OrgID: "org-1", Name: "Owner", Email: "o@test.com", Role: domain.RoleOwner, IsActive: true}
 	owner2 := &domain.User{ID: "owner2", OrgID: "org-1", Name: "Owner Two", Email: "o2@test.com", Role: domain.RoleOwner, IsActive: true}

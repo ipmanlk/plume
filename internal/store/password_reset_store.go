@@ -54,6 +54,10 @@ func (s *PasswordResetStore) MarkUsed(ctx context.Context, id string) (bool, err
 	return rows > 0, nil
 }
 
+func (s *PasswordResetStore) InvalidateByAccount(ctx context.Context, accountID string) error {
+	return s.q.InvalidatePasswordResetsByAccount(ctx, accountID)
+}
+
 func (s *PasswordResetStore) DeleteExpired(ctx context.Context) error {
 	_, err := s.q.DeleteUsedAndExpiredPasswordResets(ctx)
 	return err

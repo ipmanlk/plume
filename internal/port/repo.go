@@ -406,6 +406,9 @@ type PasswordResetRepository interface {
 	// MarkUsed atomically marks the token used. Returns false if the token
 	// was already consumed by a concurrent request.
 	MarkUsed(ctx context.Context, id string) (bool, error)
+	// InvalidateByAccount marks every outstanding reset token for the account
+	// as used so only the most recently confirmed reset remains valid.
+	InvalidateByAccount(ctx context.Context, accountID string) error
 	// DeleteExpired removes used and expired tokens.
 	DeleteExpired(ctx context.Context) error
 }

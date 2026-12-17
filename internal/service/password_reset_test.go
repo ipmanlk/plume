@@ -145,6 +145,40 @@ func TestAuthService_ConfirmPasswordReset_Expired(t *testing.T) {
 	}
 }
 
+// TestAuthService_ConfirmPasswordReset_InvalidatesOtherOutstandingTokens
+// verifies that consuming one reset token invalidates every other outstanding
+// token for the same account. Otherwise an older token (e.g. requested by an
+// attacker before the victim reset their password) could still reset the
+// password again.
+func TestAuthService_ConfirmPasswordReset_InvalidatesOtherOutstandingTokens(t *testing.T) {
+	userRepo := newMockUserRepo()
+	accountRepo := newMockAccountRepo()
+	sessionRepo := newMockSessionRepo()
+	resetRepo := newMockPasswordResetRepo()
+	svc := NewAuthService(accountRepo, userRepo, sessionRepo, resetRepo, newMockMailer(false), "", testJWTSecret, nil)
+
+	addTestUser(userRepo, accountRepo, "alice@test.com", "old-password")
+	token1, err := svc.RequestPasswordReset(context.Background(), "alice@test.com")
+	if err != nil {
+		t.Fatalf("first RequestPasswordReset() error = %v", err)
+	}
+	token2, err := svc.RequestPasswordReset(context.Background(), "alice@test.com")
+	if err != nil {
+		t.Fatalf("second RequestPasswordReset() error = %v", err)
+	}
+
+	if err := svc.ConfirmPasswordReset(context.Background(), token1, "new-password-123"); err != nil {
+		t.Fatalf("ConfirmPasswordReset() error = %v", err)
+	}
+
+	if err := svc.ValidateResetToken(context.Background(), token2); err == nil {
+		t.Error("second outstanding reset token still validates after first reset")
+	}
+	if err := svc.ConfirmPasswordReset(context.Background(), token2, "attacker-password"); err == nil {
+		t.Error("second outstanding reset token could reset the password again")
+	}
+}
+
 // TestAuthService_ConfirmPasswordReset_RevokesExistingSessions verifies that a
 // successful password reset invalidates all of the account's existing sessions.
 // Without this, a session cookie stolen before the reset stays valid until its

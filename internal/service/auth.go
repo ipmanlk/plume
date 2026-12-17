@@ -364,6 +364,12 @@ func (s *AuthService) ConfirmPasswordReset(ctx context.Context, token, newPasswo
 		return apperr.InvalidInput("reset token has already been used")
 	}
 
+	// Invalidate any other outstanding tokens for this account before mutating
+	// the password, so an older token cannot be replayed to reset it again.
+	if err := s.passwordResetRepo.InvalidateByAccount(ctx, reset.AccountID); err != nil {
+		return fmt.Errorf("invalidate reset tokens: %w", err)
+	}
+
 	if err := s.accountRepo.UpdatePassword(ctx, reset.AccountID, hash); err != nil {
 		return err
 	}

@@ -220,7 +220,7 @@ func New(cfg config.Config) (*App, error) {
 	passwordResetRepo := store.NewPasswordResetStore(queries)
 	authService := service.NewAuthService(accountRepo, userRepo, sessionRepo, passwordResetRepo, mailer, cfg.SMTP.AppURL, cfg.JWTSecret, i18nBundle)
 	orgService := service.NewOrganizationService(orgRepo, userRepo, accountRepo, sessionRepo, cfg.JWTSecret)
-	userService := service.NewUserService(userRepo, sessionRepo, accountRepo, storeBackend)
+	userService := service.NewUserService(userRepo, sessionRepo, accountRepo, storeBackend, passwordResetRepo)
 	inviteService := service.NewInviteService(userRepo, accountRepo, inviteRepo, pmRepo, orgRepo, projectRepo, mailer, cfg.SMTP.AppURL, i18nBundle)
 
 	wsHub := ws.NewHubWithLimits(logger, cfg.WebSocket.MaxConnectionsPerUser, cfg.WebSocket.MaxConnectionsGlobal)

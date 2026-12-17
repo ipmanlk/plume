@@ -5,6 +5,7 @@ import (
 	"errors"
 	"strings"
 	"testing"
+	"time"
 
 	"ipmanlk/plume/internal/apperr"
 	"ipmanlk/plume/internal/auth"
@@ -21,7 +22,7 @@ func newTestUserService(t *testing.T) (svc *UserService, userRepo *mockUserRepo,
 	accountRepo = newMockAccountRepo()
 	sessionRepo = newMockSessionRepo()
 	store := storage.NewLocal(t.TempDir())
-	svc = NewUserService(userRepo, sessionRepo, accountRepo, store)
+	svc = NewUserService(userRepo, sessionRepo, accountRepo, store, newMockPasswordResetRepo())
 	return
 }
 
@@ -85,6 +86,37 @@ func TestUserService_ChangePassword_Success(t *testing.T) {
 	// New password verifies.
 	if !auth.CheckPassword("newpass123", updated.PasswordHash) {
 		t.Error("new password does not verify against the updated hash")
+	}
+}
+
+func TestUserService_ChangePassword_InvalidatesOutstandingResetTokens(t *testing.T) {
+	userRepo := newMockUserRepo()
+	accountRepo := newMockAccountRepo()
+	sessionRepo := newMockSessionRepo()
+	resetRepo := newMockPasswordResetRepo()
+	store := storage.NewLocal(t.TempDir())
+	svc := NewUserService(userRepo, sessionRepo, accountRepo, store, resetRepo)
+
+	user, acct := addTestUserWithAccount(userRepo, accountRepo, acctID("reset"), "user-reset", "org-1", "Alice", "a@x.com", "old-password")
+	expires := time.Now().UTC().Add(time.Hour)
+	ownReset := &domain.PasswordReset{ID: "reset-1", AccountID: acct.ID, TokenHash: "own-hash", ExpiresAt: expires}
+	otherReset := &domain.PasswordReset{ID: "reset-2", AccountID: "acct-other", TokenHash: "other-hash", ExpiresAt: expires}
+	if err := resetRepo.Create(context.Background(), ownReset); err != nil {
+		t.Fatalf("seed own reset: %v", err)
+	}
+	if err := resetRepo.Create(context.Background(), otherReset); err != nil {
+		t.Fatalf("seed other reset: %v", err)
+	}
+
+	if err := svc.ChangePassword(context.Background(), user.OrgID, user.ID, "old-password", "newpass123"); err != nil {
+		t.Fatalf("ChangePassword() error = %v", err)
+	}
+
+	if ownReset.UsedAt == nil {
+		t.Error("outstanding reset token for the account was not invalidated")
+	}
+	if otherReset.UsedAt != nil {
+		t.Error("reset token for a different account was invalidated")
 	}
 }
 
