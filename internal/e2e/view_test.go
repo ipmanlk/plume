@@ -128,3 +128,88 @@ func TestViewLifecycle(t *testing.T) {
 		requireStatus(t, resp, http.StatusNotFound, "get deleted view")
 	})
 }
+
+func TestViewProjectScopeRequiresAccess(t *testing.T) {
+	app := newE2EApp(t)
+	setupOrg(t, app)
+	adminCookie := loginCookie(t, app)
+	projectID := createProject(t, app, adminCookie)
+
+	// Invite a viewer and add them to the project so they can create a view.
+	viewerID, viewerCookie := inviteUserE2E(t, app, adminCookie, "Vera Viewer", "vera-view@test.com", "viewer")
+	addResp := doJSON(t, http.MethodPost, app.URL("/api/projects/"+projectID+"/members"), map[string]any{
+		"user_id": viewerID,
+		"role":    "viewer",
+	}, adminCookie)
+	requireStatus(t, addResp, http.StatusCreated, "add viewer to project")
+	addResp.Body.Close()
+
+	createResp := doJSON(t, http.MethodPost, app.URL("/api/views"), map[string]any{
+		"project_id": projectID,
+		"name":       "Viewer Private View",
+		"layout":     "list",
+	}, viewerCookie)
+	requireStatus(t, createResp, http.StatusCreated, "viewer creates project view")
+	var view viewResponse
+	readBodyJSON(t, createResp, &view)
+
+	pinResp := doJSON(t, http.MethodPost, app.URL("/api/views/"+view.ID+"/pin"), nil, viewerCookie)
+	requireStatus(t, pinResp, http.StatusNoContent, "viewer pins accessible view")
+	pinResp.Body.Close()
+
+	// Removing the viewer from the project must revoke access to its views.
+	removeResp := doJSON(t, http.MethodDelete, app.URL("/api/projects/"+projectID+"/members/"+viewerID), nil, adminCookie)
+	requireStatus(t, removeResp, http.StatusNoContent, "remove viewer from project")
+	removeResp.Body.Close()
+
+	resp := doJSON(t, http.MethodGet, app.URL("/api/views/"+view.ID), nil, viewerCookie)
+	if resp.StatusCode != http.StatusForbidden && resp.StatusCode != http.StatusNotFound {
+		t.Fatalf("viewer GET project view after removal status = %d, want 403/404", resp.StatusCode)
+	}
+	resp.Body.Close()
+
+	resp = doJSON(t, http.MethodPatch, app.URL("/api/views/"+view.ID), map[string]any{"name": "Stolen Name"}, viewerCookie)
+	if resp.StatusCode != http.StatusForbidden && resp.StatusCode != http.StatusNotFound {
+		t.Fatalf("viewer PATCH project view after removal status = %d, want 403/404", resp.StatusCode)
+	}
+	resp.Body.Close()
+
+	resp = doJSON(t, http.MethodDelete, app.URL("/api/views/"+view.ID), nil, viewerCookie)
+	if resp.StatusCode != http.StatusForbidden && resp.StatusCode != http.StatusNotFound {
+		t.Fatalf("viewer DELETE project view after removal status = %d, want 403/404", resp.StatusCode)
+	}
+	resp.Body.Close()
+
+	resp = doJSON(t, http.MethodGet, app.URL("/api/views/pins"), nil, viewerCookie)
+	requireStatus(t, resp, http.StatusOK, "viewer list pinned after removal")
+	var pinned []viewResponse
+	readBodyJSON(t, resp, &pinned)
+	for _, p := range pinned {
+		if p.ID == view.ID {
+			t.Fatalf("pinned views leaked project view %q after project access was removed", p.ID)
+		}
+	}
+
+	// A project view created by an admin in the same project is also inaccessible
+	// to the removed viewer, and cannot be pinned.
+	adminCreate := doJSON(t, http.MethodPost, app.URL("/api/views"), map[string]any{
+		"project_id": projectID,
+		"name":       "Admin Project View",
+		"layout":     "board",
+	}, adminCookie)
+	requireStatus(t, adminCreate, http.StatusCreated, "admin creates project view")
+	var adminView viewResponse
+	readBodyJSON(t, adminCreate, &adminView)
+
+	resp = doJSON(t, http.MethodGet, app.URL("/api/views/"+adminView.ID), nil, viewerCookie)
+	if resp.StatusCode != http.StatusForbidden && resp.StatusCode != http.StatusNotFound {
+		t.Fatalf("removed viewer GET admin project view status = %d, want 403/404", resp.StatusCode)
+	}
+	resp.Body.Close()
+
+	resp = doJSON(t, http.MethodPost, app.URL("/api/views/"+adminView.ID+"/pin"), nil, viewerCookie)
+	if resp.StatusCode != http.StatusForbidden && resp.StatusCode != http.StatusNotFound {
+		t.Fatalf("removed viewer PIN admin project view status = %d, want 403/404", resp.StatusCode)
+	}
+	resp.Body.Close()
+}

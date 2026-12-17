@@ -68,7 +68,7 @@ func TestViewService_GetByID(t *testing.T) {
 
 	repo.viewsByID["v1"] = &domain.View{ID: "v1", OrgID: "org-1", Name: "Board", Layout: domain.ViewLayoutBoard}
 
-	view, err := svc.GetByID(context.Background(), "org-1", "v1")
+	view, err := svc.GetByID(context.Background(), "org-1", "user-1", "v1")
 	if err != nil {
 		t.Fatalf("GetByID() error = %v", err)
 	}
@@ -76,12 +76,12 @@ func TestViewService_GetByID(t *testing.T) {
 		t.Errorf("Name = %q, want %q", view.Name, "Board")
 	}
 
-	_, err = svc.GetByID(context.Background(), "org-2", "v1")
+	_, err = svc.GetByID(context.Background(), "org-2", "user-1", "v1")
 	if err == nil {
 		t.Error("expected error for wrong orgID")
 	}
 
-	_, err = svc.GetByID(context.Background(), "org-1", "missing")
+	_, err = svc.GetByID(context.Background(), "org-1", "user-1", "missing")
 	if err == nil {
 		t.Error("expected error for missing view")
 	}
@@ -156,7 +156,7 @@ func TestViewService_PinUnpin(t *testing.T) {
 		t.Fatalf("Pin() error = %v", err)
 	}
 
-	pinned, err := svc.ListPinned(context.Background(), "user-1")
+	pinned, err := svc.ListPinned(context.Background(), "org-1", "user-1")
 	if err != nil {
 		t.Fatalf("ListPinned() error = %v", err)
 	}
@@ -168,7 +168,7 @@ func TestViewService_PinUnpin(t *testing.T) {
 		t.Fatalf("Unpin() error = %v", err)
 	}
 
-	pinned, err = svc.ListPinned(context.Background(), "user-1")
+	pinned, err = svc.ListPinned(context.Background(), "org-1", "user-1")
 	if err != nil {
 		t.Fatalf("ListPinned() after unpin error = %v", err)
 	}

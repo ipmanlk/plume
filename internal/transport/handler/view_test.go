@@ -77,7 +77,7 @@ func (m *mockViewService) Delete(ctx context.Context, userID, orgID, id string) 
 	return nil
 }
 
-func (m *mockViewService) GetByID(ctx context.Context, orgID, id string) (*domain.View, error) {
+func (m *mockViewService) GetByID(ctx context.Context, orgID, userID, id string) (*domain.View, error) {
 	v, ok := m.viewsByID[id]
 	if !ok || v.OrgID != orgID {
 		return nil, apperr.ErrNotFound
@@ -105,7 +105,7 @@ func (m *mockViewService) ListGlobal(ctx context.Context, orgID string) ([]*doma
 	return views, nil
 }
 
-func (m *mockViewService) ListPinned(ctx context.Context, userID string) ([]*domain.View, error) {
+func (m *mockViewService) ListPinned(ctx context.Context, orgID, userID string) ([]*domain.View, error) {
 	var views []*domain.View
 	for vid := range m.pins[userID] {
 		if v, ok := m.viewsByID[vid]; ok {

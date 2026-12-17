@@ -325,10 +325,10 @@ type ViewService interface {
 	Create(ctx context.Context, params domain.CreateViewParams) (*domain.View, error)
 	Update(ctx context.Context, userID string, params domain.UpdateViewParams) (*domain.View, error)
 	Delete(ctx context.Context, userID, orgID, id string) error
-	GetByID(ctx context.Context, orgID, id string) (*domain.View, error)
+	GetByID(ctx context.Context, orgID, userID, id string) (*domain.View, error)
 	ListByProject(ctx context.Context, orgID, projectID string) ([]*domain.View, error)
 	ListGlobal(ctx context.Context, orgID string) ([]*domain.View, error)
-	ListPinned(ctx context.Context, userID string) ([]*domain.View, error)
+	ListPinned(ctx context.Context, orgID, userID string) ([]*domain.View, error)
 	Pin(ctx context.Context, orgID, viewID, userID string) error
 	Unpin(ctx context.Context, orgID, viewID, userID string) error
 }

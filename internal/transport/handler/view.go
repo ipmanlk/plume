@@ -143,15 +143,15 @@ func (h *ViewHandler) ListGlobal(w http.ResponseWriter, r *http.Request) {
 // @Router			/views/pins [get]
 func (h *ViewHandler) ListPinned(w http.ResponseWriter, r *http.Request) {
 	userID, _ := transport.UserIDFromContext(r.Context())
+	orgID, _ := transport.OrgIDFromContext(r.Context())
 
-	views, err := h.svc.ListPinned(r.Context(), userID)
+	views, err := h.svc.ListPinned(r.Context(), orgID, userID)
 	if err != nil {
 		transport.ServerError(w, r, h.log, err)
 		return
 	}
 
-	oid, _ := transport.OrgIDFromContext(r.Context())
-	projMap := h.projectMap(oid)
+	projMap := h.projectMap(orgID)
 
 	resp := make([]*dto.ViewResponse, len(views))
 	for i, v := range views {
@@ -171,9 +171,10 @@ func (h *ViewHandler) ListPinned(w http.ResponseWriter, r *http.Request) {
 // @Router			/views/{id} [get]
 func (h *ViewHandler) Get(w http.ResponseWriter, r *http.Request) {
 	orgID, _ := transport.OrgIDFromContext(r.Context())
+	userID, _ := transport.UserIDFromContext(r.Context())
 	id := chi.URLParam(r, "id")
 
-	view, err := h.svc.GetByID(r.Context(), orgID, id)
+	view, err := h.svc.GetByID(r.Context(), orgID, userID, id)
 	if err != nil {
 		transport.RespondWithError(w, r, h.log, err)
 		return
