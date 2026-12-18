@@ -486,7 +486,7 @@ func (c *Client) handleVoiceMute(msgType string, payload json.RawMessage) {
 		c.Send(NewErrorMessage("invalid_payload", "invalid voice_mute payload", msgType))
 		return
 	}
-	if err := c.voiceSvc.SetMute(c.ctx, c.orgID, c.userID, p.ConversationID, p.Muted); err != nil {
+	if err := c.voiceSvc.SetMute(c.ctx, c.orgID, c.userID, c.connID, p.ConversationID, p.Muted); err != nil {
 		c.Send(NewErrorMessage("mute_failed", err.Error(), msgType))
 	}
 }
@@ -501,7 +501,7 @@ func (c *Client) handleVoiceDeafen(msgType string, payload json.RawMessage) {
 		c.Send(NewErrorMessage("invalid_payload", "invalid voice_deafen payload", msgType))
 		return
 	}
-	if err := c.voiceSvc.SetDeafen(c.ctx, c.orgID, c.userID, p.ConversationID, p.Deafened); err != nil {
+	if err := c.voiceSvc.SetDeafen(c.ctx, c.orgID, c.userID, c.connID, p.ConversationID, p.Deafened); err != nil {
 		c.Send(NewErrorMessage("deafen_failed", err.Error(), msgType))
 	}
 }

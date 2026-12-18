@@ -1,8 +1,12 @@
 package service
 
 import (
+	"bytes"
 	"context"
 	"errors"
+	"image"
+	"image/color"
+	"image/png"
 	"strings"
 	"testing"
 	"time"
@@ -65,6 +69,53 @@ func TestUserService_UpdateProfile_NotFound(t *testing.T) {
 	_, err := svc.UpdateProfile(context.Background(), "org-1", "missing", "Name", nil)
 	if err == nil {
 		t.Error("UpdateProfile() expected error for missing user")
+	}
+}
+
+func TestUserService_UploadAvatar_RejectsActiveContentWithImageMime(t *testing.T) {
+	svc, userRepo, accountRepo, _ := newTestUserService(t)
+	user, _ := addTestUserWithAccount(userRepo, accountRepo, "acct-avatar", "user-avatar", "org-1", "Alice", "avatar@example.test", "pw")
+
+	for _, filename := range []string{"avatar.html", "avatar.js", "avatar.svg"} {
+		t.Run(filename, func(t *testing.T) {
+			updated, err := svc.UploadAvatar(
+				context.Background(), user.OrgID, user.ID,
+				strings.NewReader("<script>alert(1)</script>"),
+				filename, "image/png", int64(len("<script>alert(1)</script>")),
+			)
+			if !errors.Is(err, apperr.ErrInvalidInput) {
+				t.Fatalf("UploadAvatar() error = %v, want invalid image rejection", err)
+			}
+			if updated != nil {
+				t.Fatal("UploadAvatar() returned an updated user for active content")
+			}
+			if userRepo.usersByID[user.ID].AvatarURL != nil {
+				t.Fatal("active content upload changed the user's avatar")
+			}
+		})
+	}
+}
+
+func TestUserService_UploadAvatar_ReencodesValidPNG(t *testing.T) {
+	svc, userRepo, accountRepo, _ := newTestUserService(t)
+	user, _ := addTestUserWithAccount(userRepo, accountRepo, "acct-avatar", "user-avatar", "org-1", "Alice", "avatar@example.test", "pw")
+
+	img := image.NewRGBA(image.Rect(0, 0, 2, 2))
+	img.Set(0, 0, color.RGBA{R: 255, A: 255})
+	var input bytes.Buffer
+	if err := png.Encode(&input, img); err != nil {
+		t.Fatalf("encode test image: %v", err)
+	}
+
+	updated, err := svc.UploadAvatar(
+		context.Background(), user.OrgID, user.ID,
+		bytes.NewReader(input.Bytes()), "attacker.html", "text/html", int64(input.Len()),
+	)
+	if err != nil {
+		t.Fatalf("UploadAvatar() error = %v", err)
+	}
+	if updated.AvatarURL == nil || !strings.HasSuffix(*updated.AvatarURL, ".png") {
+		t.Fatalf("avatar URL = %v, want canonical .png URL", updated.AvatarURL)
 	}
 }
 

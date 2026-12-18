@@ -352,6 +352,9 @@ export class PlumeProjectDetailPage extends LitElement {
   #signals = new SignalController(this);
   #slug = "";
   #resolving = false;
+  #resolvingSlug = "";
+  #resolveGeneration = 0;
+  #projectViewsGeneration = 0;
   #loadedProjectId: string | null = null;
   #wsProjectId: string | null = null;
   #wsPrev: WebSocket | null = null;
@@ -438,28 +441,51 @@ export class PlumeProjectDetailPage extends LitElement {
   #loadProject() {
     const match = matchRoute("/projects/:slug", currentPath.value);
     const slug = match?.["slug"] ?? "";
-    if (!slug || slug === this.#slug) return;
+    if (!slug) {
+      this.#resolveGeneration++;
+      this.#resolving = false;
+      this.#resolvingSlug = "";
+      return;
+    }
+
+    // A route change invalidates any in-flight UUID resolution, even when
+    // navigation returns to the page's previously loaded slug.
+    if (this.#resolving && slug !== this.#resolvingSlug) {
+      this.#resolveGeneration++;
+      this.#resolving = false;
+      this.#resolvingSlug = "";
+    }
+    if (slug === this.#slug) return;
 
     // Resolve UUIDs to slugs (e.g. links from mention chips).
     // Fetch by ID, update the URL, and load directly: single pass, no redirect.
     if (UUID_RE.test(slug)) {
-      if (this.#resolving) return;
+      if (this.#resolving && slug === this.#resolvingSlug) return;
+      const generation = ++this.#resolveGeneration;
       this.#resolving = true;
-      this.#resolveAndLoad(slug);
+      this.#resolvingSlug = slug;
+      this.#resolveAndLoad(slug, generation);
       return;
     }
 
+    this.#resolveGeneration++;
     this.#resolving = false;
+    this.#resolvingSlug = "";
     this.#slug = slug;
     fetchProjectDetail(slug);
   }
 
-  async #resolveAndLoad(uuid: string): Promise<void> {
+  async #resolveAndLoad(uuid: string, generation: number): Promise<void> {
     try {
       const { data } = await getProjectsById({
         path: { id: uuid },
         throwOnError: true,
       });
+      const currentSlug =
+        matchRoute("/projects/:slug", currentPath.value)?.["slug"] ?? "";
+      if (generation !== this.#resolveGeneration || currentSlug !== uuid) {
+        return;
+      }
       const project = data as DtoProjectResponse;
       const slug = project?.slug;
       if (slug) {
@@ -467,6 +493,7 @@ export class PlumeProjectDetailPage extends LitElement {
         // (slug === this.#slug) prevents a redundant second load.
         this.#slug = slug;
         this.#resolving = false;
+        this.#resolvingSlug = "";
         const url = new URL(window.location.href);
         url.pathname = `/projects/${slug}`;
         window.history.replaceState(null, "", url.toString());
@@ -477,7 +504,11 @@ export class PlumeProjectDetailPage extends LitElement {
     } catch {
       // Not found by UUID: fall through
     }
+    const currentSlug =
+      matchRoute("/projects/:slug", currentPath.value)?.["slug"] ?? "";
+    if (generation !== this.#resolveGeneration || currentSlug !== uuid) return;
     this.#resolving = false;
+    this.#resolvingSlug = "";
     this.#slug = uuid;
     fetchProjectDetail(uuid);
   }
@@ -743,7 +774,14 @@ export class PlumeProjectDetailPage extends LitElement {
   }
 
   async _fetchProjectViews(projectId: string): Promise<void> {
+    const generation = ++this.#projectViewsGeneration;
     const views = await fetchProjectViews(projectId);
+    if (
+      generation !== this.#projectViewsGeneration ||
+      projectDetail.value.project?.id !== projectId
+    ) {
+      return;
+    }
     this._projectViews = views;
     this.requestUpdate();
   }

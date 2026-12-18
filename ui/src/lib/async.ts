@@ -38,3 +38,25 @@ export async function loadWithMinTime<T>(
     onLoading(false);
   }
 }
+
+/**
+ * Applies an async result only while the request's route key is still current.
+ * Stale successes and failures are ignored so they cannot overwrite the view
+ * (or surface an irrelevant error) after navigation.
+ */
+export async function loadIfCurrent<T>(
+  requestId: string,
+  getCurrentId: () => string,
+  load: () => Promise<T>,
+  onLoaded: (value: T) => void,
+  onError: (error: unknown) => void,
+): Promise<void> {
+  try {
+    const value = await load();
+    if (getCurrentId() !== requestId) return;
+    onLoaded(value);
+  } catch (error) {
+    if (getCurrentId() !== requestId) return;
+    onError(error);
+  }
+}

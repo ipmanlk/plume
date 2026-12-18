@@ -25,7 +25,7 @@ type SFU struct {
 	rooms                    map[string]*Room // convID -> Room
 	mu                       sync.RWMutex
 	log                      *slog.Logger
-	onSpeaking               func(userID, orgID string, speaking bool)
+	onSpeaking               func(userID, connID, convID, orgID string, speaking bool)
 	onSubscriberOffer        func(subscriberID, subscriberConnID, publisherID, convID, orgID, sdp string)
 	onICECandidate           func(userID, connID, convID, orgID, candidateJSON string)
 	onSubscriberICECandidate func(subscriberID, subscriberConnID, publisherID, convID, orgID, candidateJSON string)
@@ -37,7 +37,7 @@ func NewSFU(engine *Engine, log *slog.Logger) *SFU {
 		engine:                   engine,
 		rooms:                    make(map[string]*Room),
 		log:                      log,
-		onSpeaking:               func(string, string, bool) {},
+		onSpeaking:               func(string, string, string, string, bool) {},
 		onSubscriberOffer:        func(string, string, string, string, string, string) {},
 		onICECandidate:           func(string, string, string, string, string) {},
 		onSubscriberICECandidate: func(string, string, string, string, string, string) {},
@@ -45,7 +45,7 @@ func NewSFU(engine *Engine, log *slog.Logger) *SFU {
 }
 
 // SetOnSpeaking sets the callback for speaking state changes.
-func (s *SFU) SetOnSpeaking(fn func(userID, orgID string, speaking bool)) {
+func (s *SFU) SetOnSpeaking(fn func(userID, connID, convID, orgID string, speaking bool)) {
 	s.onSpeaking = fn
 }
 
@@ -172,7 +172,7 @@ func (s *SFU) CreatePublisher(ctx context.Context, orgID, userID, connID, convID
 	}
 
 	pc.OnTrack(func(track *webrtc.TrackRemote, receiver *webrtc.RTPReceiver) {
-		s.handleIncomingTrack(userID, convID, track, receiver)
+		s.handleIncomingTrack(userID, connID, convID, track, receiver)
 	})
 
 	pc.OnICECandidate(func(candidate *webrtc.ICECandidate) {
@@ -274,6 +274,10 @@ func (s *SFU) CreateSubscriber(ctx context.Context, orgID, subscriberID, subscri
 
 	fwd := newRTPForwarder(localTrack)
 	subscriber.addForwarder(publisherID, fwd)
+	// A subscriber can be created after its publisher was muted (or overlap
+	// the mute transition). Initialize from the publisher's atomic mute state;
+	// if mute happens after this read, SetMuted's room scan sees this forwarder.
+	fwd.setPaused(publisher.isMuted())
 
 	// SDP offer creation with timeout; if the participant context is
 	// cancelled or the WebRTC op hangs, this fails fast instead of leaking
@@ -477,7 +481,7 @@ func (s *SFU) removeRoom(convID string) {
 }
 
 // handleIncomingTrack handles an incoming track from a publisher.
-func (s *SFU) handleIncomingTrack(userID, convID string, track *webrtc.TrackRemote, receiver *webrtc.RTPReceiver) {
+func (s *SFU) handleIncomingTrack(userID, connID, convID string, track *webrtc.TrackRemote, receiver *webrtc.RTPReceiver) {
 	room, ok := s.getRoom(convID)
 	if !ok {
 		s.log.Error("room not found for incoming track", "conv_id", convID)
@@ -514,7 +518,7 @@ func (s *SFU) handleIncomingTrack(userID, convID string, track *webrtc.TrackRemo
 	// when the user is alone in the channel (no forwarders/subscribers).
 	if s.onSpeaking != nil {
 		p.detector = newAudioLevelDetector(userID, audioLevelID, func(uid string, speaking bool) {
-			s.onSpeaking(uid, room.orgID, speaking)
+			s.onSpeaking(uid, connID, convID, room.orgID, speaking)
 		})
 	}
 

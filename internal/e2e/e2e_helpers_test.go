@@ -75,7 +75,7 @@ func newE2EApp(t *testing.T) *e2eApp {
 	searchRepo := store.NewSearchStore(q)
 
 	convStore := store.NewConversationStore(q, conn)
-	msgStore := store.NewMessageStore(q)
+	msgStore := store.NewMessageStore(q, conn)
 	msgAttachmentStore := store.NewMessageAttachmentStore(q)
 	pendingAttachmentStore := store.NewPendingAttachmentStore(q)
 	reactionStore := store.NewReactionStore(q)

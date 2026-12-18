@@ -1424,6 +1424,9 @@ export class PlumeTaskDetailDialog extends LitElement {
   // Breadcrumb navigation stack (task IDs for parent navigation)
   private _taskStack: string[] = [];
   #signals = new SignalController(this);
+  #taskLoadGeneration = 0;
+  #projectDataGeneration = 0;
+  #activityGeneration = 0;
 
   // Move-to-project state
   @state()
@@ -1512,19 +1515,53 @@ export class PlumeTaskDetailDialog extends LitElement {
         document.removeEventListener("pointerdown", this._onDescOutsideDown);
       }
     }
-    if (changedProps.has("task") && this.task) {
-      this._titleDraft = this.task.title ?? "";
-      this._descDraft = this.task.description ?? "";
-      this._editingTitle = false;
-      this._editingDesc = false;
-      this._editingSubtaskId = "";
-      this._taskStack = [];
-      this._loadData();
-      this._loadSubtasks();
-      this._loadTimeEntries();
-      this._loadAttachments();
-      this._loadDependencies();
-      this._loadActivity();
+    const taskChanged = changedProps.has("task");
+    const projectChanged = changedProps.has("project");
+    if (projectChanged) {
+      this.#projectDataGeneration++;
+      this._loadedProjectId = "";
+      this._members = [];
+      this._cycles = [];
+    }
+    if (taskChanged || projectChanged) {
+      this.#taskLoadGeneration++;
+      this.#activityGeneration++;
+      this._clearTimerInterval();
+      this._subtasks = [];
+      this._timeEntries = [];
+      this._attachments = [];
+      this._blocking = [];
+      this._blocked = [];
+      this._activity = [];
+      this._activityError = "";
+      this._activityLoading = false;
+      this._activityLoadingMore = false;
+      this._activityHasMore = false;
+      this._activityCursor = undefined;
+      this._confirmDelete = false;
+      this._confirmDeleteSubtaskId = "";
+      this._showMoveModal = false;
+      this._moving = false;
+
+      if (taskChanged) {
+        this._taskStack = [];
+        this._editingSubtaskId = "";
+      }
+
+      if (this.task) {
+        if (taskChanged) {
+          this._titleDraft = this.task.title ?? "";
+          this._descDraft = this.task.description ?? "";
+          this._editingTitle = false;
+          this._editingDesc = false;
+        }
+        this._loadData();
+        this._loadSubtasks();
+        this._loadTimeEntries();
+        this._loadAttachments();
+        this._loadDependencies();
+        this._loadActivity();
+      }
     }
   }
 
@@ -1545,6 +1582,9 @@ export class PlumeTaskDetailDialog extends LitElement {
 
   disconnectedCallback() {
     super.disconnectedCallback();
+    this.#taskLoadGeneration++;
+    this.#projectDataGeneration++;
+    this.#activityGeneration++;
     this._menuOutsideClick.disconnect();
     document.removeEventListener("keydown", this._onMenuKeydown);
     document.removeEventListener("pointerdown", this._onDescOutsideDown);
@@ -1558,10 +1598,19 @@ export class PlumeTaskDetailDialog extends LitElement {
     }
   }
 
+  #isCurrentTaskRequest(pid: string, tid: string, generation: number): boolean {
+    return (
+      generation === this.#taskLoadGeneration &&
+      this.project?.id === pid &&
+      this.task?.id === tid
+    );
+  }
+
   private async _loadData() {
     const pid = this.project?.id;
     if (!pid || pid === this._loadedProjectId) return;
     this._loadedProjectId = pid;
+    const generation = this.#projectDataGeneration;
 
     const hasCycles = (this.project?.cycle_duration ?? 0) > 0;
     const [membersRes, cyclesRes] = await Promise.all([
@@ -1576,6 +1625,12 @@ export class PlumeTaskDetailDialog extends LitElement {
         : Promise.resolve(null),
     ]);
 
+    if (
+      generation !== this.#projectDataGeneration ||
+      this.project?.id !== pid
+    ) {
+      return;
+    }
     this._members = membersRes?.data?.items ?? [];
     this._cycles = cyclesRes?.data ?? [];
   }
@@ -1585,14 +1640,18 @@ export class PlumeTaskDetailDialog extends LitElement {
     const pid = this.project?.id;
     const tid = this.task?.id;
     if (!pid || !tid) return;
+    const generation = this.#taskLoadGeneration;
     try {
       const { data } = await getProjectsByIdTasksByTaskIdSubtasks({
         path: { id: pid, taskId: tid },
         throwOnError: true,
       });
+      if (!this.#isCurrentTaskRequest(pid, tid, generation)) return;
       this._subtasks = data ?? [];
     } catch {
-      this._subtasks = [];
+      if (this.#isCurrentTaskRequest(pid, tid, generation)) {
+        this._subtasks = [];
+      }
     }
   }
 
@@ -1620,15 +1679,19 @@ export class PlumeTaskDetailDialog extends LitElement {
     const pid = this.project?.id;
     const tid = this.task?.id;
     if (!pid || !tid) return;
+    const generation = this.#taskLoadGeneration;
     try {
       const { data } = await getProjectsByIdTasksByTaskIdTimeEntries({
         path: { id: pid, taskId: tid },
         throwOnError: true,
       });
+      if (!this.#isCurrentTaskRequest(pid, tid, generation)) return;
       this._timeEntries = data ?? [];
       this._startTimerIfActive();
     } catch {
-      this._timeEntries = [];
+      if (this.#isCurrentTaskRequest(pid, tid, generation)) {
+        this._timeEntries = [];
+      }
     }
   }
 
@@ -1736,14 +1799,18 @@ export class PlumeTaskDetailDialog extends LitElement {
     const pid = this.project?.id;
     const tid = this.task?.id;
     if (!pid || !tid) return;
+    const generation = this.#taskLoadGeneration;
     try {
       const { data } = await getProjectsByIdTasksByTaskIdAttachments({
         path: { id: pid, taskId: tid },
         throwOnError: true,
       });
+      if (!this.#isCurrentTaskRequest(pid, tid, generation)) return;
       this._attachments = data ?? [];
     } catch {
-      this._attachments = [];
+      if (this.#isCurrentTaskRequest(pid, tid, generation)) {
+        this._attachments = [];
+      }
     }
   }
 
@@ -1835,12 +1902,16 @@ export class PlumeTaskDetailDialog extends LitElement {
 
   // Property updates
   private async _updateField(field: string, value: unknown) {
-    if (!this.task?.id || !this.project?.id) return;
+    const taskId = this.task?.id;
+    const projectId = this.project?.id;
+    if (!taskId || !projectId) return;
     try {
-      await updateTask(this.project.id, this.task.id, {
+      await updateTask(projectId, taskId, {
         [field]: value,
       } as Record<string, unknown>);
-      void this._loadActivity();
+      if (this.task?.id === taskId && this.project?.id === projectId) {
+        void this._loadActivity();
+      }
     } catch (err) {
       logError("updateField failed:", err);
     }
@@ -1894,17 +1965,21 @@ export class PlumeTaskDetailDialog extends LitElement {
   }
 
   private async _confirmDeleteTask() {
-    if (!this.task?.id || !this.project?.id) return;
-    await deleteTask(this.project.id, this.task.id);
-    this._confirmDelete = false;
+    const taskId = this.task?.id;
+    const projectId = this.project?.id;
+    if (!taskId || !projectId) return;
+    await deleteTask(projectId, taskId);
     this.dispatchEvent(
       new CustomEvent("delete", {
-        detail: this.task.id,
+        detail: taskId,
         bubbles: true,
         composed: true,
       }),
     );
-    this._close();
+    if (this.task?.id === taskId && this.project?.id === projectId) {
+      this._confirmDelete = false;
+      this._close();
+    }
   }
 
   private async _confirmDeleteSubtask() {
@@ -2001,20 +2076,27 @@ export class PlumeTaskDetailDialog extends LitElement {
   }
 
   private async _confirmMove(): Promise<void> {
-    if (!this.task?.id || !this.project?.id || !this._moveProjectId) {
+    const taskId = this.task?.id;
+    const projectId = this.project?.id;
+    const moveProjectId = this._moveProjectId;
+    if (!taskId || !projectId || !moveProjectId) {
       return;
     }
     this._moving = true;
     // to_status_id omitted: the backend assigns the target project's default
     // status so the caller doesn't need to pre-load the target's statuses.
-    const ok = await moveTaskToProject(this.project.id, this.task.id, {
-      to_project_id: this._moveProjectId,
+    const ok = await moveTaskToProject(projectId, taskId, {
+      to_project_id: moveProjectId,
     });
-    this._moving = false;
+    const stillCurrent =
+      this.task?.id === taskId && this.project?.id === projectId;
+    if (stillCurrent) this._moving = false;
     if (ok) {
-      this._showMoveModal = false;
       showToast(msg("Task moved"), { variant: "success" });
-      this._close();
+      if (stillCurrent) {
+        this._showMoveModal = false;
+        this._close();
+      }
     } else {
       showToast(msg("Failed to move task"), { variant: "error" });
     }
@@ -2025,7 +2107,9 @@ export class PlumeTaskDetailDialog extends LitElement {
     const pid = this.project?.id;
     const tid = this.task?.id;
     if (!pid || !tid) return;
+    const generation = this.#taskLoadGeneration;
     const { blocking, blocked } = await fetchTaskDependencies(pid, tid);
+    if (!this.#isCurrentTaskRequest(pid, tid, generation)) return;
     this._blocking = blocking;
     this._blocked = blocked;
   }
@@ -2035,6 +2119,8 @@ export class PlumeTaskDetailDialog extends LitElement {
     const pid = this.project?.id;
     const tid = this.task?.id;
     if (!pid || !tid) return;
+    const taskGeneration = this.#taskLoadGeneration;
+    const activityGeneration = ++this.#activityGeneration;
     this._activityLoading = true;
     this._activityError = "";
     this._activityCursor = undefined;
@@ -2045,17 +2131,34 @@ export class PlumeTaskDetailDialog extends LitElement {
         query: { limit: 20 },
         throwOnError: true,
       });
+      if (
+        !this.#isCurrentTaskRequest(pid, tid, taskGeneration) ||
+        activityGeneration !== this.#activityGeneration
+      ) {
+        return;
+      }
       this._activity = data?.items ?? [];
       this._activityHasMore = data?.has_more ?? false;
       this._activityCursor = data?.next_cursor || undefined;
     } catch (err) {
+      if (
+        !this.#isCurrentTaskRequest(pid, tid, taskGeneration) ||
+        activityGeneration !== this.#activityGeneration
+      ) {
+        return;
+      }
       logError("loadActivity failed:", err);
       this._activity = [];
       this._activityHasMore = false;
       this._activityCursor = undefined;
       this._activityError = msg("Failed to load activity.");
     } finally {
-      this._activityLoading = false;
+      if (
+        this.#isCurrentTaskRequest(pid, tid, taskGeneration) &&
+        activityGeneration === this.#activityGeneration
+      ) {
+        this._activityLoading = false;
+      }
     }
   }
 
@@ -2065,20 +2168,39 @@ export class PlumeTaskDetailDialog extends LitElement {
     const pid = this.project?.id;
     const tid = this.task?.id;
     if (!pid || !tid) return;
+    const taskGeneration = this.#taskLoadGeneration;
+    const activityGeneration = this.#activityGeneration;
+    const cursor = this._activityCursor;
     this._activityLoadingMore = true;
     try {
       const { data } = await getProjectsByIdTasksByTaskIdActivity({
         path: { id: pid, taskId: tid },
-        query: { cursor: this._activityCursor, limit: 20 },
+        query: { cursor, limit: 20 },
         throwOnError: true,
       });
+      if (
+        !this.#isCurrentTaskRequest(pid, tid, taskGeneration) ||
+        activityGeneration !== this.#activityGeneration
+      ) {
+        return;
+      }
       this._activity = [...this._activity, ...(data?.items ?? [])];
       this._activityHasMore = data?.has_more ?? false;
       this._activityCursor = data?.next_cursor || undefined;
     } catch (err) {
-      logError("loadMoreActivity failed:", err);
+      if (
+        this.#isCurrentTaskRequest(pid, tid, taskGeneration) &&
+        activityGeneration === this.#activityGeneration
+      ) {
+        logError("loadMoreActivity failed:", err);
+      }
     } finally {
-      this._activityLoadingMore = false;
+      if (
+        this.#isCurrentTaskRequest(pid, tid, taskGeneration) &&
+        activityGeneration === this.#activityGeneration
+      ) {
+        this._activityLoadingMore = false;
+      }
     }
   }
 

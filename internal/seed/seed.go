@@ -68,7 +68,7 @@ func NewSeeder(db *sql.DB) *Seeder {
 			CustomField:        store.NewCustomFieldStore(q),
 			View:               store.NewViewStore(q),
 			Conversation:       store.NewConversationStore(q, db),
-			Message:            store.NewMessageStore(q),
+			Message:            store.NewMessageStore(q, db),
 			TaskTemplate:       store.NewTaskTemplateStore(q, db),
 			ChannelPerm:        store.NewChannelPermissionStore(q),
 			ChannelProjectLink: store.NewChannelProjectLinkStore(q, db),

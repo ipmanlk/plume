@@ -35,11 +35,18 @@ export const cycles = signal<CyclesState>({
   isLoading: false,
 });
 
+let fetchGeneration = 0;
+let inFlightProjectId = "";
+let inFlightRequest: Promise<DtoCycleResponse[]> | null = null;
+
 export async function fetchCycles(
   projectId: string,
   force = false,
 ): Promise<DtoCycleResponse[]> {
   if (!projectId) return [];
+  if (!force && projectId === inFlightProjectId && inFlightRequest !== null) {
+    return inFlightRequest;
+  }
   if (
     !force &&
     cycles.value.projectId === projectId &&
@@ -47,19 +54,34 @@ export async function fetchCycles(
   ) {
     return cycles.value.cycles;
   }
+  const generation = ++fetchGeneration;
   cycles.value = { projectId, cycles: [], isLoading: true };
-  try {
-    const { data } = await getProjectsByIdCycles({
-      path: { id: projectId },
-      throwOnError: true,
-    });
-    const list = data ?? [];
-    cycles.value = { projectId, cycles: list, isLoading: false };
-    return list;
-  } catch {
-    cycles.value = { projectId, cycles: [], isLoading: false };
-    return [];
-  }
+  const request = (async () => {
+    try {
+      const { data } = await getProjectsByIdCycles({
+        path: { id: projectId },
+        throwOnError: true,
+      });
+      const list = data ?? [];
+      if (generation === fetchGeneration) {
+        cycles.value = { projectId, cycles: list, isLoading: false };
+      }
+      return list;
+    } catch {
+      if (generation === fetchGeneration) {
+        cycles.value = { projectId, cycles: [], isLoading: false };
+      }
+      return [];
+    } finally {
+      if (generation === fetchGeneration) {
+        inFlightProjectId = "";
+        inFlightRequest = null;
+      }
+    }
+  })();
+  inFlightProjectId = projectId;
+  inFlightRequest = request;
+  return request;
 }
 
 export async function createCycle(

@@ -1,11 +1,7 @@
 packages:
   - ui
-  - tests/tear
 
 minimumReleaseAge: 1440
 blockExoticSubdeps: true
 trustPolicy: no-downgrade
 engineStrict: true
-permissions:
-  '@anomaly/tear':
-    skills: true

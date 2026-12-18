@@ -244,7 +244,7 @@ func newTestMesh(t *testing.T) *testMesh {
 		}
 	})
 
-	sfu.SetOnSpeaking(func(userID, orgID string, speaking bool) {
+	sfu.SetOnSpeaking(func(userID, connID, convID, orgID string, speaking bool) {
 		m.speakingMu.Lock()
 		m.speaking[userID] = speaking
 		m.speakingMu.Unlock()

@@ -29,6 +29,7 @@ func (s *DashboardService) GetDashboard(ctx context.Context, params domain.GetDa
 	}
 
 	var allSections []domain.DashboardSectionData
+	orgWide := domain.IsOrgElevatedRole(params.Role)
 
 	for _, st := range sections {
 		title, ok := domain.SectionTitles[st]
@@ -38,25 +39,25 @@ func (s *DashboardService) GetDashboard(ctx context.Context, params domain.GetDa
 		sd := domain.DashboardSectionData{Type: st, Title: title}
 		switch st {
 		case domain.SectionMyTasks:
-			tasks, err := s.repo.MyTasks(ctx, params.OrgID, params.UserID, defaultDashboardLimit)
+			tasks, err := s.repo.MyTasks(ctx, params.OrgID, params.UserID, orgWide, defaultDashboardLimit)
 			if err != nil {
 				return nil, err
 			}
 			sd.Data = tasks
 		case domain.SectionDueSoon:
-			tasks, err := s.repo.DueSoonTasks(ctx, params.OrgID, params.UserID, defaultDashboardLimit)
+			tasks, err := s.repo.DueSoonTasks(ctx, params.OrgID, params.UserID, orgWide, defaultDashboardLimit)
 			if err != nil {
 				return nil, err
 			}
 			sd.Data = tasks
 		case domain.SectionActivity:
-			activities, err := s.repo.RecentActivity(ctx, params.OrgID, params.UserID, defaultDashboardLimit)
+			activities, err := s.repo.RecentActivity(ctx, params.OrgID, params.UserID, orgWide, defaultDashboardLimit)
 			if err != nil {
 				return nil, err
 			}
 			sd.Data = activities
 		case domain.SectionStats:
-			stats, err := s.repo.MyTaskStats(ctx, params.OrgID, params.UserID)
+			stats, err := s.repo.MyTaskStats(ctx, params.OrgID, params.UserID, orgWide)
 			if err != nil {
 				return nil, err
 			}

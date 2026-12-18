@@ -286,12 +286,20 @@ export class PlumeFilterBar extends LitElement {
   private _labels: DtoLabelResponse[] = [];
 
   private _debounceTimer?: ReturnType<typeof setTimeout>;
+  #membersGeneration = 0;
 
   connectedCallback(): void {
     super.connectedCallback();
     this._searchInput = this.filters.search;
     this._fetchMembers();
     this._fetchLabels();
+  }
+
+  protected willUpdate(changed: Map<string, unknown>): void {
+    if (changed.has("projectId")) {
+      this._members = [];
+      this._fetchMembers();
+    }
   }
 
   disconnectedCallback(): void {
@@ -312,18 +320,31 @@ export class PlumeFilterBar extends LitElement {
   }
 
   private async _fetchMembers(): Promise<void> {
-    if (!this.projectId) return;
+    const projectId = this.projectId;
+    if (!projectId) return;
+    const generation = ++this.#membersGeneration;
     try {
       const { data } = await getProjectsByIdMembers({
-        path: { id: this.projectId },
+        path: { id: projectId },
         query: { limit: 100 },
         throwOnError: true,
       });
+      if (
+        generation !== this.#membersGeneration ||
+        this.projectId !== projectId
+      ) {
+        return;
+      }
       this._members =
         (data as { items?: { id: string; name: string | null }[] })?.items ??
         [];
     } catch {
-      this._members = [];
+      if (
+        generation === this.#membersGeneration &&
+        this.projectId === projectId
+      ) {
+        this._members = [];
+      }
     }
   }
 

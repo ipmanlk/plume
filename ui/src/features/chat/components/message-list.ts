@@ -140,6 +140,7 @@ export class PlumeMessageList extends LitElement {
   #signals = new SignalController(this);
   #lastEventSeq = 0;
   #lastMessageCount = 0;
+  #loadGeneration = 0;
 
   connectedCallback(): void {
     super.connectedCallback();
@@ -147,14 +148,16 @@ export class PlumeMessageList extends LitElement {
   }
 
   protected willUpdate(changed: Map<string, unknown>) {
-    if (changed.has("conversationId") && this.conversationId) {
+    if (changed.has("conversationId")) {
+      this.#loadGeneration++;
       this._messages = [];
       this._hasMore = true;
       this._cursor = undefined;
-      this._loading = true;
+      this._loadingMore = false;
       this.#lastEventSeq = 0;
       this.#lastMessageCount = 0;
-      this.#loadMessages();
+      this._loading = Boolean(this.conversationId);
+      if (this.conversationId) this.#loadMessages();
     }
     // Process any new WS events
     this.#processWsEvents();
@@ -191,40 +194,74 @@ export class PlumeMessageList extends LitElement {
   }
 
   async #loadMessages() {
-    if (!this.conversationId) return;
+    const conversationId = this.conversationId;
+    if (!conversationId) return;
+    const generation = ++this.#loadGeneration;
     this._loading = true;
     try {
-      const res = await chatApi.listMessages(this.conversationId, {
+      const res = await chatApi.listMessages(conversationId, {
         limit: 50,
       });
+      if (
+        generation !== this.#loadGeneration ||
+        this.conversationId !== conversationId
+      ) {
+        return;
+      }
       this._messages = res.items || [];
       this._hasMore = res.has_more;
       this._cursor = res.next_cursor;
     } catch {
-      this._messages = [];
+      if (
+        generation === this.#loadGeneration &&
+        this.conversationId === conversationId
+      ) {
+        this._messages = [];
+      }
+    } finally {
+      if (
+        generation === this.#loadGeneration &&
+        this.conversationId === conversationId
+      ) {
+        this._loading = false;
+        this.#scrollToBottom();
+      }
     }
-    this._loading = false;
-    this.#scrollToBottom();
   }
 
   async #loadMore() {
     if (this._loadingMore || !this._hasMore || !this._cursor) return;
+    const conversationId = this.conversationId;
+    const generation = this.#loadGeneration;
+    const cursor = this._cursor;
     this._loadingMore = true;
     const el = this._scrollEl;
     const prevScrollHeight = el?.scrollHeight ?? 0;
     const prevScrollTop = el?.scrollTop ?? 0;
     try {
-      const res = await chatApi.listMessages(this.conversationId, {
-        before: this._cursor,
+      const res = await chatApi.listMessages(conversationId, {
+        before: cursor,
         limit: 50,
       });
+      if (
+        generation !== this.#loadGeneration ||
+        this.conversationId !== conversationId
+      ) {
+        return;
+      }
       this._messages = [...(res.items || []), ...this._messages];
       this._hasMore = res.has_more;
       this._cursor = res.next_cursor;
     } catch {
       // ignore
+    } finally {
+      if (
+        generation === this.#loadGeneration &&
+        this.conversationId === conversationId
+      ) {
+        this._loadingMore = false;
+      }
     }
-    this._loadingMore = false;
     // Preserve scroll position after prepending older messages
     requestAnimationFrame(() => {
       if (el) {

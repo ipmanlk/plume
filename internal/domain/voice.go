@@ -57,7 +57,9 @@ type VoiceSignalMsg struct {
 // detector. Queued internally by VoiceService so the RTP reader loop never
 // blocks on DB I/O or broadcasts.
 type SpeakingEvent struct {
-	OrgID    string
-	UserID   string
-	Speaking bool
+	OrgID          string
+	ConversationID string
+	UserID         string
+	ConnectionID   string
+	Speaking       bool
 }

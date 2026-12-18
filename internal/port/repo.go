@@ -292,6 +292,7 @@ type MessageRepository interface {
 	GetByID(ctx context.Context, id, convID string) (*domain.Message, error)
 	GetByIDAnyConv(ctx context.Context, id string) (*domain.Message, error)
 	Create(ctx context.Context, msg *domain.Message) error
+	CreateWithAttachments(ctx context.Context, msg *domain.Message, attachments []domain.MessageAttachment, uploadedBy string) error
 	Update(ctx context.Context, msg *domain.Message) error
 	SoftDelete(ctx context.Context, id, convID string) error
 	Pin(ctx context.Context, id, convID, pinnedBy string) error
@@ -365,10 +366,10 @@ type SearchRepository interface {
 }
 
 type DashboardRepository interface {
-	MyTasks(ctx context.Context, orgID, userID string, limit int) ([]*domain.DashboardTask, error)
-	DueSoonTasks(ctx context.Context, orgID, userID string, limit int) ([]*domain.DashboardTask, error)
-	MyTaskStats(ctx context.Context, orgID, userID string) (*domain.DashboardStats, error)
-	RecentActivity(ctx context.Context, orgID, userID string, limit int) ([]*domain.DashboardActivity, error)
+	MyTasks(ctx context.Context, orgID, userID string, orgWide bool, limit int) ([]*domain.DashboardTask, error)
+	DueSoonTasks(ctx context.Context, orgID, userID string, orgWide bool, limit int) ([]*domain.DashboardTask, error)
+	MyTaskStats(ctx context.Context, orgID, userID string, orgWide bool) (*domain.DashboardStats, error)
+	RecentActivity(ctx context.Context, orgID, userID string, orgWide bool, limit int) ([]*domain.DashboardActivity, error)
 	OrgProjects(ctx context.Context, orgID string) ([]*domain.DashboardProject, error)
 	OrgProjectsForUser(ctx context.Context, orgID, userID string) ([]*domain.DashboardProject, error)
 	GetPreferences(ctx context.Context, orgID, userID string) ([]domain.SectionType, error)

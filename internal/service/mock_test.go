@@ -1266,8 +1266,10 @@ func (m *mockConversationRepo) CreateWithMembers(_ context.Context, conv *domain
 }
 
 type mockMessageRepo struct {
-	msgsByID  map[string]*domain.Message
-	searchErr error
+	msgsByID       map[string]*domain.Message
+	attRepo        port.MessageAttachmentRepository
+	pendingAttRepo port.PendingAttachmentRepository
+	searchErr      error
 }
 
 func newMockMessageRepo() *mockMessageRepo {
@@ -1320,6 +1322,31 @@ func (m *mockMessageRepo) GetByIDAnyConv(ctx context.Context, id string) (*domai
 func (m *mockMessageRepo) Create(ctx context.Context, msg *domain.Message) error {
 	cp := *msg
 	m.msgsByID[cp.ID] = &cp
+	return nil
+}
+
+func (m *mockMessageRepo) CreateWithAttachments(ctx context.Context, msg *domain.Message, attachments []domain.MessageAttachment, uploadedBy string) error {
+	if err := m.Create(ctx, msg); err != nil {
+		return err
+	}
+	for _, att := range attachments {
+		attachment := att
+		if m.attRepo != nil {
+			if err := m.attRepo.Create(ctx, &attachment); err != nil {
+				delete(m.msgsByID, msg.ID)
+				return err
+			}
+		}
+		if m.pendingAttRepo != nil {
+			if err := m.pendingAttRepo.Delete(ctx, att.ID); err != nil {
+				delete(m.msgsByID, msg.ID)
+				if m.attRepo != nil {
+					_ = m.attRepo.Delete(ctx, att.ID)
+				}
+				return err
+			}
+		}
+	}
 	return nil
 }
 
@@ -1834,8 +1861,9 @@ func (m *mockPermRepo) SetUserOverrides(ctx context.Context, channelID string, o
 // --- Voice mocks ---
 
 type mockVoiceParticipantRepo struct {
-	participants map[string]*domain.VoiceParticipant // key: convID:userID
-	userNames    map[string]string                   // userID -> display name; used by ListByConversationWithUser
+	participants               map[string]*domain.VoiceParticipant // key: convID:userID
+	userNames                  map[string]string                   // userID -> display name; used by ListByConversationWithUser
+	listActiveVoiceForUserHook func()
 }
 
 func newMockVoiceParticipantRepo() *mockVoiceParticipantRepo {
@@ -1911,9 +1939,13 @@ func (m *mockVoiceParticipantRepo) Get(ctx context.Context, orgID, convID, userI
 func (m *mockVoiceParticipantRepo) ListActiveVoiceForUser(ctx context.Context, orgID, userID string) ([]*domain.VoiceParticipant, error) {
 	var result []*domain.VoiceParticipant
 	for _, p := range m.participants {
-		if p.UserID == userID {
-			result = append(result, p)
+		if p.UserID == userID && p.OrgID == orgID {
+			cp := *p
+			result = append(result, &cp)
 		}
+	}
+	if m.listActiveVoiceForUserHook != nil {
+		m.listActiveVoiceForUserHook()
 	}
 	return result, nil
 }
@@ -2018,7 +2050,8 @@ func (m *mockVoiceSFU) SetMuted(ctx context.Context, userID, convID string, mute
 }
 
 // Callback setters: allow the mock to be wired up like the real SFU
-func (m *mockVoiceSFU) SetOnSpeaking(fn func(userID, orgID string, speaking bool)) {}
+func (m *mockVoiceSFU) SetOnSpeaking(fn func(userID, connID, convID, orgID string, speaking bool)) {
+}
 func (m *mockVoiceSFU) SetOnSubscriberOffer(fn func(subscriberID, subscriberConnID, publisherID, convID, orgID, sdp string)) {
 }
 func (m *mockVoiceSFU) SetOnICECandidate(fn func(userID, connID, convID, orgID, candidateJSON string)) {

@@ -176,6 +176,31 @@ func TestSFU_MuteStopsAudioReachingSubscribers(t *testing.T) {
 	}
 }
 
+func TestSFU_LateSubscriberStartsMutedForMutedPublisher(t *testing.T) {
+	skipIfNoNetwork(t)
+	mesh := newTestMesh(t)
+
+	alice := mesh.join("alice", "conn-a")
+	if err := mesh.sfu.SetMuted(testCtx(), "alice", "conv-test", true); err != nil {
+		t.Fatalf("SetMuted(true): %v", err)
+	}
+	mesh.join("bob", "conn-b")
+
+	// The publisher's first track arrives only after mute, so Bob's forwarder
+	// is created after SetMuted has already scanned the room.
+	alice.sendAudio(40)
+	if !waitForSubscriberPC(mesh, "bob", "alice", 3*time.Second) {
+		t.Fatal("bob's subscriber PC for alice was never created")
+	}
+	time.Sleep(200 * time.Millisecond)
+	alice.sendAudio(60)
+	time.Sleep(300 * time.Millisecond)
+
+	if received := mesh.countReceived("bob", "alice"); received != 0 {
+		t.Fatalf("muted publisher audio reached late subscriber (%d packets)", received)
+	}
+}
+
 // TestSFU_SpeakingDetection_EndToEnd verifies the full speaking-detection
 // chain: real RTP packets carrying the RFC 6464 audio-level extension →
 // trackReader → audioLevelDetector → onSpeaking callback. The existing

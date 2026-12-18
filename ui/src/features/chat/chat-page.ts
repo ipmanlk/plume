@@ -4,6 +4,7 @@ import { customElement, property } from "lit/decorators.js";
 import { SignalController } from "@/lib/signal-controller";
 import { activeConversation, conversationList } from "./store";
 import { chatApi } from "./api";
+import { loadIfCurrent } from "@/lib/async";
 import { showToast } from "@/components/ui/toast-store";
 import "@/layouts/app-layout.ts";
 import "./components/chat-layout.ts";
@@ -61,16 +62,21 @@ export class PlumeChatPage extends LitElement {
       return;
     }
 
-    try {
-      const conv = await chatApi.getConversation(id);
-      activeConversation.value = conv;
-      this.#syncedId = id;
-    } catch (err) {
-      logError("chat-page: failed to load conversation:", err);
-      showToast(msg("Failed to load conversation"), { variant: "error" });
-      activeConversation.value = null;
-      this.#syncedId = "";
-    }
+    await loadIfCurrent(
+      id,
+      () => (this.isConnected ? this.conversationId : ""),
+      () => chatApi.getConversation(id),
+      (conv) => {
+        activeConversation.value = conv;
+        this.#syncedId = id;
+      },
+      (err) => {
+        logError("chat-page: failed to load conversation:", err);
+        showToast(msg("Failed to load conversation"), { variant: "error" });
+        activeConversation.value = null;
+        this.#syncedId = "";
+      },
+    );
   }
 
   protected render() {

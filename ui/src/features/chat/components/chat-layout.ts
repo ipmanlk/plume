@@ -98,6 +98,8 @@ export class PlumeChatLayout extends LitElement {
   #signals = new SignalController(this);
   #activeConvId = "";
   #prevPermissionsConvId = "";
+  #permissionsGeneration = 0;
+  #loadDataGeneration = 0;
   #loaded = false;
   #prevMode: ChatMode = "workspace";
   #prevWs: WebSocket | null = null;
@@ -185,8 +187,15 @@ export class PlumeChatLayout extends LitElement {
 
   async #loadData() {
     const scope = this.mode === "dms" ? "dms" : "workspace";
+    const generation = ++this.#loadDataGeneration;
     try {
       const res = await chatApi.listConversations({ scope, limit: 100 });
+      if (
+        generation !== this.#loadDataGeneration ||
+        scope !== (this.mode === "dms" ? "dms" : "workspace")
+      ) {
+        return;
+      }
       conversationList.value = res.items;
 
       const active = activeConversation.value;
@@ -200,6 +209,7 @@ export class PlumeChatLayout extends LitElement {
 
     try {
       const res = await chatApi.listPresence();
+      if (generation !== this.#loadDataGeneration) return;
       const map: Record<string, UserPresence> = {};
       res.items.forEach((p) => (map[p.user_id] = p));
       presence.value = { ...presence.value, ...map };
@@ -418,15 +428,35 @@ export class PlumeChatLayout extends LitElement {
 
   #syncPermissions() {
     const conv = activeConversation.value;
-    if (!conv?.id || conv.id === this.#prevPermissionsConvId) return;
+    if (!conv?.id) {
+      this.#permissionsGeneration++;
+      this.#prevPermissionsConvId = "";
+      channelPermissions.value = null;
+      return;
+    }
+    if (conv.id === this.#prevPermissionsConvId) return;
     this.#prevPermissionsConvId = conv.id;
+    const generation = ++this.#permissionsGeneration;
+    const convID = conv.id;
+    channelPermissions.value = null;
     chatApi
-      .myPermissions(conv.id)
+      .myPermissions(convID)
       .then((perms) => {
+        if (
+          generation !== this.#permissionsGeneration ||
+          activeConversation.value?.id !== convID
+        ) {
+          return;
+        }
         channelPermissions.value = perms;
       })
       .catch(() => {
-        channelPermissions.value = null;
+        if (
+          generation === this.#permissionsGeneration &&
+          activeConversation.value?.id === convID
+        ) {
+          channelPermissions.value = null;
+        }
       });
   }
 

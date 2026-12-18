@@ -187,6 +187,8 @@ export class PlumeChatArea extends LitElement {
   `;
 
   #signals = new SignalController(this);
+  #lastConversationId = "";
+  #renameGeneration = 0;
 
   @state()
   private _renameOpen = false;
@@ -199,6 +201,22 @@ export class PlumeChatArea extends LitElement {
 
   @state()
   private _renameError = "";
+
+  protected willUpdate(_changedProps: Map<string, unknown>): void {
+    // activeConversation is a signal, not a Lit property; SignalController can
+    // schedule this update with no changed Lit properties. The conversation ID
+    // below is therefore the relevant change guard.
+    const conversationId = activeConversation.value?.id ?? "";
+    if (conversationId === this.#lastConversationId) return;
+    this.#lastConversationId = conversationId;
+    this.#renameGeneration++;
+    if (this._renameOpen || this._renameSaving) {
+      this._renameOpen = false;
+      this._renameValue = "";
+      this._renameError = "";
+      this._renameSaving = false;
+    }
+  }
 
   connectedCallback(): void {
     super.connectedCallback();
@@ -310,6 +328,7 @@ export class PlumeChatArea extends LitElement {
       this._renameError = "Name is required.";
       return;
     }
+    const generation = ++this.#renameGeneration;
     this._renameSaving = true;
     this._renameError = "";
     try {
@@ -317,13 +336,25 @@ export class PlumeChatArea extends LitElement {
       conversationList.value = conversationList.value.map((c) =>
         c.id === conv.id ? { ...c, ...updated } : c,
       );
-      activeConversation.value = { ...conv, ...updated };
-      this._renameOpen = false;
+      if (
+        generation === this.#renameGeneration &&
+        activeConversation.value?.id === conv.id
+      ) {
+        activeConversation.value = { ...conv, ...updated };
+        this._renameOpen = false;
+      }
     } catch (err: unknown) {
-      this._renameError =
-        err instanceof Error ? err.message : msg("Failed to rename.");
+      if (
+        generation === this.#renameGeneration &&
+        activeConversation.value?.id === conv.id
+      ) {
+        this._renameError =
+          err instanceof Error ? err.message : msg("Failed to rename.");
+      }
     } finally {
-      this._renameSaving = false;
+      if (generation === this.#renameGeneration) {
+        this._renameSaving = false;
+      }
     }
   }
 

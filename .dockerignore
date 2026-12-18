@@ -56,7 +56,6 @@ sqlc.yaml
 
 # Go e2e tests (source is in internal/, tests are not compiled into the binary)
 internal/e2e
-tests/tear
 
 # Agent / harness tooling
 .agents

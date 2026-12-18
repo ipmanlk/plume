@@ -60,7 +60,7 @@ func setupMessageStoreTest(t *testing.T) (context.Context, *sql.DB, *MessageStor
 		t.Fatalf("insert member: %v", err)
 	}
 
-	msgStore := NewMessageStore(q)
+	msgStore := NewMessageStore(q, conn)
 	reactionStore := NewReactionStore(q)
 	return ctx, conn, msgStore, reactionStore, orgID, userID
 }
@@ -105,6 +105,53 @@ func TestMessageStore_CreateAndGet(t *testing.T) {
 	}
 	if got.Sender == nil || got.Sender.Name != "Alice" {
 		t.Errorf("expected sender with name Alice, got %+v", got.Sender)
+	}
+}
+
+func TestMessageStore_CreateWithAttachmentsRollsBackWhenAttachmentWriteFails(t *testing.T) {
+	ctx, _, msgStore, _, orgID, userID := setupMessageStoreTest(t)
+	attStore := NewMessageAttachmentStore(msgStore.q)
+	pendingStore := NewPendingAttachmentStore(msgStore.q)
+
+	if err := msgStore.Create(ctx, &domain.Message{
+		ID: "existing-message", ConversationID: "conv-1", OrgID: orgID,
+		SenderID: userID, Content: "existing",
+	}); err != nil {
+		t.Fatalf("create existing message: %v", err)
+	}
+	if err := attStore.Create(ctx, &domain.MessageAttachment{
+		ID: "duplicate-id", MessageID: "existing-message", FileName: "existing.pdf",
+		StoragePath: "chat/conv-1/existing",
+	}); err != nil {
+		t.Fatalf("create existing attachment: %v", err)
+	}
+	if err := pendingStore.Create(ctx, &domain.PendingAttachment{
+		ID: "duplicate-id", ConversationID: "conv-1", FileName: "pending.pdf",
+		FileSize: 20, ContentType: "application/pdf", StoragePath: "chat/conv-1/pending",
+		UploadedBy: userID,
+	}); err != nil {
+		t.Fatalf("create pending attachment: %v", err)
+	}
+
+	err := msgStore.CreateWithAttachments(ctx, &domain.Message{
+		ID: "rolled-back-message", ConversationID: "conv-1", OrgID: orgID,
+		SenderID: userID, Content: "",
+	}, []domain.MessageAttachment{{
+		ID: "duplicate-id", MessageID: "rolled-back-message", FileName: "pending.pdf",
+		StoragePath: "chat/conv-1/pending",
+	}}, userID)
+	if err == nil {
+		t.Fatal("CreateWithAttachments() error = nil, want attachment uniqueness error")
+	}
+	if _, err := msgStore.GetByID(ctx, "rolled-back-message", "conv-1"); err == nil {
+		t.Fatal("message remained after attachment insert failure")
+	}
+	pending, err := pendingStore.GetByID(ctx, "duplicate-id", userID)
+	if err != nil {
+		t.Fatalf("pending attachment was consumed after rollback: %v", err)
+	}
+	if pending.StoragePath != "chat/conv-1/pending" {
+		t.Fatalf("pending attachment storage path = %q, want original upload", pending.StoragePath)
 	}
 }
 
@@ -726,7 +773,7 @@ func TestMessageStore_Search_ProjectLinkedChannel(t *testing.T) {
 	}
 
 	q := sqlc.New(conn)
-	msgStore := NewMessageStore(q)
+	msgStore := NewMessageStore(q, conn)
 
 	orgID := "org-1"
 	userID := "user-1"

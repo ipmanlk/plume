@@ -7,6 +7,13 @@ JOIN projects p ON p.id = t.project_id AND p.org_id = @org_id
 JOIN task_statuses ts ON ts.id = t.status_id
 WHERE t.org_id = @org_id
   AND t.completed_at IS NULL
+  AND (
+    CAST(@org_wide AS INTEGER) = 1
+    OR EXISTS (
+      SELECT 1 FROM project_members pm
+      WHERE pm.project_id = t.project_id AND pm.user_id = @user_id
+    )
+  )
 ORDER BY CASE WHEN t.priority = 'urgent' THEN 0 WHEN t.priority = 'high' THEN 1 WHEN t.priority = 'medium' THEN 2 ELSE 3 END,
          t.due_at ASC NULLS LAST,
          t.updated_at DESC
@@ -22,6 +29,13 @@ JOIN task_statuses ts ON ts.id = t.status_id
 WHERE t.org_id = @org_id
   AND t.due_at IS NOT NULL
   AND t.completed_at IS NULL
+  AND (
+    CAST(@org_wide AS INTEGER) = 1
+    OR EXISTS (
+      SELECT 1 FROM project_members pm
+      WHERE pm.project_id = t.project_id AND pm.user_id = @user_id
+    )
+  )
 ORDER BY t.due_at ASC
 LIMIT @limit;
 
@@ -29,17 +43,32 @@ LIMIT @limit;
 SELECT
   (SELECT COUNT(*) FROM tasks t
    JOIN task_assignees ta ON ta.task_id = t.id AND ta.user_id = @user_id
-   WHERE t.org_id = @org_id AND t.completed_at IS NULL) AS assigned_count,
+   WHERE t.org_id = @org_id AND t.completed_at IS NULL
+     AND (CAST(@org_wide AS INTEGER) = 1 OR EXISTS (
+       SELECT 1 FROM project_members pm WHERE pm.project_id = t.project_id AND pm.user_id = @user_id
+     ))) AS assigned_count,
   (SELECT COUNT(*) FROM tasks t
    JOIN task_assignees ta ON ta.task_id = t.id AND ta.user_id = @user_id
-   WHERE t.org_id = @org_id AND t.due_at IS NOT NULL AND t.due_at < datetime('now') AND t.completed_at IS NULL) AS overdue_count,
+   WHERE t.org_id = @org_id AND t.due_at IS NOT NULL AND t.due_at < datetime('now') AND t.completed_at IS NULL
+     AND (CAST(@org_wide AS INTEGER) = 1 OR EXISTS (
+       SELECT 1 FROM project_members pm WHERE pm.project_id = t.project_id AND pm.user_id = @user_id
+     ))) AS overdue_count,
   (SELECT COUNT(*) FROM tasks t
    JOIN task_assignees ta ON ta.task_id = t.id AND ta.user_id = @user_id
-   WHERE t.org_id = @org_id AND t.due_at IS NOT NULL AND t.due_at >= datetime('now') AND t.due_at < datetime('now', '+7 days') AND t.completed_at IS NULL) AS due_this_week_count,
+   WHERE t.org_id = @org_id AND t.due_at IS NOT NULL AND t.due_at >= datetime('now') AND t.due_at < datetime('now', '+7 days') AND t.completed_at IS NULL
+     AND (CAST(@org_wide AS INTEGER) = 1 OR EXISTS (
+       SELECT 1 FROM project_members pm WHERE pm.project_id = t.project_id AND pm.user_id = @user_id
+     ))) AS due_this_week_count,
   (SELECT COUNT(*) FROM tasks t
    JOIN task_assignees ta ON ta.task_id = t.id AND ta.user_id = @user_id
-   WHERE t.org_id = @org_id AND t.completed_at IS NOT NULL) AS completed_count,
-  (SELECT COUNT(*) FROM projects WHERE org_id = @org_id) AS total_projects;
+   WHERE t.org_id = @org_id AND t.completed_at IS NOT NULL
+     AND (CAST(@org_wide AS INTEGER) = 1 OR EXISTS (
+       SELECT 1 FROM project_members pm WHERE pm.project_id = t.project_id AND pm.user_id = @user_id
+     ))) AS completed_count,
+  (SELECT COUNT(*) FROM projects p WHERE p.org_id = @org_id
+   AND (CAST(@org_wide AS INTEGER) = 1 OR EXISTS (
+     SELECT 1 FROM project_members pm WHERE pm.project_id = p.id AND pm.user_id = @user_id
+   ))) AS total_projects;
 
 -- name: RecentActivity :many
 SELECT n.id, n.type, n.title, n.body, n.link,
@@ -48,9 +77,20 @@ SELECT n.id, n.type, n.title, n.body, n.link,
        COALESCE(p.slug, '') AS project_slug
 FROM notifications n
 LEFT JOIN users u ON u.id = n.actor_id
-LEFT JOIN tasks t ON t.id = n.entity_id AND n.entity_type = 'task'
-LEFT JOIN projects p ON p.id = t.project_id
+LEFT JOIN tasks t ON t.id = n.entity_id AND n.entity_type = 'task' AND t.org_id = @org_id
+LEFT JOIN projects p ON p.id = t.project_id AND p.org_id = @org_id
 WHERE n.user_id = @user_id AND n.org_id = @org_id
+  AND (
+    CAST(@org_wide AS INTEGER) = 1
+    OR n.entity_type != 'task'
+    OR (
+      t.id IS NOT NULL
+      AND EXISTS (
+        SELECT 1 FROM project_members pm
+        WHERE pm.project_id = t.project_id AND pm.user_id = @user_id
+      )
+    )
+  )
 ORDER BY n.created_at DESC
 LIMIT @limit;
 

@@ -84,6 +84,7 @@ export class PlumePinnedMessagesBar extends LitElement {
   private _loading = false;
   #signals = new SignalController(this);
   #lastEventSeq = 0;
+  #loadGeneration = 0;
 
   connectedCallback(): void {
     super.connectedCallback();
@@ -91,13 +92,18 @@ export class PlumePinnedMessagesBar extends LitElement {
   }
 
   protected willUpdate(changed: Map<string, unknown>) {
-    if (
-      changed.has("conversationId") &&
-      this.conversationId &&
-      (this.conversationType === "channel" || this.conversationType === "voice")
-    ) {
+    if (changed.has("conversationId") || changed.has("conversationType")) {
+      this.#loadGeneration++;
       this._pinned = [];
-      this.#loadPinned();
+      if (
+        this.conversationId &&
+        (this.conversationType === "channel" ||
+          this.conversationType === "voice")
+      ) {
+        this.#loadPinned();
+      } else {
+        this._loading = false;
+      }
     }
     const events = wsMessageEvents.value;
     const newEvents = events.filter((e) => e.seq > this.#lastEventSeq);
@@ -113,14 +119,33 @@ export class PlumePinnedMessagesBar extends LitElement {
   }
 
   async #loadPinned() {
+    const conversationId = this.conversationId;
+    const generation = ++this.#loadGeneration;
     this._loading = true;
     try {
-      const res = await chatApi.listPinned(this.conversationId);
+      const res = await chatApi.listPinned(conversationId);
+      if (
+        generation !== this.#loadGeneration ||
+        conversationId !== this.conversationId
+      ) {
+        return;
+      }
       this._pinned = res.items || [];
     } catch {
-      this._pinned = [];
+      if (
+        generation === this.#loadGeneration &&
+        conversationId === this.conversationId
+      ) {
+        this._pinned = [];
+      }
+    } finally {
+      if (
+        generation === this.#loadGeneration &&
+        conversationId === this.conversationId
+      ) {
+        this._loading = false;
+      }
     }
-    this._loading = false;
   }
 
   private _toggle() {

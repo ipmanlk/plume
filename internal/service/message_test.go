@@ -124,6 +124,97 @@ func TestMessageService_SendMessage_RequiresContent(t *testing.T) {
 	}
 }
 
+func TestMessageService_SendMessage_RejectsInvalidAttachmentWithoutCreatingEmptyMessage(t *testing.T) {
+	ctx := context.Background()
+	msgRepo := newMockMessageRepo()
+	convRepo := newMockConversationRepo()
+	convRepo.Create(ctx, &domain.Conversation{ID: "conv-1", OrgID: "org-1", Type: domain.ConvChannel, Name: "general"})
+	convRepo.AddMember(ctx, "org-1", "conv-1", "user-1")
+
+	svc := NewMessageService(MessageServiceDeps{
+		MsgRepo:            msgRepo,
+		ConvRepo:           convRepo,
+		OrgRepo:            newMockOrgRepo(true),
+		ProjectRepo:        newMockProjectRepo(),
+		TaskRepo:           newMockTaskRepo(),
+		UserRepo:           newMockUserRepo(),
+		AttRepo:            newMockMessageAttachmentRepo(),
+		PendingAttRepo:     newMockPendingAttachmentRepo(),
+		ReactionRepo:       newMockReactionRepo(),
+		PrefRepo:           newMockUserPrefRepo(),
+		NotifSvc:           newMockNotificationService(),
+		ChannelPermService: newMockChannelPermissionService(),
+		Broadcaster:        newMockBroadcaster(),
+		I18n:               testBundle,
+		Log:                slog.Default(),
+	})
+
+	_, err := svc.SendMessage(ctx, domain.CreateMessageParams{
+		ConversationID: "conv-1",
+		OrgID:          "org-1",
+		SenderID:       "user-1",
+		AttachmentIDs:  []string{"missing-attachment"},
+	})
+	if err == nil {
+		t.Fatal("SendMessage() error = nil, want invalid attachment error")
+	}
+	if len(msgRepo.msgsByID) != 0 {
+		t.Fatalf("SendMessage() persisted %d message(s) after invalid attachment", len(msgRepo.msgsByID))
+	}
+}
+
+func TestMessageService_SendMessage_RejectsAttachmentFromDifferentConversation(t *testing.T) {
+	ctx := context.Background()
+	msgRepo := newMockMessageRepo()
+	convRepo := newMockConversationRepo()
+	convRepo.Create(ctx, &domain.Conversation{ID: "conv-1", OrgID: "org-1", Type: domain.ConvChannel, Name: "general"})
+	convRepo.Create(ctx, &domain.Conversation{ID: "conv-2", OrgID: "org-1", Type: domain.ConvChannel, Name: "private"})
+	convRepo.AddMember(ctx, "org-1", "conv-1", "user-1")
+	convRepo.AddMember(ctx, "org-1", "conv-2", "user-1")
+	pendingRepo := newMockPendingAttachmentRepo()
+	if err := pendingRepo.Create(ctx, &domain.PendingAttachment{
+		ID: "private-upload", ConversationID: "conv-2", FileName: "private.pdf",
+		FileSize: 64, ContentType: "application/pdf", StoragePath: "chat/conv-2/private-upload",
+		UploadedBy: "user-1",
+	}); err != nil {
+		t.Fatalf("Create(pending attachment): %v", err)
+	}
+
+	svc := NewMessageService(MessageServiceDeps{
+		MsgRepo:            msgRepo,
+		ConvRepo:           convRepo,
+		OrgRepo:            newMockOrgRepo(true),
+		ProjectRepo:        newMockProjectRepo(),
+		TaskRepo:           newMockTaskRepo(),
+		UserRepo:           newMockUserRepo(),
+		AttRepo:            newMockMessageAttachmentRepo(),
+		PendingAttRepo:     pendingRepo,
+		ReactionRepo:       newMockReactionRepo(),
+		PrefRepo:           newMockUserPrefRepo(),
+		NotifSvc:           newMockNotificationService(),
+		ChannelPermService: newMockChannelPermissionService(),
+		Broadcaster:        newMockBroadcaster(),
+		I18n:               testBundle,
+		Log:                slog.Default(),
+	})
+
+	_, err := svc.SendMessage(ctx, domain.CreateMessageParams{
+		ConversationID: "conv-1",
+		OrgID:          "org-1",
+		SenderID:       "user-1",
+		AttachmentIDs:  []string{"private-upload"},
+	})
+	if err == nil {
+		t.Fatal("SendMessage() error = nil, want cross-conversation attachment rejection")
+	}
+	if len(msgRepo.msgsByID) != 0 {
+		t.Fatalf("SendMessage() persisted %d message(s) after rejecting attachment", len(msgRepo.msgsByID))
+	}
+	if _, err := pendingRepo.GetByID(ctx, "private-upload", "user-1"); err != nil {
+		t.Fatalf("pending attachment was consumed after rejection: %v", err)
+	}
+}
+
 func TestMessageService_SendMessage_RequiresMembership(t *testing.T) {
 	ctx := context.Background()
 	convRepo := newMockConversationRepo()
@@ -883,6 +974,51 @@ func TestMessageService_AddRemoveReaction(t *testing.T) {
 	}
 }
 
+func TestMessageService_RemoveReaction_RejectsMessageFromDifferentConversation(t *testing.T) {
+	ctx := context.Background()
+	msgRepo := newMockMessageRepo()
+	convRepo := newMockConversationRepo()
+	convRepo.Create(ctx, &domain.Conversation{ID: "accessible", OrgID: "org-1", Type: domain.ConvChannel, Name: "accessible"})
+	convRepo.Create(ctx, &domain.Conversation{ID: "inaccessible", OrgID: "org-1", Type: domain.ConvChannel, Name: "inaccessible"})
+	convRepo.AddMember(ctx, "org-1", "accessible", "user-1")
+	if err := msgRepo.Create(ctx, &domain.Message{
+		ID: "foreign-message", ConversationID: "inaccessible", OrgID: "org-1",
+		SenderID: "user-2", Content: "private",
+	}); err != nil {
+		t.Fatalf("Create(message): %v", err)
+	}
+	reactionRepo := newMockReactionRepo()
+	if err := reactionRepo.Add(ctx, "org-1", "foreign-message", "user-1", "👀"); err != nil {
+		t.Fatalf("Add(reaction): %v", err)
+	}
+	broadcaster := newMockBroadcaster()
+	svc := NewMessageService(MessageServiceDeps{
+		MsgRepo:      msgRepo,
+		ConvRepo:     convRepo,
+		ReactionRepo: reactionRepo,
+		Broadcaster:  broadcaster,
+		Log:          slog.Default(),
+	})
+
+	err := svc.RemoveReaction(ctx, domain.RemoveReactionParams{
+		MsgID: "foreign-message", ConvID: "accessible", UserID: "user-1",
+		OrgID: "org-1", Emoji: "👀",
+	})
+	if err == nil {
+		t.Fatal("RemoveReaction() error = nil, want conversation mismatch rejection")
+	}
+	reactions, err := reactionRepo.ListForMessages(ctx, []string{"foreign-message"})
+	if err != nil {
+		t.Fatalf("ListForMessages(): %v", err)
+	}
+	if len(reactions) != 1 {
+		t.Fatalf("reaction count after rejection = %d, want 1", len(reactions))
+	}
+	if len(broadcaster.messages) != 0 {
+		t.Fatalf("broadcast %d event(s) for rejected cross-conversation removal", len(broadcaster.messages))
+	}
+}
+
 func TestMessageService_NotificationLevelRespected(t *testing.T) {
 	ctx := context.Background()
 	convRepo := newMockConversationRepo()
@@ -977,6 +1113,9 @@ func TestMessageService_SendMessage_WithAttachments(t *testing.T) {
 
 	pendingRepo := newMockPendingAttachmentRepo()
 	pendingRepo.Create(ctx, &domain.PendingAttachment{ID: "att-1", ConversationID: "conv-1", FileName: "doc.pdf", FileSize: 123, ContentType: "application/pdf", StoragePath: "chat/conv-1/att-1", UploadedBy: "user-1"})
+	attRepo := newMockMessageAttachmentRepo()
+	msgRepo.attRepo = attRepo
+	msgRepo.pendingAttRepo = pendingRepo
 
 	svc := NewMessageService(MessageServiceDeps{
 		MsgRepo:            msgRepo,
@@ -985,7 +1124,7 @@ func TestMessageService_SendMessage_WithAttachments(t *testing.T) {
 		ProjectRepo:        newMockProjectRepo(),
 		TaskRepo:           newMockTaskRepo(),
 		UserRepo:           newMockUserRepo(),
-		AttRepo:            newMockMessageAttachmentRepo(),
+		AttRepo:            attRepo,
 		PendingAttRepo:     pendingRepo,
 		ReactionRepo:       newMockReactionRepo(),
 		PrefRepo:           newMockUserPrefRepo(),

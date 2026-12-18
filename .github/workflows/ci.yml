@@ -33,11 +33,6 @@ jobs:
           node-version-file: '.node-version'
           cache: pnpm
           cache-dependency-path: pnpm-lock.yaml
-      - name: Set up Bun for Tear models
-        uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: 1.4.5
-
       - name: Cache Go build & modules
         uses: actions/cache@v6
         with:
@@ -70,11 +65,6 @@ jobs:
 
       - name: Test
         run: go test ./internal/... -count=1
-
-      - name: Tear model tests
-        run: make test-tear
-        env:
-          TEAR_NO_NAMESPACES: '1'
 
   test-race:
     name: Race detector

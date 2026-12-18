@@ -2,6 +2,7 @@ package store
 
 import (
 	"context"
+	"database/sql"
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
@@ -16,11 +17,12 @@ var _ port.MessageRepository = (*MessageStore)(nil)
 var _ port.ReactionRepository = (*ReactionStore)(nil)
 
 type MessageStore struct {
-	q *sqlc.Queries
+	q  *sqlc.Queries
+	db *sql.DB
 }
 
-func NewMessageStore(q *sqlc.Queries) *MessageStore {
-	return &MessageStore{q: q}
+func NewMessageStore(q *sqlc.Queries, db *sql.DB) *MessageStore {
+	return &MessageStore{q: q, db: db}
 }
 
 type msgCursor struct {
@@ -138,7 +140,67 @@ func (s *MessageStore) GetByIDAnyConv(ctx context.Context, id string) (*domain.M
 }
 
 func (s *MessageStore) Create(ctx context.Context, msg *domain.Message) error {
-	row, err := s.q.CreateMessage(ctx, sqlc.CreateMessageParams{
+	return createMessage(ctx, s.q, msg)
+}
+
+func (s *MessageStore) CreateWithAttachments(
+	ctx context.Context,
+	msg *domain.Message,
+	attachments []domain.MessageAttachment,
+	uploadedBy string,
+) error {
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return fmt.Errorf("begin message transaction: %w", err)
+	}
+	defer tx.Rollback()
+
+	qtx := s.q.WithTx(tx)
+	seen := make(map[string]struct{}, len(attachments))
+	for _, att := range attachments {
+		if _, duplicate := seen[att.ID]; duplicate {
+			return fmt.Errorf("duplicate attachment")
+		}
+		seen[att.ID] = struct{}{}
+
+		pending, err := qtx.GetPendingAttachmentByID(ctx, sqlc.GetPendingAttachmentByIDParams{
+			ID:         att.ID,
+			UploadedBy: uploadedBy,
+		})
+		if err != nil {
+			return mapScanErr(err)
+		}
+		if pending.ConversationID != msg.ConversationID {
+			return fmt.Errorf("pending attachment not found")
+		}
+	}
+
+	if err := createMessage(ctx, qtx, msg); err != nil {
+		return err
+	}
+	for _, att := range attachments {
+		if err := qtx.CreateMessageAttachment(ctx, sqlc.CreateMessageAttachmentParams{
+			ID:          att.ID,
+			MessageID:   msg.ID,
+			FileName:    att.FileName,
+			FileSize:    att.FileSize,
+			ContentType: att.ContentType,
+			StoragePath: att.StoragePath,
+		}); err != nil {
+			return fmt.Errorf("create message attachment: %w", err)
+		}
+		if err := qtx.DeletePendingAttachment(ctx, att.ID); err != nil {
+			return fmt.Errorf("consume pending attachment: %w", err)
+		}
+	}
+	if err := tx.Commit(); err != nil {
+		return fmt.Errorf("commit message transaction: %w", err)
+	}
+	return nil
+}
+
+func createMessage(ctx context.Context, q *sqlc.Queries, msg *domain.Message) error {
+	row, err := q.CreateMessage(ctx, sqlc.CreateMessageParams{
 		ID:                 msg.ID,
 		ConversationID:     msg.ConversationID,
 		OrgID:              msg.OrgID,

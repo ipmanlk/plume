@@ -33,9 +33,10 @@ type dashboardStatsResponse struct {
 }
 
 type dashboardActivityResponse struct {
-	ID    string `json:"id"`
-	Type  string `json:"type"`
-	Title string `json:"title"`
+	ID       string `json:"id"`
+	Type     string `json:"type"`
+	Title    string `json:"title"`
+	EntityID string `json:"entity_id"`
 }
 
 type projectSummaryResponse struct {
@@ -229,4 +230,127 @@ func TestDashboard(t *testing.T) {
 		resp.Body.Close()
 		requireStatus(t, resp, http.StatusUnauthorized, "visibility update without auth")
 	})
+}
+
+func TestDashboard_ProjectScopedRoleCannotSeeUnmemberedProjectTasks(t *testing.T) {
+	app := newE2EApp(t)
+	setupOrg(t, app)
+	adminCookie := loginCookie(t, app)
+
+	accessibleResp := doJSON(t, http.MethodPost, app.URL("/api/projects"), map[string]string{
+		"name": "Accessible Dashboard Project",
+	}, adminCookie)
+	var accessible projectResponse
+	readBodyJSON(t, accessibleResp, &accessible)
+
+	hiddenResp := doJSON(t, http.MethodPost, app.URL("/api/projects"), map[string]string{
+		"name": "Hidden Dashboard Project",
+	}, adminCookie)
+	var hidden projectResponse
+	readBodyJSON(t, hiddenResp, &hidden)
+
+	viewerID, viewerCookie := inviteUserE2E(t, app, adminCookie, "Vera Viewer", "dashboard-scope@test.com", "viewer")
+	memberResp := doJSON(t, http.MethodPost, app.URL("/api/projects/"+accessible.ID+"/members"), map[string]any{
+		"user_id": viewerID, "role": "viewer",
+	}, adminCookie)
+	requireStatus(t, memberResp, http.StatusCreated, "add viewer to accessible project")
+
+	accessibleStatusesResp := doJSON(t, http.MethodGet, app.URL("/api/projects/"+accessible.ID+"/statuses"), nil, adminCookie)
+	var accessibleStatuses []taskStatusResponse
+	readBodyJSON(t, accessibleStatusesResp, &accessibleStatuses)
+	if len(accessibleStatuses) == 0 {
+		t.Fatal("accessible project has no task statuses")
+	}
+	hiddenStatusesResp := doJSON(t, http.MethodGet, app.URL("/api/projects/"+hidden.ID+"/statuses"), nil, adminCookie)
+	var hiddenStatuses []taskStatusResponse
+	readBodyJSON(t, hiddenStatusesResp, &hiddenStatuses)
+	if len(hiddenStatuses) == 0 {
+		t.Fatal("hidden project has no task statuses")
+	}
+
+	createTask := func(projectID, statusID, title string) taskResponse {
+		t.Helper()
+		resp := doJSON(t, http.MethodPost, app.URL("/api/projects/"+projectID+"/tasks"), map[string]any{
+			"title":        title,
+			"status_id":    statusID,
+			"due_at":       "2099-01-01T00:00:00Z",
+			"assignee_ids": []string{viewerID},
+		}, adminCookie)
+		requireStatus(t, resp, http.StatusCreated, "create assigned dashboard task")
+		var created taskResponse
+		readBodyJSON(t, resp, &created)
+		return created
+	}
+	accessibleTask := createTask(accessible.ID, accessibleStatuses[0].ID, "Visible assigned task")
+	hiddenTask := createTask(hidden.ID, hiddenStatuses[0].ID, "Secret assigned task")
+
+	directResp := doJSON(t, http.MethodGet, app.URL("/api/projects/"+hidden.ID+"/tasks/"+hiddenTask.ID), nil, viewerCookie)
+	directStatus := directResp.StatusCode
+	directResp.Body.Close()
+	if directStatus != http.StatusForbidden && directStatus != http.StatusNotFound {
+		t.Fatalf("viewer direct hidden task status = %d, want 403 or 404", directStatus)
+	}
+
+	dashboardResp := doJSON(t, http.MethodGet, app.URL("/api/dashboard"), nil, viewerCookie)
+	requireStatus(t, dashboardResp, http.StatusOK, "viewer dashboard")
+	var dashboard dashboardResponse
+	readBodyJSON(t, dashboardResp, &dashboard)
+
+	found := make(map[string]bool)
+	for _, section := range dashboard.Sections {
+		found[section.Type] = true
+		switch section.Type {
+		case "my_tasks", "due_soon":
+			var tasks []dashboardTaskResponse
+			if err := json.Unmarshal(section.Data, &tasks); err != nil {
+				t.Fatalf("unmarshal %s: %v", section.Type, err)
+			}
+			visibleFound := false
+			for _, item := range tasks {
+				if item.ID == hiddenTask.ID || item.Title == "Secret assigned task" {
+					t.Errorf("%s exposed an unmembered-project task: %+v", section.Type, item)
+				}
+				if item.ID == accessibleTask.ID {
+					visibleFound = true
+				}
+			}
+			if !visibleFound {
+				t.Errorf("%s omitted the task in the viewer's project", section.Type)
+			}
+		case "stats":
+			var stats dashboardStatsResponse
+			if err := json.Unmarshal(section.Data, &stats); err != nil {
+				t.Fatalf("unmarshal stats: %v", err)
+			}
+			if stats.AssignedCount != 1 {
+				t.Errorf("assigned_count = %d, want 1 accessible task", stats.AssignedCount)
+			}
+			if stats.TotalProjects != 1 {
+				t.Errorf("total_projects = %d, want 1 accessible project", stats.TotalProjects)
+			}
+		case "activity":
+			var activities []dashboardActivityResponse
+			if err := json.Unmarshal(section.Data, &activities); err != nil {
+				t.Fatalf("unmarshal activity: %v", err)
+			}
+			for _, item := range activities {
+				if item.EntityID == hiddenTask.ID || item.Title == "Secret assigned task" {
+					t.Errorf("activity exposed an unmembered-project task: %+v", item)
+				}
+			}
+		case "projects":
+			var projects []projectSummaryResponse
+			if err := json.Unmarshal(section.Data, &projects); err != nil {
+				t.Fatalf("unmarshal projects: %v", err)
+			}
+			if len(projects) != 1 || projects[0].ID != accessible.ID {
+				t.Errorf("viewer project section = %+v, want only %q", projects, accessible.ID)
+			}
+		}
+	}
+	for _, section := range []string{"my_tasks", "due_soon", "activity", "stats", "projects"} {
+		if !found[section] {
+			t.Errorf("dashboard omitted %q section", section)
+		}
+	}
 }

@@ -1,8 +1,13 @@
 package service
 
 import (
+	"bytes"
 	"context"
 	"fmt"
+	"image"
+	_ "image/gif"
+	"image/jpeg"
+	"image/png"
 	"io"
 	"log/slog"
 	"path/filepath"
@@ -21,6 +26,9 @@ const (
 	maxNameLength     = 64
 	minPasswordLength = 8
 	maxAvatarBytes    = 2 << 20 // 2MB
+	maxAvatarWidth    = 4096
+	maxAvatarHeight   = 4096
+	maxAvatarPixels   = 16 << 20
 	maxOwners         = 5
 )
 
@@ -194,12 +202,13 @@ func (s *UserService) UpdateProfile(ctx context.Context, orgID, userID, name str
 // UploadAvatar stores an avatar image and links it to the account. The avatar
 // URL is propagated across all of the account's memberships via
 // UpdateProfileByAccount. The existing display name is preserved.
-func (s *UserService) UploadAvatar(ctx context.Context, orgID, userID string, file io.Reader, filename, contentType string, size int64) (*domain.User, error) {
-	if !strings.HasPrefix(contentType, "image/") {
-		return nil, apperr.InvalidInput("avatar must be an image")
-	}
+func (s *UserService) UploadAvatar(ctx context.Context, orgID, userID string, file io.Reader, _ string, _ string, size int64) (*domain.User, error) {
 	if size > maxAvatarBytes {
 		return nil, apperr.InvalidInput(fmt.Sprintf("avatar must be at most %d bytes", maxAvatarBytes))
+	}
+	imageBytes, ext, err := normalizeAvatar(file)
+	if err != nil {
+		return nil, apperr.InvalidInput(err.Error())
 	}
 
 	user, err := s.userRepo.GetByID(ctx, orgID, userID)
@@ -207,9 +216,8 @@ func (s *UserService) UploadAvatar(ctx context.Context, orgID, userID string, fi
 		return nil, err
 	}
 
-	ext := filepath.Ext(filename)
 	storagePath := filepath.Join("avatars", user.AccountID, uuid.New().String()+ext)
-	if err := s.storage.Save(ctx, storagePath, file); err != nil {
+	if err := s.storage.Save(ctx, storagePath, bytes.NewReader(imageBytes)); err != nil {
 		return nil, fmt.Errorf("save avatar: %w", err)
 	}
 
@@ -224,6 +232,62 @@ func (s *UserService) UploadAvatar(ctx context.Context, orgID, userID string, fi
 	}
 
 	return s.userRepo.GetByID(ctx, orgID, userID)
+}
+
+// normalizeAvatar validates the actual file bytes and re-encodes them into a
+// canonical raster format. Client MIME types and filenames are not trusted;
+// stripping metadata and non-image payloads prevents active content from
+// being stored and served from the application origin.
+func normalizeAvatar(file io.Reader) ([]byte, string, error) {
+	data, err := io.ReadAll(io.LimitReader(file, maxAvatarBytes+1))
+	if err != nil {
+		return nil, "", fmt.Errorf("read avatar: %w", err)
+	}
+	if len(data) == 0 {
+		return nil, "", fmt.Errorf("avatar must be a valid PNG, JPEG, or GIF image")
+	}
+	if len(data) > maxAvatarBytes {
+		return nil, "", fmt.Errorf("avatar must be at most %d bytes", maxAvatarBytes)
+	}
+
+	config, format, err := image.DecodeConfig(bytes.NewReader(data))
+	if err != nil {
+		return nil, "", fmt.Errorf("avatar must be a valid PNG, JPEG, or GIF image")
+	}
+	if config.Width <= 0 || config.Height <= 0 ||
+		config.Width > maxAvatarWidth || config.Height > maxAvatarHeight ||
+		config.Width > maxAvatarPixels/config.Height {
+		return nil, "", fmt.Errorf("avatar dimensions are too large")
+	}
+
+	img, decodedFormat, err := image.Decode(bytes.NewReader(data))
+	if err != nil || decodedFormat != format {
+		return nil, "", fmt.Errorf("avatar must be a valid PNG, JPEG, or GIF image")
+	}
+
+	var encoded bytes.Buffer
+	ext := ""
+	switch format {
+	case "png":
+		ext = ".png"
+		err = png.Encode(&encoded, img)
+	case "jpeg":
+		ext = ".jpg"
+		err = jpeg.Encode(&encoded, img, &jpeg.Options{Quality: 85})
+	case "gif":
+		// Avatar display is static; encode the first frame as a PNG.
+		ext = ".png"
+		err = png.Encode(&encoded, img)
+	default:
+		return nil, "", fmt.Errorf("avatar must be a valid PNG, JPEG, or GIF image")
+	}
+	if err != nil {
+		return nil, "", fmt.Errorf("encode avatar: %w", err)
+	}
+	if encoded.Len() == 0 || encoded.Len() > maxAvatarBytes {
+		return nil, "", fmt.Errorf("normalized avatar exceeds the %d byte limit", maxAvatarBytes)
+	}
+	return encoded.Bytes(), ext, nil
 }
 
 // ChangePassword verifies the current credential, updates the account's

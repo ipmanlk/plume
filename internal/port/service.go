@@ -349,8 +349,8 @@ type VoiceService interface {
 	Join(ctx context.Context, orgID, userID string, callerRole domain.Role, connID, convID string) (*domain.VoiceJoinResult, error)
 	Leave(ctx context.Context, orgID, userID, convID string) error
 	LeaveByConnection(ctx context.Context, orgID, userID, connID string) error
-	SetMute(ctx context.Context, orgID, userID, convID string, muted bool) error
-	SetDeafen(ctx context.Context, orgID, userID, convID string, deafened bool) error
+	SetMute(ctx context.Context, orgID, userID, connID, convID string, muted bool) error
+	SetDeafen(ctx context.Context, orgID, userID, connID, convID string, deafened bool) error
 	Kick(ctx context.Context, orgID, callerUserID string, callerRole domain.Role, convID, targetUserID string) error
 	ListParticipants(ctx context.Context, orgID, convID string) ([]domain.VoiceParticipantInfo, error)
 	HandleSignal(ctx context.Context, orgID, userID, connID, convID string, msg domain.VoiceSignalMsg) error

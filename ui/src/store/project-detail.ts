@@ -56,6 +56,10 @@ export const projectDetail = signal<ProjectDetailState>({
   access: null,
 });
 
+let projectRequestGeneration = 0;
+let tasksRequestGeneration = 0;
+let statusesRequestGeneration = 0;
+
 export function selectTask(taskId: string | null) {
   projectDetail.value = { ...projectDetail.value, selectedTaskId: taskId };
 }
@@ -75,13 +79,26 @@ export function projectEffectiveRole(): string | undefined {
 }
 
 export async function fetchProjectDetail(slug: string): Promise<void> {
-  projectDetail.value = { ...projectDetail.value, isLoading: true };
+  const generation = ++projectRequestGeneration;
+  // Invalidate responses for the previous project's independently loaded data
+  // as soon as route loading starts.
+  tasksRequestGeneration++;
+  statusesRequestGeneration++;
+  projectDetail.value = {
+    project: null,
+    statuses: [],
+    tasks: [],
+    isLoading: true,
+    selectedTaskId: null,
+    access: null,
+  };
 
   try {
     const { data: projectData } = await getProjectsBySlugBySlug({
       path: { slug },
       throwOnError: true,
     });
+    if (generation !== projectRequestGeneration) return;
     const project = projectData ?? null;
 
     if (!project || !project.id) {
@@ -97,6 +114,7 @@ export async function fetchProjectDetail(slug: string): Promise<void> {
     }
 
     const projectId = project.id;
+    const tasksGeneration = ++tasksRequestGeneration;
 
     const [statusesRes, tasksRes, accessRes] = await Promise.all([
       getProjectsByIdStatuses({
@@ -109,16 +127,27 @@ export async function fetchProjectDetail(slug: string): Promise<void> {
       }),
       getProjectsByIdMyAccess({ path: { id: projectId }, throwOnError: true }),
     ]);
+    if (generation !== projectRequestGeneration) return;
+    if (
+      projectDetail.value.project &&
+      projectDetail.value.project.id !== projectId
+    ) {
+      return;
+    }
 
     projectDetail.value = {
       project,
       statuses: statusesRes.data ?? [],
-      tasks: tasksRes.data ?? [],
+      tasks:
+        tasksGeneration === tasksRequestGeneration
+          ? (tasksRes.data ?? [])
+          : projectDetail.value.tasks,
       isLoading: false,
       selectedTaskId: projectDetail.value.selectedTaskId,
       access: accessRes.data ?? null,
     };
   } catch (err) {
+    if (generation !== projectRequestGeneration) return;
     logError("fetchProjectDetail failed:", err);
     projectDetail.value = {
       project: null,
@@ -135,12 +164,19 @@ export async function fetchTasks(
   projectId: string,
   params?: Record<string, string>,
 ): Promise<void> {
+  const generation = ++tasksRequestGeneration;
   try {
     const { data } = await getProjectsByIdTasks({
       path: { id: projectId },
       query: params as Record<string, string | undefined> | undefined,
       throwOnError: true,
     });
+    if (
+      generation !== tasksRequestGeneration ||
+      projectDetail.value.project?.id !== projectId
+    ) {
+      return;
+    }
     projectDetail.value = {
       ...projectDetail.value,
       tasks: data ?? [],
@@ -517,10 +553,12 @@ export async function updateProject(
       throwOnError: true,
     });
     const updated = data;
-    projectDetail.value = {
-      ...projectDetail.value,
-      project: updated,
-    };
+    if (projectDetail.value.project?.id === projectId) {
+      projectDetail.value = {
+        ...projectDetail.value,
+        project: updated,
+      };
+    }
     return updated;
   } catch (err) {
     logError("updateProject failed:", err);
@@ -533,13 +571,19 @@ export async function updateProject(
 export async function refreshStatuses(
   projectId: string,
 ): Promise<DtoTaskStatusResponse[]> {
+  const generation = ++statusesRequestGeneration;
   try {
     const { data } = await getProjectsByIdStatuses({
       path: { id: projectId },
       throwOnError: true,
     });
     const statuses = data ?? [];
-    projectDetail.value = { ...projectDetail.value, statuses };
+    if (
+      generation === statusesRequestGeneration &&
+      projectDetail.value.project?.id === projectId
+    ) {
+      projectDetail.value = { ...projectDetail.value, statuses };
+    }
     return statuses;
   } catch (err) {
     logError("refreshStatuses failed:", err);

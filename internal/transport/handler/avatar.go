@@ -4,7 +4,6 @@ import (
 	"errors"
 	"io"
 	"log/slog"
-	"mime"
 	"net/http"
 	"os"
 	"path"
@@ -77,11 +76,23 @@ func (h *AvatarHandler) Get(w http.ResponseWriter, r *http.Request) {
 	}
 	defer reader.Close()
 
-	contentType := mime.TypeByExtension(path.Ext(storagePath))
-	if contentType == "" {
-		contentType = "application/octet-stream"
+	var contentType string
+	switch strings.ToLower(path.Ext(storagePath)) {
+	case ".png":
+		contentType = "image/png"
+	case ".jpg", ".jpeg":
+		contentType = "image/jpeg"
+	case ".gif":
+		contentType = "image/gif"
+	default:
+		// Do not serve legacy SVG/HTML or other active content inline from
+		// the application's origin.
+		transport.LocalizedErrorJSON(w, r, http.StatusNotFound, "not_found", "ErrAvatarNotFound")
+		return
 	}
 	w.Header().Set("Content-Type", contentType)
+	w.Header().Set("X-Content-Type-Options", "nosniff")
+	w.Header().Set("Content-Security-Policy", "default-src 'none'; sandbox")
 	w.Header().Set("Cache-Control", "public, max-age=86400")
 	io.Copy(w, reader)
 }

@@ -255,7 +255,7 @@ func New(cfg config.Config) (*App, error) {
 	pmService := service.NewProjectMemberService(pmRepo, userRepo, projectRepo)
 	userPrefsService := service.NewUserPreferencesService(userPrefsRepo)
 
-	msgRepo := store.NewMessageStore(queries)
+	msgRepo := store.NewMessageStore(queries, conn)
 	msgAttRepo := store.NewMessageAttachmentStore(queries)
 	pendingAttRepo := store.NewPendingAttachmentStore(queries)
 	reactionRepo := store.NewReactionStore(queries)

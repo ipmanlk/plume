@@ -18,11 +18,12 @@ func NewDashboardStore(q *sqlc.Queries) *DashboardStore {
 
 var _ port.DashboardRepository = (*DashboardStore)(nil)
 
-func (s *DashboardStore) MyTasks(ctx context.Context, orgID, userID string, limit int) ([]*domain.DashboardTask, error) {
+func (s *DashboardStore) MyTasks(ctx context.Context, orgID, userID string, orgWide bool, limit int) ([]*domain.DashboardTask, error) {
 	rows, err := s.q.MyTasks(ctx, sqlc.MyTasksParams{
-		UserID: userID,
-		OrgID:  orgID,
-		Limit:  int64(limit),
+		UserID:  userID,
+		OrgID:   orgID,
+		OrgWide: dashboardOrgWideParam(orgWide),
+		Limit:   int64(limit),
 	})
 	if err != nil {
 		return nil, err
@@ -45,11 +46,12 @@ func (s *DashboardStore) MyTasks(ctx context.Context, orgID, userID string, limi
 	return results, nil
 }
 
-func (s *DashboardStore) DueSoonTasks(ctx context.Context, orgID, userID string, limit int) ([]*domain.DashboardTask, error) {
+func (s *DashboardStore) DueSoonTasks(ctx context.Context, orgID, userID string, orgWide bool, limit int) ([]*domain.DashboardTask, error) {
 	rows, err := s.q.DueSoonTasks(ctx, sqlc.DueSoonTasksParams{
-		UserID: userID,
-		OrgID:  orgID,
-		Limit:  int64(limit),
+		UserID:  userID,
+		OrgID:   orgID,
+		OrgWide: dashboardOrgWideParam(orgWide),
+		Limit:   int64(limit),
 	})
 	if err != nil {
 		return nil, err
@@ -72,10 +74,11 @@ func (s *DashboardStore) DueSoonTasks(ctx context.Context, orgID, userID string,
 	return results, nil
 }
 
-func (s *DashboardStore) MyTaskStats(ctx context.Context, orgID, userID string) (*domain.DashboardStats, error) {
+func (s *DashboardStore) MyTaskStats(ctx context.Context, orgID, userID string, orgWide bool) (*domain.DashboardStats, error) {
 	row, err := s.q.MyTaskStats(ctx, sqlc.MyTaskStatsParams{
-		UserID: userID,
-		OrgID:  orgID,
+		UserID:  userID,
+		OrgID:   orgID,
+		OrgWide: dashboardOrgWideParam(orgWide),
 	})
 	if err != nil {
 		return nil, err
@@ -89,11 +92,12 @@ func (s *DashboardStore) MyTaskStats(ctx context.Context, orgID, userID string) 
 	}, nil
 }
 
-func (s *DashboardStore) RecentActivity(ctx context.Context, orgID, userID string, limit int) ([]*domain.DashboardActivity, error) {
+func (s *DashboardStore) RecentActivity(ctx context.Context, orgID, userID string, orgWide bool, limit int) ([]*domain.DashboardActivity, error) {
 	rows, err := s.q.RecentActivity(ctx, sqlc.RecentActivityParams{
-		UserID: userID,
-		OrgID:  orgID,
-		Limit:  int64(limit),
+		UserID:  userID,
+		OrgID:   orgID,
+		OrgWide: dashboardOrgWideParam(orgWide),
+		Limit:   int64(limit),
 	})
 	if err != nil {
 		return nil, err
@@ -115,6 +119,13 @@ func (s *DashboardStore) RecentActivity(ctx context.Context, orgID, userID strin
 		}
 	}
 	return results, nil
+}
+
+func dashboardOrgWideParam(orgWide bool) int64 {
+	if orgWide {
+		return 1
+	}
+	return 0
 }
 
 func (s *DashboardStore) OrgProjects(ctx context.Context, orgID string) ([]*domain.DashboardProject, error) {

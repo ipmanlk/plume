@@ -292,6 +292,24 @@ func (s *MessageService) SendMessage(ctx context.Context, params domain.CreateMe
 			}
 		}
 	}
+
+	pendingAttachments := make([]*domain.PendingAttachment, 0, len(params.AttachmentIDs))
+	seenAttachmentIDs := make(map[string]struct{}, len(params.AttachmentIDs))
+	for _, attID := range params.AttachmentIDs {
+		if _, duplicate := seenAttachmentIDs[attID]; duplicate {
+			return nil, apperr.InvalidInput("duplicate attachment")
+		}
+		seenAttachmentIDs[attID] = struct{}{}
+		if s.pendingAttRepo == nil {
+			return nil, apperr.InvalidInput("attachment is invalid")
+		}
+		pending, err := s.pendingAttRepo.GetByID(ctx, attID, params.SenderID)
+		if err != nil || pending == nil || pending.ConversationID != params.ConversationID {
+			return nil, apperr.InvalidInput("attachment is invalid")
+		}
+		pendingAttachments = append(pendingAttachments, pending)
+	}
+
 	now := time.Now()
 	msg := &domain.Message{
 		ID:                 uuid.New().String(),
@@ -303,36 +321,24 @@ func (s *MessageService) SendMessage(ctx context.Context, params domain.CreateMe
 		ForwardedMessageID: params.ForwardedMessageID,
 		CreatedAt:          now,
 	}
-	if err := s.msgRepo.Create(ctx, msg); err != nil {
-		return nil, err
-	}
-	msgAttachments := make([]domain.MessageAttachment, 0, len(params.AttachmentIDs))
-	for _, attID := range params.AttachmentIDs {
-		// Scoped by uploader: a sender can only attach pending uploads they
-		// created themselves, never another user's (or another
-		// conversation's) upload ID.
-		pending, err := s.pendingAttRepo.GetByID(ctx, attID, params.SenderID)
-		if err != nil {
-			s.log.Error("pending attachment not found, skipping", "attachment_id", attID, "error", err)
-			continue
-		}
-		att := &domain.MessageAttachment{
+	msgAttachments := make([]domain.MessageAttachment, 0, len(pendingAttachments))
+	for _, pending := range pendingAttachments {
+		msgAttachments = append(msgAttachments, domain.MessageAttachment{
 			ID:          pending.ID,
 			MessageID:   msg.ID,
 			FileName:    pending.FileName,
 			FileSize:    pending.FileSize,
 			ContentType: pending.ContentType,
 			StoragePath: pending.StoragePath,
+			CreatedAt:   time.Now(),
+		})
+	}
+	if len(msgAttachments) > 0 {
+		if err := s.msgRepo.CreateWithAttachments(ctx, msg, msgAttachments, params.SenderID); err != nil {
+			return nil, err
 		}
-		if err := s.attRepo.Create(ctx, att); err != nil {
-			s.log.Error("failed to persist attachment, skipping", "attachment_id", attID, "error", err)
-			continue
-		}
-		if err := s.pendingAttRepo.Delete(ctx, attID); err != nil {
-			s.log.Error("failed to delete pending attachment", "attachment_id", attID, "error", err)
-		}
-		att.CreatedAt = time.Now()
-		msgAttachments = append(msgAttachments, *att)
+	} else if err := s.msgRepo.Create(ctx, msg); err != nil {
+		return nil, err
 	}
 	msg.Attachments = msgAttachments
 	msg.Sender, _ = s.userRepo.GetByID(ctx, params.OrgID, params.SenderID)
@@ -653,6 +659,12 @@ func (s *MessageService) SearchMessages(ctx context.Context, orgID, userID strin
 func (s *MessageService) RemoveReaction(ctx context.Context, p domain.RemoveReactionParams) error {
 	if err := s.requireConversationMember(ctx, p.ConvID, p.UserID); err != nil {
 		return err
+	}
+	// The conversation in the request must own the target message. Without
+	// this check a member could remove their reaction from an arbitrary message
+	// in another conversation by guessing its ID.
+	if _, err := s.msgRepo.GetByID(ctx, p.MsgID, p.ConvID); err != nil {
+		return fmt.Errorf("message not found: %w", err)
 	}
 	// Silently succeed if reaction doesn't exist (idempotent), but surface
 	// unexpected DB failures instead of broadcasting a removal that never

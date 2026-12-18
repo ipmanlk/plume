@@ -251,7 +251,7 @@ func TestVoiceService_SetMute_BroadcastsAndUpdatesDB(t *testing.T) {
 	broadcaster.messages = nil
 
 	// Mute
-	err := svc.SetMute(context.Background(), "org-1", "user-1", "conv-voice", true)
+	err := svc.SetMute(context.Background(), "org-1", "user-1", "conn-1", "conv-voice", true)
 	if err != nil {
 		t.Fatalf("SetMute failed: %v", err)
 	}
@@ -287,7 +287,7 @@ func TestVoiceService_SetDeafen_StopsDownstream_Broadcasts(t *testing.T) {
 	broadcaster.messages = nil
 
 	// Deafen
-	err := svc.SetDeafen(context.Background(), "org-1", "user-1", "conv-voice", true)
+	err := svc.SetDeafen(context.Background(), "org-1", "user-1", "conn-1", "conv-voice", true)
 	if err != nil {
 		t.Fatalf("SetDeafen failed: %v", err)
 	}
@@ -649,6 +649,92 @@ func TestVoiceService_LeaveByConnection_DoesNotAffectOtherTabs(t *testing.T) {
 	}
 }
 
+func TestVoiceService_LeaveByConnection_DoesNotRemoveConcurrentTakeover(t *testing.T) {
+	svc, repo, sfu, _ := newVoiceServiceForTest(t)
+	if _, err := svc.Join(context.Background(), "org-1", "user-1", domain.RoleAdmin, "conn-1", "conv-voice"); err != nil {
+		t.Fatalf("Join(conn-1): %v", err)
+	}
+
+	snapshotReady := make(chan struct{})
+	releaseSnapshot := make(chan struct{})
+	repo.listActiveVoiceForUserHook = func() {
+		close(snapshotReady)
+		<-releaseSnapshot
+	}
+	disconnectDone := make(chan error, 1)
+	go func() {
+		disconnectDone <- svc.LeaveByConnection(context.Background(), "org-1", "user-1", "conn-1")
+	}()
+	<-snapshotReady
+
+	repo.listActiveVoiceForUserHook = nil
+	if _, err := svc.Join(context.Background(), "org-1", "user-1", domain.RoleAdmin, "conn-2", "conv-voice"); err != nil {
+		close(releaseSnapshot)
+		t.Fatalf("Join(conn-2 takeover): %v", err)
+	}
+	close(releaseSnapshot)
+	if err := <-disconnectDone; err != nil {
+		t.Fatalf("LeaveByConnection(conn-1): %v", err)
+	}
+
+	p, err := repo.Get(context.Background(), "org-1", "conv-voice", "user-1")
+	if err != nil {
+		t.Fatalf("replacement participant missing: %v", err)
+	}
+	if p.ConnectionID != "conn-2" {
+		t.Fatalf("replacement connection = %q, want conn-2", p.ConnectionID)
+	}
+	if len(sfu.removeParticipantCalls) != 1 {
+		t.Fatalf("RemoveParticipant calls = %d, want only takeover cleanup", len(sfu.removeParticipantCalls))
+	}
+}
+
+func TestVoiceService_OldConnectionCannotChangeReplacementMuteOrDeafen(t *testing.T) {
+	svc, repo, sfu, _ := newVoiceServiceForTest(t)
+	if _, err := svc.Join(context.Background(), "org-1", "user-1", domain.RoleAdmin, "conn-1", "conv-voice"); err != nil {
+		t.Fatalf("Join(conn-1): %v", err)
+	}
+	if _, err := svc.Join(context.Background(), "org-1", "user-1", domain.RoleAdmin, "conn-2", "conv-voice"); err != nil {
+		t.Fatalf("Join(conn-2 takeover): %v", err)
+	}
+
+	if err := svc.SetMute(context.Background(), "org-1", "user-1", "conn-1", "conv-voice", true); err == nil {
+		t.Fatal("SetMute from old connection succeeded, want rejection")
+	}
+	if err := svc.SetDeafen(context.Background(), "org-1", "user-1", "conn-1", "conv-voice", true); err == nil {
+		t.Fatal("SetDeafen from old connection succeeded, want rejection")
+	}
+
+	p := repo.participants[key("conv-voice", "user-1")]
+	if p.Muted || p.Deafened {
+		t.Fatalf("old connection changed replacement flags: muted=%v deafened=%v", p.Muted, p.Deafened)
+	}
+	if len(sfu.setMutedCalls) != 0 {
+		t.Fatalf("old connection made %d SFU mute calls, want none", len(sfu.setMutedCalls))
+	}
+}
+
+func TestVoiceService_SetMuteCannotUnmuteDeafenedParticipant(t *testing.T) {
+	svc, repo, sfu, _ := newVoiceServiceForTest(t)
+	if _, err := svc.Join(context.Background(), "org-1", "user-1", domain.RoleAdmin, "conn-1", "conv-voice"); err != nil {
+		t.Fatalf("Join: %v", err)
+	}
+	if err := svc.SetDeafen(context.Background(), "org-1", "user-1", "conn-1", "conv-voice", true); err != nil {
+		t.Fatalf("SetDeafen(true): %v", err)
+	}
+	if err := svc.SetMute(context.Background(), "org-1", "user-1", "conn-1", "conv-voice", false); err != nil {
+		t.Fatalf("SetMute(false): %v", err)
+	}
+
+	p := repo.participants[key("conv-voice", "user-1")]
+	if !p.Muted || !p.Deafened {
+		t.Fatalf("deafened participant state = muted:%v deafened:%v, want both true", p.Muted, p.Deafened)
+	}
+	if last := sfu.setMutedCalls[len(sfu.setMutedCalls)-1]; !last.muted {
+		t.Fatalf("SFU final mute state = false, want true")
+	}
+}
+
 // TestVoiceService_Join_EphemeralTurnCredentials verifies that when the SFU
 // provides per-user ICE servers (ephemeral TURN), they are included in the
 // join result instead of the static list.
@@ -698,21 +784,21 @@ func TestVoiceService_SpeakingState_TrackedAndClearedOnLeave(t *testing.T) {
 
 	// Simulate speaking (hand-built svc has no dispatcher goroutine;
 	// drain the queue synchronously to emulate it)
-	svc.handleSpeaking("user-1", "org-1", true)
+	svc.handleSpeaking("user-1", "conn-1", "conv-voice", "org-1", true)
 	svc.drainSpeakingEvents()
 	if !svc.getSpeakingState("conv-voice", "user-1") {
 		t.Error("expected speaking state to be tracked as true")
 	}
 
 	// Simulate stop speaking
-	svc.handleSpeaking("user-1", "org-1", false)
+	svc.handleSpeaking("user-1", "conn-1", "conv-voice", "org-1", false)
 	svc.drainSpeakingEvents()
 	if svc.getSpeakingState("conv-voice", "user-1") {
 		t.Error("expected speaking state to be cleared after stop")
 	}
 
 	// Speaking again, then leave should clear it
-	svc.handleSpeaking("user-1", "org-1", true)
+	svc.handleSpeaking("user-1", "conn-1", "conv-voice", "org-1", true)
 	svc.drainSpeakingEvents()
 	if !svc.getSpeakingState("conv-voice", "user-1") {
 		t.Error("expected speaking state to be true before leave")
@@ -725,6 +811,58 @@ func TestVoiceService_SpeakingState_TrackedAndClearedOnLeave(t *testing.T) {
 	}
 
 	_ = repo // keep linter happy
+}
+
+func TestVoiceService_QueuedSpeakingEventFromOldSessionIsIgnored(t *testing.T) {
+	svc, _, _, broadcaster := newVoiceServiceForTest(t)
+	ctx := context.Background()
+	if _, err := svc.Join(ctx, "org-1", "user-1", domain.RoleAdmin, "conn-1", "conv-voice"); err != nil {
+		t.Fatalf("Join(conn-1): %v", err)
+	}
+	svc.handleSpeaking("user-1", "conn-1", "conv-voice", "org-1", true)
+	if _, err := svc.Join(ctx, "org-1", "user-1", domain.RoleAdmin, "conn-2", "conv-voice"); err != nil {
+		t.Fatalf("Join(conn-2 takeover): %v", err)
+	}
+	broadcaster.messages = nil
+
+	svc.drainSpeakingEvents()
+	if svc.getSpeakingState("conv-voice", "user-1") {
+		t.Fatal("stale speaking event set speaking state for replacement session")
+	}
+	for _, message := range broadcaster.messages {
+		if message.eventType == "voice_speaking" {
+			t.Fatal("stale speaking event was broadcast to replacement session")
+		}
+	}
+}
+
+func TestVoiceService_SpeakingEventOnlyUpdatesItsConversation(t *testing.T) {
+	svc, _, _, broadcaster := newVoiceServiceForTest(t)
+	ctx := context.Background()
+	svc.convRepo.(*mockConversationRepo).convsByID["conv-voice-2"] = &domain.Conversation{
+		ID: "conv-voice-2", OrgID: "org-1", Type: domain.ConvVoice, Name: "Another Voice",
+	}
+	if _, err := svc.Join(ctx, "org-1", "user-1", domain.RoleAdmin, "conn-1", "conv-voice"); err != nil {
+		t.Fatalf("Join(conv-voice): %v", err)
+	}
+	if _, err := svc.Join(ctx, "org-1", "user-1", domain.RoleAdmin, "conn-2", "conv-voice-2"); err != nil {
+		t.Fatalf("Join(conv-voice-2): %v", err)
+	}
+	broadcaster.messages = nil
+
+	svc.handleSpeaking("user-1", "conn-1", "conv-voice", "org-1", true)
+	svc.drainSpeakingEvents()
+	if !svc.getSpeakingState("conv-voice", "user-1") {
+		t.Fatal("speaking state was not set for event conversation")
+	}
+	if svc.getSpeakingState("conv-voice-2", "user-1") {
+		t.Fatal("speaking state leaked into another conversation")
+	}
+	for _, message := range broadcaster.messages {
+		if message.eventType == "voice_speaking" && message.roomKey != domain.RoomKeyConversation("org-1", "conv-voice") {
+			t.Fatalf("speaking event broadcast to wrong room: %s", message.roomKey)
+		}
+	}
 }
 
 // TestVoiceService_Join_RealPermissionResolution verifies Join against the

@@ -41,9 +41,9 @@ type voiceService struct {
 	speakingStates   map[string]bool // key: convID+"|"+userID
 	speakingStatesMu sync.RWMutex
 
-	// joinMu serializes Join/Leave for a given (convID, userID). Concurrent
-	// joins from two tabs of the same user would otherwise both observe "no
-	// existing row" and race through takeover/insert, corrupting SFU state.
+	// joinMu serializes Join/Leave per channel. It protects both same-user
+	// takeovers and the channel-wide participant-cap check from concurrent
+	// joins by different users.
 	joinMu   map[string]*sync.Mutex
 	joinMuMx sync.Mutex
 
@@ -77,7 +77,7 @@ func NewVoiceService(deps VoiceServiceDeps) port.VoiceService {
 
 	// Set up speaking and ICE callbacks on SFU
 	if sfu, ok := deps.SFU.(interface {
-		SetOnSpeaking(func(string, string, bool))
+		SetOnSpeaking(func(string, string, string, string, bool))
 		SetOnSubscriberOffer(func(string, string, string, string, string, string))
 		SetOnICECandidate(func(string, string, string, string, string))
 		SetOnSubscriberICECandidate(func(string, string, string, string, string, string))
@@ -97,9 +97,9 @@ func NewVoiceService(deps VoiceServiceDeps) port.VoiceService {
 // channel. If the user is already joined (e.g. from another tab), the existing
 // session is torn down and the new connection takes over. The old connection
 // receives a voice_kick event so it can reset its UI.
-// lockJoin returns the serialized mutex for a (orgID, convID, userID) key.
-func (s *voiceService) lockJoin(orgID, convID, userID string) *sync.Mutex {
-	key := orgID + "|" + convID + "|" + userID
+// lockJoin returns the serialized mutex for an (orgID, convID) channel.
+func (s *voiceService) lockJoin(orgID, convID string) *sync.Mutex {
+	key := orgID + "|" + convID
 	s.joinMuMx.Lock()
 	defer s.joinMuMx.Unlock()
 	mu, ok := s.joinMu[key]
@@ -111,10 +111,9 @@ func (s *voiceService) lockJoin(orgID, convID, userID string) *sync.Mutex {
 }
 
 func (s *voiceService) Join(ctx context.Context, orgID, userID string, callerRole domain.Role, connID, convID string) (*domain.VoiceJoinResult, error) {
-	// Serialize concurrent joins by the same user into this channel so the
-	// exists-check → takeover → insert sequence can't interleave (two tabs
-	// joining simultaneously would otherwise both see "fresh join").
-	mu := s.lockJoin(orgID, convID, userID)
+	// Serialize joins and leaves within this channel so same-user takeover
+	// and the channel-wide capacity check cannot interleave.
+	mu := s.lockJoin(orgID, convID)
 	mu.Lock()
 	defer mu.Unlock()
 
@@ -246,7 +245,7 @@ func (s *voiceService) Join(ctx context.Context, orgID, userID string, callerRol
 
 // Leave removes a user from a voice channel.
 func (s *voiceService) Leave(ctx context.Context, orgID, userID, convID string) error {
-	mu := s.lockJoin(orgID, convID, userID)
+	mu := s.lockJoin(orgID, convID)
 	mu.Lock()
 	defer mu.Unlock()
 
@@ -255,11 +254,20 @@ func (s *voiceService) Leave(ctx context.Context, orgID, userID, convID string) 
 
 // leaveLocked performs the teardown. Callers must hold the join mutex.
 func (s *voiceService) leaveLocked(ctx context.Context, orgID, userID, convID string) error {
+	return s.leaveSessionLocked(ctx, orgID, userID, convID, "")
+}
+
+// leaveSessionLocked removes a participant only if expectedConnID still owns
+// the row. Callers must hold the channel join mutex.
+func (s *voiceService) leaveSessionLocked(ctx context.Context, orgID, userID, convID, expectedConnID string) error {
 	// Guard: only tear down when this user actually holds a session here.
 	// A client can send voice_leave for arbitrary conversation IDs; without
 	// this check each one triggers SFU churn and an org-wide state broadcast.
 	existing, err := s.participantRepo.Get(ctx, orgID, convID, userID)
 	if err != nil || existing == nil {
+		return nil
+	}
+	if expectedConnID != "" && existing.ConnectionID != expectedConnID {
 		return nil
 	}
 
@@ -296,7 +304,11 @@ func (s *voiceService) LeaveByConnection(ctx context.Context, orgID, userID, con
 		if p.OrgID != orgID || p.ConnectionID != connID {
 			continue
 		}
-		if err := s.Leave(ctx, orgID, p.UserID, p.ConversationID); err != nil {
+		mu := s.lockJoin(orgID, p.ConversationID)
+		mu.Lock()
+		err := s.leaveSessionLocked(ctx, orgID, p.UserID, p.ConversationID, connID)
+		mu.Unlock()
+		if err != nil {
 			s.log.Error("failed to leave voice channel on disconnect", "error", err, "user_id", p.UserID, "conv_id", p.ConversationID)
 		}
 	}
@@ -305,14 +317,23 @@ func (s *voiceService) LeaveByConnection(ctx context.Context, orgID, userID, con
 
 // SetMute sets the muted state for a participant.
 // Preserves the deafened flag; toggling mute doesn't affect deafen state.
-func (s *voiceService) SetMute(ctx context.Context, orgID, userID, convID string, muted bool) error {
+func (s *voiceService) SetMute(ctx context.Context, orgID, userID, connID, convID string, muted bool) error {
+	mu := s.lockJoin(orgID, convID)
+	mu.Lock()
+	defer mu.Unlock()
+
 	// Get current state to preserve the deafened flag
 	p, err := s.participantRepo.Get(ctx, orgID, convID, userID)
 	if err != nil {
 		return apperr.NotFound("participant", err)
 	}
+	if p.ConnectionID != connID {
+		return apperr.Forbidden("voice session owned by another connection")
+	}
 
-	// Update only the muted flag
+	// Deafening implies muting, even if a stale or malformed client sends an
+	// unmute request while still deafened.
+	muted = muted || p.Deafened
 	if err := s.participantRepo.UpdateFlags(ctx, orgID, convID, userID, muted, p.Deafened); err != nil {
 		return apperr.Internal("failed to update mute state", err)
 	}
@@ -338,11 +359,18 @@ func (s *voiceService) SetMute(ctx context.Context, orgID, userID, convID string
 
 // SetDeafen sets the deafened state for a participant.
 // Deafening implies muting the user.
-func (s *voiceService) SetDeafen(ctx context.Context, orgID, userID, convID string, deafened bool) error {
+func (s *voiceService) SetDeafen(ctx context.Context, orgID, userID, connID, convID string, deafened bool) error {
+	mu := s.lockJoin(orgID, convID)
+	mu.Lock()
+	defer mu.Unlock()
+
 	// Get current state to determine mute change
 	p, err := s.participantRepo.Get(ctx, orgID, convID, userID)
 	if err != nil {
 		return apperr.NotFound("participant", err)
+	}
+	if p.ConnectionID != connID {
+		return apperr.Forbidden("voice session owned by another connection")
 	}
 
 	// When deafening, also mute the user; when undeafening, keep current mute state
@@ -484,9 +512,11 @@ func (s *voiceService) HandleSignal(ctx context.Context, orgID, userID, connID, 
 // handleSpeaking is invoked by the SFU's audio-level detector; synchronously
 // under the detector lock inside the RTP track-reader loop. It must not do
 // I/O: enqueue for the dispatcher instead.
-func (s *voiceService) handleSpeaking(userID, orgID string, speaking bool) {
+func (s *voiceService) handleSpeaking(userID, connID, convID, orgID string, speaking bool) {
 	select {
-	case s.speakingEvents <- domain.SpeakingEvent{UserID: userID, OrgID: orgID, Speaking: speaking}:
+	case s.speakingEvents <- domain.SpeakingEvent{
+		UserID: userID, OrgID: orgID, ConversationID: convID, ConnectionID: connID, Speaking: speaking,
+	}:
 	default:
 		// Queue full: drop rather than block media processing. The next
 		// transition re-establishes correct state; speaking indicators are
@@ -518,24 +548,32 @@ func (s *voiceService) drainSpeakingEvents() {
 }
 
 func (s *voiceService) processSpeakingEvent(ctx context.Context, ev domain.SpeakingEvent) {
-	participants, err := s.participantRepo.ListActiveVoiceForUser(ctx, ev.OrgID, ev.UserID)
+	mu := s.lockJoin(ev.OrgID, ev.ConversationID)
+	mu.Lock()
+	defer mu.Unlock()
+
+	participant, err := s.participantRepo.Get(ctx, ev.OrgID, ev.ConversationID, ev.UserID)
 	if err != nil {
-		s.log.Error("handleSpeaking: failed to list active voice", "error", err, "user_id", ev.UserID)
+		// The participant may have left before this queued audio transition was
+		// dispatched; stale events must not recreate speaking state.
 		return
 	}
-	for _, p := range participants {
-		// Track ephemeral speaking state so state updates include it.
-		s.setSpeakingState(p.ConversationID, ev.UserID, ev.Speaking)
-		s.broadcaster.Broadcast(
-			domain.RoomKeyConversation(p.OrgID, p.ConversationID),
-			string(domain.WsTypeVoiceSpeaking),
-			map[string]any{
-				"conversation_id": p.ConversationID,
-				"user_id":         ev.UserID,
-				"speaking":        ev.Speaking,
-			},
-		)
+	if participant.ConnectionID != ev.ConnectionID {
+		return
 	}
+
+	// Track ephemeral speaking state only for the channel/session that emitted
+	// the event. The queue may outlive a leave or tab takeover.
+	s.setSpeakingState(ev.ConversationID, ev.UserID, ev.Speaking)
+	s.broadcaster.Broadcast(
+		domain.RoomKeyConversation(ev.OrgID, ev.ConversationID),
+		string(domain.WsTypeVoiceSpeaking),
+		map[string]any{
+			"conversation_id": ev.ConversationID,
+			"user_id":         ev.UserID,
+			"speaking":        ev.Speaking,
+		},
+	)
 }
 
 // handleSubscriberOffer is called by the SFU when a subscriber SDP offer is

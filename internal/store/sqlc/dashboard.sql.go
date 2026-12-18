@@ -19,14 +19,22 @@ JOIN task_statuses ts ON ts.id = t.status_id
 WHERE t.org_id = ?2
   AND t.due_at IS NOT NULL
   AND t.completed_at IS NULL
+  AND (
+    CAST(?3 AS INTEGER) = 1
+    OR EXISTS (
+      SELECT 1 FROM project_members pm
+      WHERE pm.project_id = t.project_id AND pm.user_id = ?1
+    )
+  )
 ORDER BY t.due_at ASC
-LIMIT ?3
+LIMIT ?4
 `
 
 type DueSoonTasksParams struct {
-	UserID string
-	OrgID  string
-	Limit  int64
+	UserID  string
+	OrgID   string
+	OrgWide int64
+	Limit   int64
 }
 
 type DueSoonTasksRow struct {
@@ -43,7 +51,12 @@ type DueSoonTasksRow struct {
 }
 
 func (q *Queries) DueSoonTasks(ctx context.Context, arg DueSoonTasksParams) ([]DueSoonTasksRow, error) {
-	rows, err := q.db.QueryContext(ctx, dueSoonTasks, arg.UserID, arg.OrgID, arg.Limit)
+	rows, err := q.db.QueryContext(ctx, dueSoonTasks,
+		arg.UserID,
+		arg.OrgID,
+		arg.OrgWide,
+		arg.Limit,
+	)
 	if err != nil {
 		return nil, err
 	}
@@ -97,22 +110,38 @@ const myTaskStats = `-- name: MyTaskStats :one
 SELECT
   (SELECT COUNT(*) FROM tasks t
    JOIN task_assignees ta ON ta.task_id = t.id AND ta.user_id = ?1
-   WHERE t.org_id = ?2 AND t.completed_at IS NULL) AS assigned_count,
+   WHERE t.org_id = ?2 AND t.completed_at IS NULL
+     AND (CAST(?3 AS INTEGER) = 1 OR EXISTS (
+       SELECT 1 FROM project_members pm WHERE pm.project_id = t.project_id AND pm.user_id = ?1
+     ))) AS assigned_count,
   (SELECT COUNT(*) FROM tasks t
    JOIN task_assignees ta ON ta.task_id = t.id AND ta.user_id = ?1
-   WHERE t.org_id = ?2 AND t.due_at IS NOT NULL AND t.due_at < datetime('now') AND t.completed_at IS NULL) AS overdue_count,
+   WHERE t.org_id = ?2 AND t.due_at IS NOT NULL AND t.due_at < datetime('now') AND t.completed_at IS NULL
+     AND (CAST(?3 AS INTEGER) = 1 OR EXISTS (
+       SELECT 1 FROM project_members pm WHERE pm.project_id = t.project_id AND pm.user_id = ?1
+     ))) AS overdue_count,
   (SELECT COUNT(*) FROM tasks t
    JOIN task_assignees ta ON ta.task_id = t.id AND ta.user_id = ?1
-   WHERE t.org_id = ?2 AND t.due_at IS NOT NULL AND t.due_at >= datetime('now') AND t.due_at < datetime('now', '+7 days') AND t.completed_at IS NULL) AS due_this_week_count,
+   WHERE t.org_id = ?2 AND t.due_at IS NOT NULL AND t.due_at >= datetime('now') AND t.due_at < datetime('now', '+7 days') AND t.completed_at IS NULL
+     AND (CAST(?3 AS INTEGER) = 1 OR EXISTS (
+       SELECT 1 FROM project_members pm WHERE pm.project_id = t.project_id AND pm.user_id = ?1
+     ))) AS due_this_week_count,
   (SELECT COUNT(*) FROM tasks t
    JOIN task_assignees ta ON ta.task_id = t.id AND ta.user_id = ?1
-   WHERE t.org_id = ?2 AND t.completed_at IS NOT NULL) AS completed_count,
-  (SELECT COUNT(*) FROM projects WHERE org_id = ?2) AS total_projects
+   WHERE t.org_id = ?2 AND t.completed_at IS NOT NULL
+     AND (CAST(?3 AS INTEGER) = 1 OR EXISTS (
+       SELECT 1 FROM project_members pm WHERE pm.project_id = t.project_id AND pm.user_id = ?1
+     ))) AS completed_count,
+  (SELECT COUNT(*) FROM projects p WHERE p.org_id = ?2
+   AND (CAST(?3 AS INTEGER) = 1 OR EXISTS (
+     SELECT 1 FROM project_members pm WHERE pm.project_id = p.id AND pm.user_id = ?1
+   ))) AS total_projects
 `
 
 type MyTaskStatsParams struct {
-	UserID string
-	OrgID  string
+	UserID  string
+	OrgID   string
+	OrgWide int64
 }
 
 type MyTaskStatsRow struct {
@@ -124,7 +153,7 @@ type MyTaskStatsRow struct {
 }
 
 func (q *Queries) MyTaskStats(ctx context.Context, arg MyTaskStatsParams) (MyTaskStatsRow, error) {
-	row := q.db.QueryRowContext(ctx, myTaskStats, arg.UserID, arg.OrgID)
+	row := q.db.QueryRowContext(ctx, myTaskStats, arg.UserID, arg.OrgID, arg.OrgWide)
 	var i MyTaskStatsRow
 	err := row.Scan(
 		&i.AssignedCount,
@@ -145,16 +174,24 @@ JOIN projects p ON p.id = t.project_id AND p.org_id = ?2
 JOIN task_statuses ts ON ts.id = t.status_id
 WHERE t.org_id = ?2
   AND t.completed_at IS NULL
+  AND (
+    CAST(?3 AS INTEGER) = 1
+    OR EXISTS (
+      SELECT 1 FROM project_members pm
+      WHERE pm.project_id = t.project_id AND pm.user_id = ?1
+    )
+  )
 ORDER BY CASE WHEN t.priority = 'urgent' THEN 0 WHEN t.priority = 'high' THEN 1 WHEN t.priority = 'medium' THEN 2 ELSE 3 END,
          t.due_at ASC NULLS LAST,
          t.updated_at DESC
-LIMIT ?3
+LIMIT ?4
 `
 
 type MyTasksParams struct {
-	UserID string
-	OrgID  string
-	Limit  int64
+	UserID  string
+	OrgID   string
+	OrgWide int64
+	Limit   int64
 }
 
 type MyTasksRow struct {
@@ -171,7 +208,12 @@ type MyTasksRow struct {
 }
 
 func (q *Queries) MyTasks(ctx context.Context, arg MyTasksParams) ([]MyTasksRow, error) {
-	rows, err := q.db.QueryContext(ctx, myTasks, arg.UserID, arg.OrgID, arg.Limit)
+	rows, err := q.db.QueryContext(ctx, myTasks,
+		arg.UserID,
+		arg.OrgID,
+		arg.OrgWide,
+		arg.Limit,
+	)
 	if err != nil {
 		return nil, err
 	}
@@ -319,17 +361,29 @@ SELECT n.id, n.type, n.title, n.body, n.link,
        COALESCE(p.slug, '') AS project_slug
 FROM notifications n
 LEFT JOIN users u ON u.id = n.actor_id
-LEFT JOIN tasks t ON t.id = n.entity_id AND n.entity_type = 'task'
-LEFT JOIN projects p ON p.id = t.project_id
-WHERE n.user_id = ?1 AND n.org_id = ?2
+LEFT JOIN tasks t ON t.id = n.entity_id AND n.entity_type = 'task' AND t.org_id = ?1
+LEFT JOIN projects p ON p.id = t.project_id AND p.org_id = ?1
+WHERE n.user_id = ?2 AND n.org_id = ?1
+  AND (
+    CAST(?3 AS INTEGER) = 1
+    OR n.entity_type != 'task'
+    OR (
+      t.id IS NOT NULL
+      AND EXISTS (
+        SELECT 1 FROM project_members pm
+        WHERE pm.project_id = t.project_id AND pm.user_id = ?2
+      )
+    )
+  )
 ORDER BY n.created_at DESC
-LIMIT ?3
+LIMIT ?4
 `
 
 type RecentActivityParams struct {
-	UserID string
-	OrgID  string
-	Limit  int64
+	OrgID   string
+	UserID  string
+	OrgWide int64
+	Limit   int64
 }
 
 type RecentActivityRow struct {
@@ -347,7 +401,12 @@ type RecentActivityRow struct {
 }
 
 func (q *Queries) RecentActivity(ctx context.Context, arg RecentActivityParams) ([]RecentActivityRow, error) {
-	rows, err := q.db.QueryContext(ctx, recentActivity, arg.UserID, arg.OrgID, arg.Limit)
+	rows, err := q.db.QueryContext(ctx, recentActivity,
+		arg.OrgID,
+		arg.UserID,
+		arg.OrgWide,
+		arg.Limit,
+	)
 	if err != nil {
 		return nil, err
 	}

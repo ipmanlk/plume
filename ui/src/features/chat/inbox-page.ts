@@ -3,6 +3,7 @@ import { customElement, property } from "lit/decorators.js";
 import { SignalController } from "@/lib/signal-controller";
 import { activeConversation, conversationList } from "./store";
 import { chatApi } from "./api";
+import { loadIfCurrent } from "@/lib/async";
 import "@/layouts/app-layout.ts";
 import "./components/chat-layout.ts";
 import "./components/create-dm-dialog.ts";
@@ -62,14 +63,19 @@ export class PlumeInboxChatPage extends LitElement {
       return;
     }
 
-    try {
-      const conv = await chatApi.getConversation(id);
-      activeConversation.value = conv;
-      this.#syncedId = id;
-    } catch {
-      activeConversation.value = null;
-      this.#syncedId = "";
-    }
+    await loadIfCurrent(
+      id,
+      () => (this.isConnected ? this.conversationId : ""),
+      () => chatApi.getConversation(id),
+      (conv) => {
+        activeConversation.value = conv;
+        this.#syncedId = id;
+      },
+      () => {
+        activeConversation.value = null;
+        this.#syncedId = "";
+      },
+    );
   }
 
   protected render() {

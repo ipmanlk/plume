@@ -26,10 +26,10 @@ func (m *mockVoiceService) Leave(ctx context.Context, orgID, userID, convID stri
 func (m *mockVoiceService) LeaveByConnection(ctx context.Context, orgID, userID, connID string) error {
 	return nil
 }
-func (m *mockVoiceService) SetMute(ctx context.Context, orgID, userID, convID string, muted bool) error {
+func (m *mockVoiceService) SetMute(ctx context.Context, orgID, userID, connID, convID string, muted bool) error {
 	return nil
 }
-func (m *mockVoiceService) SetDeafen(ctx context.Context, orgID, userID, convID string, deafened bool) error {
+func (m *mockVoiceService) SetDeafen(ctx context.Context, orgID, userID, connID, convID string, deafened bool) error {
 	return nil
 }
 func (m *mockVoiceService) Kick(ctx context.Context, orgID, callerUserID string, callerRole domain.Role, convID, targetUserID string) error {

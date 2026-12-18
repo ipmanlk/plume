@@ -374,6 +374,7 @@ export class PlumeProjectMembersView extends LitElement {
 
   private _debounceTimer = 0;
   private _addSearchRef = createRef<PlumeInput>();
+  #loadGeneration = 0;
 
   /* Remove-dialog state */
   @state()
@@ -387,6 +388,7 @@ export class PlumeProjectMembersView extends LitElement {
 
   protected willUpdate(changed: Map<string, unknown>): void {
     if (changed.has("projectId") && this.projectId) {
+      this._members = [];
       void this.#load();
     }
   }
@@ -397,17 +399,26 @@ export class PlumeProjectMembersView extends LitElement {
   }
 
   async #load() {
+    const projectId = this.projectId;
+    const generation = ++this.#loadGeneration;
     this._loading = true;
     try {
       const { data } = await getProjectsByIdMembers({
-        path: { id: this.projectId },
+        path: { id: projectId },
         throwOnError: true,
       });
+      if (generation !== this.#loadGeneration || this.projectId !== projectId) {
+        return;
+      }
       this._members = data.items ?? [];
     } catch {
-      this._members = [];
+      if (generation === this.#loadGeneration && this.projectId === projectId) {
+        this._members = [];
+      }
     } finally {
-      this._loading = false;
+      if (generation === this.#loadGeneration && this.projectId === projectId) {
+        this._loading = false;
+      }
     }
   }
 

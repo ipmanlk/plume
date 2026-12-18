@@ -40,10 +40,8 @@ Thumbs.db
 # Node.js artifacts
 /node_modules/
 /ui/node_modules/
-/tests/tear/node_modules/
-/tests/tear/.bin/
 
-# Temporary local Tear hunt work; already tracked suite files remain tracked.
+# Excluded test artifacts
 /tear-hunt/
 /tests/tear/
 
